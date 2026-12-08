@@ -3005,6 +3005,19 @@ party_parasite,,(共生),(Symbiosis)
 maxSimBases,,同時にシミュレートする拠点の上限,Max Simulated Bases
 maxSleepSimHours,,一度にシミュレートする日数の上限,Max Simulated Days
 timeSimulation,,拠点の時間経過シミュレーション,Base time progression simulation
+bottle_full,net,まだ届いていない手紙が多すぎる。瓶は手元に残った。,Too many of your letters are still on their way. The bottle stays in your hand.
+bottle_wait,net,今日はもう十分に手紙を出した。瓶は手元に残った。,You have sent enough letters for today. The bottle stays in your hand.
+bottle_fail,net,瓶は流れていかなかった。また後で試そう。,The bottle would not drift away. Try again later.
+letter_act,net,手紙を書く,Write a letter
+letter_write,net,まだ見ぬ誰かに手紙を書こう。いつか他のプレイヤーの郵便受けに届くかもしれない。,Write a letter to someone you have never met. It may arrive in another player's mailbox.
+letter_send,net,送る,Send
+letter_sent,net,手紙を出した。,The letter is on its way.
+letter_full,net,まだ届いていない手紙が多すぎる。手紙は手元に残った。,Too many of your letters are still on their way. The letter stays with you.
+letter_wait,net,今日はもう十分に手紙を出した。手紙は手元に残った。,You have sent enough letters for today. The letter stays with you.
+letter_fail,net,手紙を出せなかった。また後で試そう。,The letter could not be sent. Try again later.
+bottle_act,net,流す,Set adrift
+bottle_write,net,瓶に入れる手紙を書こう。他のプレイヤーの世界に流れ着くかもしれない。,Write a letter to put in the bottle. It may wash ashore in another player's world.
+bottle_adrift,net,瓶は流れていった。,The bottle drifts away.
 es_log_csc_roslyn,,ℛ* コンパイラを使用しています #1,using ℛ* compiler #1
 es_log_csc_package,,#2 からパッケージ #1 をコンパイルしています,compiling package #1 from #2
 es_log_csc_eval,,"スクリプトをコンパイルしています
@@ -3117,3 +3130,68 @@ mod_check_all,,すべてチェック,Check All
 mod_uncheck_all,,すべてチェック解除,Uncheck All
 mod_check_all_confirm,,#1個のModにチェックを入れますか？,Check #1 mod(s)?
 mod_uncheck_all_confirm,,#1個のModのチェックを外しますか？,Uncheck #1 mod(s)?
+sys_uploadTooLarge,system,マップが大きすぎてアップロードできない,The map file is too large to upload.
+sys_uploadBlocked,system,このマップは削除済みのため、再アップロードできない,This map was removed from the server and can't be uploaded again.
+sys_uploadInvalid,system,マップのファイルが正しくない。保存し直してから再試行しよう,The map file is invalid. Save the map again and retry.
+sys_uploadBusy,system,サーバーが混み合っている。後で再試行しよう,The server is busy. Try again later.
+sys_uploadAuth,system,アップロードサーバーでキーの認証に失敗した,The upload server cannot auth this key.
+sys_cantVote,system,この世論調査には投票できない,You can't vote in this poll.
+sys_mapDeleted,system,マップをサーバーから削除した。#1まで復元できる,Deleted the map from the server. You can restore it until #1.
+sys_mapRestored,system,マップを復元した。数分で一覧に戻る,Restored the map. It is back in the list within a few minutes.
+sys_mapGone,system,このマップはもう復元できない,This map can no longer be restored.
+sys_mapFail,system,サーバー上のマップを変更できなかった,Could not change the map on the server.
+sys_uploadQuota,system,アップロードしたマップが多すぎる。先にムーンゲートの「自分のアップロード」で一つ削除しよう,You have uploaded too many maps. Delete one under My uploads in the moongate first.
+net_noUGC,config,他のプレイヤーと手紙をやり取りしない,Don't exchange letters with other players
+net_enable,config,ネットワーク機能を有効にする,Enable network features
+net_disabled,net,ネットワーク機能がオフになっている,Network features are turned off
+net_unavailable,net,現在利用できない,Temporarily unavailable
+net_unavailableReason,net,現在利用できない：#1,Temporarily unavailable: #1
+moongate_filter_mine,net,自分のアップロード,My uploads
+moongate_status_hidden,net,サーバー上で非公開,Not listed by the server
+moongate_status_deleted,net,削除済み。#1に完全に消去される,Deleted. Removed for good on #1
+moongate_delete_ask,net,「#1」をサーバーから削除する？他のプレイヤーは見つけられなくなる。しばらくはここで復元できる。,"Delete ""#1"" from the server? Other players can no longer find it. You can restore it here for a while."
+moongate_restore,net,復元する,Restore
+moongate_browser,net,ムーンゲートブラウザ,Moongate Browser
+moongate_tab_new,net,新着マップ,New maps
+moongate_tab_all,net,すべてのマップ,All maps
+moongate_tab_history,net,履歴,History
+moongate_search,net,タイトル、作者、ID,"Title, author or ID"
+moongate_loading,net,マップ一覧を取得中...,Fetching maps...
+moongate_fetch_fail,net,マップ一覧を取得できなかった,Couldn't fetch the map list
+moongate_fetch_partial,net,一部のマップ一覧を取得できなかった,Some map lists couldn't be fetched
+moongate_col_title,net,タイトル,Title
+moongate_col_stats,net,人気,Popularity
+moongate_col_created,net,公開日,Published
+moongate_col_date,net,更新日,Updated
+moongate_col_history,net,日時,When
+moongate_sort_hot,net,人気順,Popular
+moongate_sort_created,net,新着順,Newest
+moongate_sort_date,net,更新順,Recently updated
+moongate_sort_likes,net,いいね順,Most liked
+moongate_sort_visits,net,訪問数順,Most visited
+moongate_lang,net,言語,Language
+moongate_period,net,期間,Period
+moongate_period_1,net,24時間,24 hours
+moongate_period_7,net,7日,7 days
+moongate_period_30,net,30日,30 days
+moongate_period_90,net,90日,90 days
+moongate_filter_enterable,net,入場可能,Can enter
+moongate_filter_fav,net,お気に入り,Favorites
+moongate_adult_hide,net,非表示,Hidden
+moongate_adult_show,net,表示,Shown
+moongate_enter,net,入る,Enter
+moongate_fav,net,お気に入りに追加,Favorite
+moongate_unfav,net,お気に入りから外す,Unfavorite
+moongate_like,net,いいね,Like
+moongate_unlike,net,いいねを取り消す,Unlike
+moongate_like_visit_first,net,訪れるといいねできる,Visit the map to like it
+moongate_like_ask,net,"このマップは気に入った？
+#1","Did you like this map?
+#1"
+moongate_status_version,net,#1以降が必要,Requires #1 or later
+moongate_status_cat,net,ここからはこのマップへ行けない,Can't travel to this map from here
+moongate_status_visited,net,最終訪問 #1,Last visited #1
+moongate_status_liked,net,いいね済み,You liked this map
+moongate_status_saved,net,このPCに保存済み,Saved on this PC
+moongate_history_empty,net,履歴はまだない,No history yet
+moongate_info_game,net,対応版,Game ver.
