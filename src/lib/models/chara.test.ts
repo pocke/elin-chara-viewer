@@ -25,6 +25,7 @@ const COLUMNS = {
     'aiParam',
     'tag',
     'trait',
+    'actCombat',
   ],
   elements: [
     'id',
@@ -145,6 +146,12 @@ beforeAll(() => {
         { id: '10', alias: 'STR', name_JP: '筋力', name: 'Strength' },
         { id: '11', alias: 'MAG', name_JP: '魔力', name: 'Magic' },
         { id: '12', alias: 'life', name_JP: '生命力', name: 'Life' },
+        {
+          id: '915',
+          alias: 'elePoison',
+          name_JP: '毒',
+          name: 'Poison',
+        },
         {
           id: '100',
           alias: 'featBrain',
@@ -275,6 +282,33 @@ beforeAll(() => {
           LV: '9',
           race: 'norland',
           job: 'warrior',
+        },
+        {
+          id: 'mimic',
+          name_JP: 'ミミック',
+          name: 'Mimic',
+          LV: '10',
+          race: 'norland',
+          job: 'warrior',
+          actCombat: 'missile_poison/30,ActSlime',
+        },
+        {
+          id: 'mimic_capitalized',
+          name_JP: 'ミミック',
+          name: 'Mimic',
+          LV: '10',
+          race: 'norland',
+          job: 'warrior',
+          actCombat: 'missile_Poison',
+        },
+        {
+          id: 'unknown_element',
+          name_JP: '謎',
+          name: 'Unknown',
+          LV: '10',
+          race: 'norland',
+          job: 'warrior',
+          actCombat: 'missile_foo',
         },
         {
           id: 'blank',
@@ -410,6 +444,25 @@ describe('Chara', () => {
       expect(archer.tacticsMoveFrequency()).toBe(2);
       expect(newChara('hero').tacticsDistance()).toBe(3);
       expect(newChara('hero').tacticsMoveFrequency()).toBe(10);
+    });
+  });
+
+  describe('abilities', () => {
+    it('resolves the element part to the alias regardless of letter case', () => {
+      expect(newChara('mimic').abilities()).toEqual([
+        { name: 'missile_', chance: 30, party: false, element: 'elePoison' },
+        { name: 'ActSlime', chance: 100, party: false, element: null },
+      ]);
+    });
+
+    it('keeps the alias when the element part already matches it', () => {
+      expect(newChara('mimic_capitalized').abilities()[0].element).toBe(
+        'elePoison'
+      );
+    });
+
+    it('keeps an element part that matches no alias as it is', () => {
+      expect(newChara('unknown_element').abilities()[0].element).toBe('elefoo');
     });
   });
 });

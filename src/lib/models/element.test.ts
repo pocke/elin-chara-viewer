@@ -1,7 +1,11 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { registerVersionData } from '../db';
 import { toCsv } from '../testing/csv';
-import { attackElementsWithResistance, resistanceElements } from './element';
+import {
+  attackElementsWithResistance,
+  elementByAliasIgnoreCase,
+  resistanceElements,
+} from './element';
 
 const VERSION = 'test-element';
 const VERSION_WITHOUT_CAT = 'test-element-without-cat';
@@ -99,7 +103,13 @@ const elementRows = (names: string[], withCat: boolean): ElementCsvRow[] => [
 beforeAll(() => {
   registerVersionData(
     VERSION,
-    { elements: csv(elementRows(RESISTANCE_NAMES, true)) },
+    {
+      elements: csv([
+        ...elementRows(RESISTANCE_NAMES, true),
+        // Differs from eleSound only in letter case.
+        { id: '990', alias: 'elesound', name_JP: '音2', name: 'Sound2' },
+      ]),
+    },
     {}
   );
   registerVersionData(
@@ -166,5 +176,30 @@ describe('attackElementsWithResistance', () => {
 
     expect(aliases).toHaveLength(RESISTANCE_NAMES.length);
     expect(aliases).not.toContain('eleCat');
+  });
+});
+
+describe('elementByAliasIgnoreCase', () => {
+  it('finds an element whose alias differs only in letter case', () => {
+    expect(elementByAliasIgnoreCase(VERSION, 'elepoison')?.alias).toBe(
+      'elePoison'
+    );
+  });
+
+  it('returns undefined when no alias matches', () => {
+    expect(elementByAliasIgnoreCase(VERSION, 'eleFoo')).toBeUndefined();
+  });
+
+  it('prefers the exact match when aliases collide in lower case', () => {
+    expect(elementByAliasIgnoreCase(VERSION, 'elesound')?.id).toBe('990');
+    expect(elementByAliasIgnoreCase(VERSION, 'eleSound')?.alias).toBe(
+      'eleSound'
+    );
+  });
+
+  it('picks the last alias when none matches exactly, like the game', () => {
+    expect(elementByAliasIgnoreCase(VERSION, 'ELESOUND')?.alias).toBe(
+      'elesound'
+    );
   });
 });
