@@ -91,11 +91,17 @@ export type ElementAttacks =
 
 // Cache: version -> alias -> Element
 const _elementsMap: Map<GameVersion, Map<string, Element>> = new Map();
+// Cache: version -> lowercased alias -> Element
+const _elementsLowerAliasMap: Map<
+  GameVersion,
+  Map<string, Element>
+> = new Map();
 // Cache: version -> id -> Element
 const _elementsIdMap: Map<GameVersion, Map<string, Element>> = new Map();
 
 onVersionForgotten((version) => {
   _elementsMap.delete(version);
+  _elementsLowerAliasMap.delete(version);
   _elementsIdMap.delete(version);
 });
 
@@ -113,6 +119,18 @@ function getElementsMap(version: GameVersion): Map<string, Element> {
     );
   }
   return _elementsMap.get(version)!;
+}
+
+function getElementsLowerAliasMap(version: GameVersion): Map<string, Element> {
+  if (!_elementsLowerAliasMap.has(version)) {
+    const map = new Map<string, Element>();
+    // Later rows overwrite earlier ones, as fuzzyAlias does in the game.
+    for (const element of getElementsMap(version).values()) {
+      map.set(element.alias.toLowerCase(), element);
+    }
+    _elementsLowerAliasMap.set(version, map);
+  }
+  return _elementsLowerAliasMap.get(version)!;
 }
 
 function getElementsIdMap(version: GameVersion): Map<string, Element> {
@@ -145,6 +163,19 @@ export function elementByAlias(
   alias: string
 ): Element | undefined {
   return getElementsMap(version).get(alias);
+}
+
+// When the exact alias is missing, the game looks an actCombat entry such as
+// missile_poison up again in fuzzyAlias, which ignores letter case.
+// https://github.com/Elin-Modding-Resources/Elin-Decompiled/blob/5c3fa636390a702e90851829f74757bdf7642ebc/Elin/CharaAbility.cs#L93-L98
+export function elementByAliasIgnoreCase(
+  version: GameVersion,
+  alias: string
+): Element | undefined {
+  return (
+    elementByAlias(version, alias) ??
+    getElementsLowerAliasMap(version).get(alias.toLowerCase())
+  );
 }
 
 export function elementById(

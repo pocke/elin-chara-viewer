@@ -15,6 +15,7 @@ import {
   Element,
   ElementAttacks,
   elementByAlias,
+  elementByAliasIgnoreCase,
 } from './element';
 import { Race, raceById } from './race';
 import { jobById } from './job';
@@ -227,7 +228,9 @@ export class Chara {
             // If nothing after underscore, use variant element
             element = this.mainElement?.alias ?? null;
           } else {
-            element = 'ele' + elementPart;
+            const alias = 'ele' + elementPart;
+            element =
+              elementByAliasIgnoreCase(this.version, alias)?.alias ?? alias;
           }
         } else {
           name = rawName;
