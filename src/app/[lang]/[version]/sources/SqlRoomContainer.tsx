@@ -37,6 +37,7 @@ import { LayoutTypes } from '@sqlrooms/layout-config';
 import { Database, Link as LinkIcon } from 'lucide-react';
 import type { UrlDataSource } from '@sqlrooms/room-config';
 import { useTranslation } from '@/lib/simple-i18n';
+import { buildSharedSqlQuery, readSharedSql } from '@/lib/sharedSql';
 
 interface SqlRoomContainerProps {
   versionLabel: string;
@@ -51,8 +52,7 @@ const buildShareUrl = (query: string): string => {
   if (query.trim() === '') {
     return `${origin}${pathname}`;
   }
-  const params = new URLSearchParams({ sql: query });
-  return `${origin}${pathname}?${params.toString()}`;
+  return `${origin}${pathname}?${buildSharedSqlQuery(query)}`;
 };
 
 const ShareQueryButton: FC = () => {
@@ -226,7 +226,12 @@ export default function SqlRoomContainer({
 }: SqlRoomContainerProps) {
   const searchParams = useSearchParams();
   const [roomStore] = useState(() =>
-    createStore(versionLabel, tableNames, csvBasePath, searchParams.get('sql'))
+    createStore(
+      versionLabel,
+      tableNames,
+      csvBasePath,
+      readSharedSql(searchParams)
+    )
   );
 
   return (
