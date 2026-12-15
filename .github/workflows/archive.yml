@@ -24,12 +24,12 @@ jobs:
           persist-credentials: false
 
       - name: Setup Ruby
-        uses: ruby/setup-ruby@v1.343.0
+        uses: ruby/setup-ruby@v1.348.0
         with:
           ruby-version: '3.4'
 
       - name: Setup Node.js
-        uses: actions/setup-node@v7.1.0
+        uses: actions/setup-node@v7.2.0
         with:
           node-version-file: '.node-version'
           cache: 'npm'
