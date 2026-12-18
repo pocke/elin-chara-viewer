@@ -36,9 +36,9 @@ const isDebugZone = (zone: ZoneRow): boolean =>
 export const zonePlacements = (
   version: GameVersion,
   baseId: string
-): ZonePlacement[] => {
+): ZonePlacement[] | null => {
   if (!hasTable(version, 'zoneCharas') || !hasTable(version, 'zones')) {
-    return [];
+    return null;
   }
 
   const zones = all(version, 'zones', ZoneSchema);

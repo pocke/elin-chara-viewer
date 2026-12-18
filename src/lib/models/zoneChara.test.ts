@@ -50,6 +50,8 @@ beforeAll(() => {
         place('testroom', '0', '0', 'bartender'),
         place('church', '0', '0', 'bartender'),
         place('unknownzone', '0', '0', 'bartender'),
+        place('testroom', '0', '0', 'debugonly'),
+        place('startVillage', '0', '0', 'debugonly'),
       ]),
     },
     {}
@@ -66,10 +68,18 @@ beforeAll(() => {
   );
 });
 
+const placementsOf = (baseId: string) => {
+  const placements = zonePlacements(VERSION, baseId);
+  if (placements === null) {
+    throw new Error(`${VERSION} has no zone tables`);
+  }
+  return placements;
+};
+
 describe('zonePlacements', () => {
   it('orders groups by zones.csv row order, then floor, then festival', () => {
     expect(
-      zonePlacements(VERSION, 'bartender').map((p) => [
+      placementsOf('bartender').map((p) => [
         p.zoneId,
         p.lv,
         p.festival,
@@ -86,37 +96,41 @@ describe('zonePlacements', () => {
   });
 
   it('counts only the requested chara', () => {
-    const placements = zonePlacements(VERSION, 'other');
+    const placements = placementsOf('other');
     expect(placements).toHaveLength(1);
     expect(placements[0].count).toBe(1);
   });
 
   it('excludes debug-tagged zones and testroom zones', () => {
-    const ids = zonePlacements(VERSION, 'bartender').map((p) => p.zoneId);
+    const ids = placementsOf('bartender').map((p) => p.zoneId);
     expect(ids).not.toContain('startVillage');
     expect(ids).not.toContain('mixed');
     expect(ids).not.toContain('testroom');
   });
 
   it('skips rows whose zone is not in zones.csv', () => {
-    const ids = zonePlacements(VERSION, 'bartender').map((p) => p.zoneId);
+    const ids = placementsOf('bartender').map((p) => p.zoneId);
     expect(ids).not.toContain('unknownzone');
   });
 
-  it('returns nothing for a chara without placements', () => {
+  it('returns an empty list for a chara without placements', () => {
     expect(zonePlacements(VERSION, 'nobody')).toEqual([]);
   });
 
-  it('returns nothing when the version has no zoneCharas table', () => {
-    expect(zonePlacements(NO_TABLE_VERSION, 'bartender')).toEqual([]);
+  it('returns an empty list for a chara placed only in debug zones', () => {
+    expect(zonePlacements(VERSION, 'debugonly')).toEqual([]);
   });
 
-  it('returns nothing when the version has no zones table', () => {
-    expect(zonePlacements(NO_ZONES_VERSION, 'bartender')).toEqual([]);
+  it('returns null when the version has no zoneCharas table', () => {
+    expect(zonePlacements(NO_TABLE_VERSION, 'bartender')).toBeNull();
+  });
+
+  it('returns null when the version has no zones table', () => {
+    expect(zonePlacements(NO_ZONES_VERSION, 'bartender')).toBeNull();
   });
 
   it('picks the name by locale', () => {
-    const [placement] = zonePlacements(VERSION, 'other');
+    const [placement] = placementsOf('other');
     expect(zonePlacementName(placement, 'ja')).toBe('ダルフィ');
     expect(zonePlacementName(placement, 'en')).toBe('Derphy');
   });

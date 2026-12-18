@@ -22,7 +22,7 @@ const safeZonePlacements = (version: string, baseId: string) => {
     return zonePlacements(version, baseId);
   } catch (error) {
     console.error(error);
-    return [];
+    return null;
   }
 };
 
