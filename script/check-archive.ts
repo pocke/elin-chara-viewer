@@ -13,6 +13,8 @@ import { CharaSchema } from '../src/lib/models/chara';
 import { ElementSchema } from '../src/lib/models/element';
 import { RaceSchema } from '../src/lib/models/race';
 import { JobSchema } from '../src/lib/models/job';
+import { optionalTablesOf } from '../src/lib/archive';
+import { ZoneCharaSchema, ZoneSchema } from '../src/lib/models/zoneChara';
 import { TacticsSchema } from '../src/lib/models/tactics';
 
 const SCHEMAS: Record<string, z.ZodType<unknown>> = {
@@ -21,6 +23,11 @@ const SCHEMAS: Record<string, z.ZodType<unknown>> = {
   races: RaceSchema,
   jobs: JobSchema,
   tactics: TacticsSchema,
+};
+
+const OPTIONAL_SCHEMAS: Record<string, z.ZodType<unknown>> = {
+  zoneCharas: ZoneCharaSchema,
+  zones: ZoneSchema,
 };
 
 const archiveDir = process.argv[2] ?? 'tmp/archive';
@@ -34,8 +41,9 @@ const failures: string[] = [];
 
 for (const entry of index) {
   try {
+    const optionalTables = optionalTablesOf(entry.tables);
     const tables = Object.fromEntries(
-      Object.keys(SCHEMAS).map((table) => [
+      [...Object.keys(SCHEMAS), ...optionalTables].map((table) => [
         table,
         fs.readFileSync(
           path.join(versionDir(entry.slug), 'csv', `${table}.csv`),
@@ -45,7 +53,13 @@ for (const entry of index) {
     );
     registerVersionData(entry.slug, tables, {});
 
-    for (const [table, schema] of Object.entries(SCHEMAS)) {
+    const checked = [
+      ...Object.entries(SCHEMAS),
+      ...optionalTables.map(
+        (table) => [table, OPTIONAL_SCHEMAS[table]] as const
+      ),
+    ];
+    for (const [table, schema] of checked) {
       const rows = all(entry.slug, table, schema);
       if (rows.length === 0) {
         throw new Error(`${table}: no rows`);

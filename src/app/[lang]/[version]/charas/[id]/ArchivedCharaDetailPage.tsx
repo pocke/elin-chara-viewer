@@ -4,6 +4,7 @@ import { Alert, Box } from '@mui/material';
 import ArchivedVersionProvider from '@/components/ArchivedVersionProvider';
 import { ArchivedVersion } from '@/lib/archive';
 import { ElementAttacks, elementByAlias } from '@/lib/models/element';
+import { zonePlacements } from '@/lib/models/zoneChara';
 import { charaDetailRow } from '@/lib/pageData';
 import { useTranslation } from '@/lib/simple-i18n';
 import CharaDetailClient from './CharaDetailClient';
@@ -13,6 +14,17 @@ interface ArchivedCharaDetailPageProps {
   baseId: string;
   variantElement: ElementAttacks | null;
 }
+
+// The archive host serves CSVs the app did not export itself; a table that does
+// not parse must not take the whole chara page down.
+const safeZonePlacements = (version: string, baseId: string) => {
+  try {
+    return zonePlacements(version, baseId);
+  } catch (error) {
+    console.error(error);
+    return null;
+  }
+};
 
 function Content({
   version,
@@ -45,6 +57,7 @@ function Content({
       variantElement={variantElement}
       version={version}
       versionName={versionName}
+      placements={safeZonePlacements(version, baseId)}
     />
   );
 }
@@ -58,6 +71,7 @@ export default function ArchivedCharaDetailPage({
     <ArchivedVersionProvider
       slug={entry.slug}
       hasFeatModifier={entry.featModifier}
+      tables={entry.tables}
     >
       <Content
         version={entry.slug}

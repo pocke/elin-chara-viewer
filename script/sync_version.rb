@@ -18,9 +18,11 @@ unnecessary_versions.each do |path|
   path.rmtree
 end
 
-bundled_data_ts = Pathname(__dir__).join('../src/lib/bundledData.ts')
-bundled_data_ts.write bundled_data_ts.read.gsub(%r!^(import ea\w+ from '\.\./\.\./db/)[^/]+!) { "#{$1}#{EA_VERSION}" }
-bundled_data_ts.write bundled_data_ts.read.gsub(%r!^(import nightly\w+ from '\.\./\.\./db/)[^/]+!) { "#{$1}#{NIGHTLY_VERSION}" }
+%w[bundledData.ts bundledZoneData.ts].each do |name|
+  bundled_data_ts = Pathname(__dir__).join('../src/lib', name)
+  bundled_data_ts.write bundled_data_ts.read.gsub(%r!^(import ea\w+ from '\.\./\.\./db/)[^/]+!) { "#{$1}#{EA_VERSION}" }
+  bundled_data_ts.write bundled_data_ts.read.gsub(%r!^(import nightly\w+ from '\.\./\.\./db/)[^/]+!) { "#{$1}#{NIGHTLY_VERSION}" }
+end
 
 next_config = Pathname(__dir__).join('../next.config.ts')
 next_config.write next_config.read.sub(/(ELIN_EA_VERSION: ')[^']+/) { |m| "#{$1}#{EA_VERSION}" }

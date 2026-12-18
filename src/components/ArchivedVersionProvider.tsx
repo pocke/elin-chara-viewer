@@ -2,13 +2,14 @@
 
 import { Alert, Box, CircularProgress } from '@mui/material';
 import { ReactNode, useEffect, useState } from 'react';
-import { loadArchivedVersion } from '@/lib/archive';
+import { loadArchivedVersion, optionalTablesOf } from '@/lib/archive';
 import { isVersionDataRegistered } from '@/lib/db';
 import { useTranslation } from '@/lib/simple-i18n';
 
 interface ArchivedVersionProviderProps {
   slug: string;
   hasFeatModifier: boolean;
+  tables: readonly string[];
   children: ReactNode;
 }
 
@@ -19,6 +20,7 @@ interface ArchivedVersionProviderProps {
 export default function ArchivedVersionProvider({
   slug,
   hasFeatModifier,
+  tables,
   children,
 }: ArchivedVersionProviderProps) {
   const { t } = useTranslation();
@@ -32,7 +34,7 @@ export default function ArchivedVersionProvider({
   useEffect(() => {
     let cancelled = false;
 
-    loadArchivedVersion(slug, hasFeatModifier)
+    loadArchivedVersion(slug, hasFeatModifier, optionalTablesOf(tables))
       .then(() => {
         if (!cancelled) setLoadedSlug(slug);
       })
@@ -44,7 +46,7 @@ export default function ArchivedVersionProvider({
     return () => {
       cancelled = true;
     };
-  }, [slug, hasFeatModifier]);
+  }, [slug, hasFeatModifier, tables]);
 
   const ready = loadedSlug === slug;
   const failed = failedSlug === slug;

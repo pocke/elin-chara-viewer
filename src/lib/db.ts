@@ -78,11 +78,30 @@ export const registerVersionData = (
   }
 };
 
+// Adds tables to a registered version without touching the others.
+export const addVersionTables = (
+  version: GameVersion,
+  tables: Record<string, string>
+) => {
+  const versionContent = csvContentMap.get(version);
+  if (!versionContent) {
+    throw new Error(`Version ${version} not found`);
+  }
+  Object.assign(versionContent, tables);
+  for (const table of Object.keys(tables)) {
+    cache.delete(`${version}:${table}`);
+  }
+};
+
 export const isVersionDataRegistered = (version: GameVersion): boolean =>
   registeredVersions.has(version);
 
 export const featModifierFor = (version: GameVersion): FeatModifierJson =>
   featModifierMap.get(version) ?? {};
+
+export const hasTable = (version: GameVersion, tableName: string): boolean =>
+  cache.has(`${version}:${tableName}`) ||
+  Boolean(csvContentMap.get(version)?.[tableName]);
 
 export const all = <T>(
   version: GameVersion,

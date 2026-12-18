@@ -22,6 +22,7 @@ export default function ArchivedCharaPage({
     <ArchivedVersionProvider
       slug={entry.slug}
       hasFeatModifier={entry.featModifier}
+      tables={entry.tables}
     >
       <Content version={entry.slug} />
     </ArchivedVersionProvider>

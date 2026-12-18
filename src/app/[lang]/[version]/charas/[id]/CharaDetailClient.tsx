@@ -39,6 +39,11 @@ import {
   SourcedValue,
   elementTooltipSlotProps,
 } from '@/components/ElementSources';
+import {
+  ZonePlacement,
+  zoneFloorLabel,
+  zonePlacementName,
+} from '@/lib/models/zoneChara';
 import CharaHistory from './CharaHistory';
 import { getContrastColor } from '@/lib/colorUtils';
 import {
@@ -57,6 +62,7 @@ interface CharaDetailClientProps {
   variantElement: ElementAttacks | null;
   version: GameVersion;
   versionName: string;
+  placements: ZonePlacement[] | null;
 }
 
 export default function CharaDetailClient({
@@ -64,6 +70,7 @@ export default function CharaDetailClient({
   variantElement,
   version,
   versionName,
+  placements,
 }: CharaDetailClientProps) {
   const chara = new Chara(version, charaRow, variantElement);
   const { t, language } = useTranslation();
@@ -774,6 +781,38 @@ export default function CharaDetailClient({
                     );
                   })}
                 </Box>
+              </Box>
+            )}
+
+            {placements && (
+              <Box>
+                <Typography variant="h6" color="text.secondary" gutterBottom>
+                  {t.common.initialPlacement}
+                </Typography>
+                {placements.length === 0 ? (
+                  <Typography variant="body1">
+                    {t.common.initialPlacementNone}
+                  </Typography>
+                ) : (
+                  <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
+                    {placements.map((placement) => (
+                      <Chip
+                        key={`${placement.zoneId}/${placement.lv}/${placement.festival}`}
+                        label={[
+                          zonePlacementName(placement, language),
+                          placement.lv !== 0 &&
+                            zoneFloorLabel(t.common, placement.lv),
+                          placement.festival && `[${t.common.festival}]`,
+                          placement.count > 1 && `×${placement.count}`,
+                        ]
+                          .filter(Boolean)
+                          .join(' ')}
+                        variant="outlined"
+                        size="small"
+                      />
+                    ))}
+                  </Box>
+                )}
               </Box>
             )}
 
