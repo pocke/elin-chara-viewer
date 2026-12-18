@@ -84,6 +84,10 @@ export const isVersionDataRegistered = (version: GameVersion): boolean =>
 export const featModifierFor = (version: GameVersion): FeatModifierJson =>
   featModifierMap.get(version) ?? {};
 
+export const hasTable = (version: GameVersion, tableName: string): boolean =>
+  cache.has(`${version}:${tableName}`) ||
+  Boolean(csvContentMap.get(version)?.[tableName]);
+
 export const all = <T>(
   version: GameVersion,
   tableName: string,

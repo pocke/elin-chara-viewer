@@ -29,6 +29,15 @@ export const REQUIRED_TABLES = [
   'tactics',
 ] as const;
 
+// Read when the archived version has both: the initial placement section needs
+// the pair, and versions archived before the exporter wrote them have neither.
+export const OPTIONAL_TABLES = ['zoneCharas', 'zones'] as const;
+
+export const optionalTablesOf = (tables: readonly string[]): string[] =>
+  OPTIONAL_TABLES.every((table) => tables.includes(table))
+    ? [...OPTIONAL_TABLES]
+    : [];
+
 export const ArchivedVersionSchema = z.object({
   version: z.string(),
   // Also used as a path segment against the archive host.
@@ -97,7 +106,8 @@ const inFlight = new Map<string, Promise<void>>();
 
 export const loadArchivedVersion = (
   slug: string,
-  hasFeatModifier: boolean
+  hasFeatModifier: boolean,
+  optionalTables: readonly string[]
 ): Promise<void> => {
   if (isVersionDataRegistered(slug)) {
     return Promise.resolve();
@@ -108,7 +118,11 @@ export const loadArchivedVersion = (
     return running;
   }
 
-  const load = fetchArchivedVersion(slug, hasFeatModifier).finally(() => {
+  const load = fetchArchivedVersion(
+    slug,
+    hasFeatModifier,
+    optionalTables
+  ).finally(() => {
     inFlight.delete(slug);
   });
   inFlight.set(slug, load);
@@ -117,11 +131,13 @@ export const loadArchivedVersion = (
 
 const fetchArchivedVersion = async (
   slug: string,
-  hasFeatModifier: boolean
+  hasFeatModifier: boolean,
+  optionalTables: readonly string[]
 ): Promise<void> => {
+  const tableNames = [...REQUIRED_TABLES, ...optionalTables];
   const [csvContents, featModifier] = await Promise.all([
     Promise.all(
-      REQUIRED_TABLES.map((table) => fetchText(archiveCsvUrl(slug, table)))
+      tableNames.map((table) => fetchText(archiveCsvUrl(slug, table)))
     ),
     hasFeatModifier
       ? fetchText(archiveFeatModifierUrl(slug)).then(
@@ -135,7 +151,7 @@ const fetchArchivedVersion = async (
   registerVersionData(
     slug,
     Object.fromEntries(
-      REQUIRED_TABLES.map((table, index) => [table, csvContents[index]])
+      tableNames.map((table, index) => [table, csvContents[index]])
     ),
     featModifier
   );

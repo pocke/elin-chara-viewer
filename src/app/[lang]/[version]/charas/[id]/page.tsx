@@ -1,6 +1,7 @@
 import { CurrentVersion, GAME_VERSIONS } from '@/lib/db';
 import { Chara } from '@/lib/models/chara';
 import { ElementAttacks, elementByAlias } from '@/lib/models/element';
+import { zonePlacements } from '@/lib/models/zoneChara';
 import { charaDetailRow, charaPageIds } from '@/lib/pageData';
 import { currentVersionName } from '@/lib/versions';
 import CharaDetailClient from './CharaDetailClient';
@@ -122,6 +123,7 @@ export default async function CharaPage(props: {
       variantElement={variantElement as ElementAttacks | null}
       version={version}
       versionName={currentVersionName(version)}
+      placements={zonePlacements(version, baseId)}
     />
   );
 }
