@@ -134,11 +134,11 @@ const fetchArchivedVersion = async (
   hasFeatModifier: boolean,
   optionalTables: readonly string[]
 ): Promise<void> => {
-  const tableNames = [...REQUIRED_TABLES, ...optionalTables];
-  const [csvContents, featModifier] = await Promise.all([
+  const [csvContents, optionalContents, featModifier] = await Promise.all([
     Promise.all(
-      tableNames.map((table) => fetchText(archiveCsvUrl(slug, table)))
+      REQUIRED_TABLES.map((table) => fetchText(archiveCsvUrl(slug, table)))
     ),
+    fetchOptionalTables(slug, optionalTables),
     hasFeatModifier
       ? fetchText(archiveFeatModifierUrl(slug)).then(
           (text) =>
@@ -150,9 +150,31 @@ const fetchArchivedVersion = async (
 
   registerVersionData(
     slug,
-    Object.fromEntries(
-      tableNames.map((table, index) => [table, csvContents[index]])
-    ),
+    {
+      ...Object.fromEntries(
+        REQUIRED_TABLES.map((table, index) => [table, csvContents[index]])
+      ),
+      ...optionalContents,
+    },
     featModifier
   );
+};
+
+// A failed fetch drops all of the optional tables instead of failing the whole
+// version: they only add a section to the chara page.
+const fetchOptionalTables = async (
+  slug: string,
+  tables: readonly string[]
+): Promise<Record<string, string>> => {
+  try {
+    const contents = await Promise.all(
+      tables.map((table) => fetchText(archiveCsvUrl(slug, table)))
+    );
+    return Object.fromEntries(
+      tables.map((table, index) => [table, contents[index]])
+    );
+  } catch (error) {
+    console.error(error);
+    return {};
+  }
 };

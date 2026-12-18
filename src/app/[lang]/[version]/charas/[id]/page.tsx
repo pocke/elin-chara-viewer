@@ -1,6 +1,7 @@
 import { CurrentVersion, GAME_VERSIONS } from '@/lib/db';
 import { Chara } from '@/lib/models/chara';
 import { ElementAttacks, elementByAlias } from '@/lib/models/element';
+import '@/lib/bundledZoneData';
 import { zonePlacements } from '@/lib/models/zoneChara';
 import { charaDetailRow, charaPageIds } from '@/lib/pageData';
 import { currentVersionName } from '@/lib/versions';

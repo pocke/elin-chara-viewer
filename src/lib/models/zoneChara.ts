@@ -19,8 +19,7 @@ export const ZoneCharaSchema = z.object({
 
 export type ZoneCharaRow = z.infer<typeof ZoneCharaSchema>;
 
-// A chara's placements in one (zone, floor, festival). Plain data so that the
-// server page can pass it to the client component as props.
+// A chara's placements in one (zone, floor, festival).
 export interface ZonePlacement {
   zoneId: string;
   zoneName_JP: string;
@@ -34,11 +33,6 @@ const isDebugZone = (zone: ZoneRow): boolean =>
   zone.id.startsWith('testroom') ||
   (zone.tag ?? '').split(',').includes('debug');
 
-/**
- * Returns where the game's maps place the chara by default, or [] when the
- * version has no zoneCharas / zones table. Ordered by the zone's row order in
- * zones.csv, then floor, then normal before festival.
- */
 export const zonePlacements = (
   version: GameVersion,
   baseId: string
@@ -55,10 +49,11 @@ export const zonePlacements = (
 
   const groups = new Map<string, ZonePlacement>();
   for (const row of rows) {
-    const zone = zones[zoneIndex.get(row.zone) ?? -1];
-    if (!zone || isDebugZone(zone)) {
+    const index = zoneIndex.get(row.zone);
+    if (index === undefined || isDebugZone(zones[index])) {
       continue;
     }
+    const zone = zones[index];
     const festival = row.festival === 1;
     const key = `${row.zone}\t${row.lv}\t${festival}`;
     const group = groups.get(key);

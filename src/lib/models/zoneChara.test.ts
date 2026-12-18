@@ -6,6 +6,7 @@ import { zoneFloorLabel, zonePlacements, zonePlacementName } from './zoneChara';
 
 const VERSION = 'test-zone-chara';
 const NO_TABLE_VERSION = 'test-zone-chara-none';
+const NO_ZONES_VERSION = 'test-zone-chara-nozones';
 
 const ZONE_COLUMNS = ['id', 'name_JP', 'name', 'tag'] as const;
 const PLACEMENT_COLUMNS = ['zone', 'lv', 'file', 'festival', 'chara', 'x', 'z'];
@@ -32,7 +33,7 @@ beforeAll(() => {
           tag: 'town,debug',
         },
         { id: 'testroom', name_JP: 'テスト', name: 'Test Room' },
-        { id: 'oldchurch', name_JP: '教会', name: 'Church', tag: 'x' },
+        { id: 'church', name_JP: '教会', name: 'Church', tag: 'x' },
       ]),
       zoneCharas: toCsv(PLACEMENT_COLUMNS, [
         place('derphy', '0', '0', 'bartender'),
@@ -47,13 +48,22 @@ beforeAll(() => {
         place('startVillage', '0', '0', 'bartender'),
         place('mixed', '0', '0', 'bartender'),
         place('testroom', '0', '0', 'bartender'),
-        place('oldchurch', '0', '0', 'bartender'),
+        place('church', '0', '0', 'bartender'),
         place('unknownzone', '0', '0', 'bartender'),
       ]),
     },
     {}
   );
   registerVersionData(NO_TABLE_VERSION, { zones: toCsv(ZONE_COLUMNS, []) }, {});
+  registerVersionData(
+    NO_ZONES_VERSION,
+    {
+      zoneCharas: toCsv(PLACEMENT_COLUMNS, [
+        place('kapul', '0', '0', 'bartender'),
+      ]),
+    },
+    {}
+  );
 });
 
 describe('zonePlacements', () => {
@@ -71,7 +81,7 @@ describe('zonePlacements', () => {
       ['kapul', 0, true, 2],
       ['kapul', 1, false, 1],
       ['derphy', 0, false, 3],
-      ['oldchurch', 0, false, 1],
+      ['church', 0, false, 1],
     ]);
   });
 
@@ -86,6 +96,10 @@ describe('zonePlacements', () => {
     expect(ids).not.toContain('startVillage');
     expect(ids).not.toContain('mixed');
     expect(ids).not.toContain('testroom');
+  });
+
+  it('skips rows whose zone is not in zones.csv', () => {
+    const ids = zonePlacements(VERSION, 'bartender').map((p) => p.zoneId);
     expect(ids).not.toContain('unknownzone');
   });
 
@@ -95,6 +109,10 @@ describe('zonePlacements', () => {
 
   it('returns nothing when the version has no zoneCharas table', () => {
     expect(zonePlacements(NO_TABLE_VERSION, 'bartender')).toEqual([]);
+  });
+
+  it('returns nothing when the version has no zones table', () => {
+    expect(zonePlacements(NO_ZONES_VERSION, 'bartender')).toEqual([]);
   });
 
   it('picks the name by locale', () => {

@@ -15,6 +15,17 @@ interface ArchivedCharaDetailPageProps {
   variantElement: ElementAttacks | null;
 }
 
+// The archive host serves CSVs the app did not export itself; a table that does
+// not parse must not take the whole chara page down.
+const safeZonePlacements = (version: string, baseId: string) => {
+  try {
+    return zonePlacements(version, baseId);
+  } catch (error) {
+    console.error(error);
+    return [];
+  }
+};
+
 function Content({
   version,
   versionName,
@@ -46,7 +57,7 @@ function Content({
       variantElement={variantElement}
       version={version}
       versionName={versionName}
-      placements={zonePlacements(version, baseId)}
+      placements={safeZonePlacements(version, baseId)}
     />
   );
 }
