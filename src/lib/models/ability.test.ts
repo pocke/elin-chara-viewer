@@ -31,6 +31,7 @@ const COLUMNS = {
     'sort',
     'group',
     'category',
+    'abilityType',
     'eleP',
     'cooldown',
     'charge',
@@ -195,6 +196,7 @@ beforeAll(() => {
           name: 'Charge',
           group: 'ABILITY',
           category: 'ability',
+          abilityType: 'attack',
           cost: '5',
         },
         // The chara uses it though the category is empty.
@@ -474,6 +476,26 @@ describe('Ability gene', () => {
 
   it('is no when the aliasRef is eleCat', () => {
     expect(withRow({ aliasRef: 'eleCat' }).geneDrop()).toBe('no');
+  });
+
+  it('is no for an ability that NPCs are not made to use', () => {
+    expect(withRow({ group: 'ABILITY', abilityType: '' }).geneDrop()).toBe(
+      'no'
+    );
+  });
+
+  it('is yes for a spell even when NPCs are not made to use it', () => {
+    expect(withRow({ group: 'SPELL', abilityType: '' }).geneDrop()).toBe('yes');
+  });
+
+  it('is maniOnly for an ability NPCs are not made to use with gene_mani', () => {
+    expect(
+      withRow({
+        group: 'ABILITY',
+        abilityType: '',
+        tag: 'gene_mani',
+      }).geneDrop()
+    ).toBe('maniOnly');
   });
 
   it('costs the FP of the same formula when it cannot drop as a gene', () => {

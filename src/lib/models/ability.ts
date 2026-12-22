@@ -132,8 +132,18 @@ export class Ability {
     return (
       this.row.category === 'ability' &&
       this.row.geneSlot >= 0 &&
-      this.row.aliasRef !== 'eleCat'
+      this.row.aliasRef !== 'eleCat' &&
+      !this.isPlayerOnlyAbility()
     );
+  }
+
+  // AddAction only takes abilities that the model chara has. NPCs neither use
+  // an ability without abilityType in combat nor get it as a random ability,
+  // so such an ability (ActQuickCraft, ActRide) is meant for the player.
+  // https://github.com/Elin-Modding-Resources/Elin-Decompiled/blob/5c3fa636390a702e90851829f74757bdf7642ebc/Elin/GoalCombat.cs#L561
+  // https://github.com/Elin-Modding-Resources/Elin-Decompiled/blob/5c3fa636390a702e90851829f74757bdf7642ebc/Elin/CharaAbility.cs#L20
+  private isPlayerOnlyAbility(): boolean {
+    return this.row.group === 'ABILITY' && !this.row.abilityType;
   }
 
   // https://github.com/Elin-Modding-Resources/Elin-Decompiled/blob/5c3fa636390a702e90851829f74757bdf7642ebc/Elin/DNA.cs#L411-L421
