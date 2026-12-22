@@ -2,6 +2,12 @@
 
 ## Development Workflow
 
+### Worktree
+- **Always use the `wt` skill before any task that changes code or other files** - do the work in the worktree it creates under `.claude/worktrees/`, not in the repository root
+- If the current directory is already a worktree under `.claude/worktrees/` made for the task, keep working there instead of creating another one
+- Skills that say where to run their commands take precedence (e.g. `update-elin-data` runs `update.sh` at the repository root)
+- Remove the worktree with the steps in the skill once its PR is merged or the work is abandoned
+
 ### Code Formatting and Linting
 - **Always run `npm run format` after editing code** to ensure consistent formatting
 - **Always run `npm run lint` after editing code** and fix any issues that arise

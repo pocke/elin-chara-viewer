@@ -29,6 +29,9 @@ const nextConfig: NextConfig = {
     ELIN_NIGHTLY_VERSION: 'EA 23.365',
   },
   turbopack: {
+    // A worktree under .claude/worktrees/ sits inside the main checkout, whose
+    // package-lock.json Next.js would otherwise pick as the workspace root.
+    root: import.meta.dirname,
     rules: {
       '*.csv': {
         loaders: ['raw-loader'],
