@@ -138,8 +138,8 @@ export interface ThingDetail {
   // The nonzero ones of DMG / HIT / DV / PV / PEN of an equipment; null when it
   // has none or the thing is not an equipment.
   equipmentStats: ThingDetailStat[] | null;
-  // The stats are base values unless the item is unique (quality 4); false
-  // when there are no stats.
+  // DMG / HIT / DV / PV are base values unless the item is unique (quality
+  // 4); false when none of them is shown. PEN is read as is from substats.
   baseValuesOnly: boolean;
   // The nutrition and hardness lines of a non-equipment.
   statLines: string[];
@@ -315,6 +315,7 @@ export const thingDetail = (
   ]
     .filter((stat) => stat.value !== 0)
     .map((stat) => ({ label: stat.label, value: signed(stat.value) }));
+  const hasMaterialStats = nonzeroStats.length > 0;
   const penetration = penetrationOf(row);
   if (penetration !== 0) {
     nonzeroStats.push({
@@ -330,7 +331,8 @@ export const thingDetail = (
     name: thingName(row, locale),
     weightText: formatWeight(row.weight),
     equipmentStats,
-    baseValuesOnly: equipmentStats !== null && row.quality !== UNIQUE_QUALITY,
+    baseValuesOnly:
+      equipment && hasMaterialStats && row.quality !== UNIQUE_QUALITY,
     statLines: equipment ? [] : nonEquipmentStatLines(version, row, locale),
     flavor: thingDetailText(row, locale),
     lines: noteLines(version, row, locale),

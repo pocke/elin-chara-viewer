@@ -409,7 +409,7 @@ describe('thingDetail', () => {
   it('shows the stats block for an equipment with only a penetration', () => {
     const detail = thingDetail(VERSION, 'pen_ring', 'ja')!;
     expect(detail.equipmentStats).toEqual([{ label: '貫通', value: '+50%' }]);
-    expect(detail.baseValuesOnly).toBe(true);
+    expect(detail.baseValuesOnly).toBe(false);
   });
 
   it('writes a negative penetration with its own sign only', () => {
