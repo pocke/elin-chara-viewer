@@ -165,7 +165,11 @@ release date needs nothing else done.
 
 ## License
 
-MIT License for the source code.
+Copyright (c) 2025 Masataka Pocke Kuwabara
+
+The source code is licensed under the GNU Affero General Public License v3.0 or later. See [LICENSE](LICENSE) for the full text.
+
+Versions up to and including commit 1e4c463 were released under the MIT License.
 
 Note that the files under db/ are not covered by this license. They are imported from the Elin game.
 Also, the files under src/generated/ are generated files from the Elin source code and are not covered by this license.
