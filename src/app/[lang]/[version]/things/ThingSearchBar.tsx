@@ -40,7 +40,6 @@ export default function ThingSearchBar({
     [categories]
   );
 
-  // Matches the Japanese and the English name of the category or an ancestor.
   const categoryFilter = useCallback(
     (optionKeys: string[], { inputValue }: { inputValue: string }) => {
       const normalizedInput = normalizeForSearch(inputValue);
@@ -112,6 +111,7 @@ export default function ThingSearchBar({
             value={selectedCategories}
             onChange={(_, value) => onCategoryChange(value)}
             options={categoryIds}
+            getOptionKey={(option) => option}
             filterOptions={categoryFilter}
             getOptionLabel={(option) =>
               categoryById.get(option)?.label ?? option

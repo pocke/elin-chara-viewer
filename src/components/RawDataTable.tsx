@@ -14,7 +14,6 @@ interface RawDataTableProps {
   row: Record<string, unknown>;
 }
 
-/** Lists every column of a CSV row by its name, as it was read. */
 export default function RawDataTable({ title, row }: RawDataTableProps) {
   const entries = Object.entries(row).filter(([key]) => key !== '__meta');
 

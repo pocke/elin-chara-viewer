@@ -27,7 +27,6 @@ const ThingColumnsSchema = z.object({
   factory: z.string().default(''),
   detail_JP: z.string().default(''),
   detail: z.string().default(''),
-  // Every column of the row as the CSV text, for the raw data table.
   raw: z.record(z.string(), z.string()),
 });
 
