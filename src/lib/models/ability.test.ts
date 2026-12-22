@@ -38,6 +38,7 @@ const COLUMNS = {
     'max',
     'partySkill',
     'cost',
+    'tag',
     'detail_JP',
     'detail',
   ],
@@ -139,6 +140,7 @@ beforeAll(() => {
           name: 'Fire',
           altname_JP: '炎,火,炎',
           altname: 'Flame,Fire,Flame',
+          tag: 'hand,bolt,ball',
         },
         {
           id: '911',
@@ -482,5 +484,49 @@ describe('Ability gene', () => {
     expect(withRow({ cost: '4' }).geneCost()).toBe(8);
     expect(withRow({ cost: '10' }).geneCost()).toBe(10);
     expect(withRow({ cost: '25' }).geneCost()).toBe(12);
+  });
+
+  describe('through a gene_mani gene', () => {
+    const maniRow = (alias: string, overrides: Partial<ElementRow>) =>
+      new Ability(VERSION, {
+        ...element(alias).row,
+        geneSlot: -1,
+        tag: 'gene_mani',
+        ...overrides,
+      });
+
+    it('can drop as a gene even with a negative gene slot', () => {
+      expect(maniRow('ActCharge', {}).canDropAsGene()).toBe(true);
+    });
+
+    it('costs the base cost as FP when only a gene_mani gene carries it', () => {
+      expect(maniRow('ActCharge', { cost: '35' }).geneCost()).toBe(35);
+    });
+
+    it('costs the action gene FP when an action gene can also carry it', () => {
+      expect(maniRow('ActCharge', { cost: '90', geneSlot: 1 }).geneCost()).toBe(
+        26
+      );
+    });
+
+    it('cannot when the aliasRef is mold', () => {
+      expect(maniRow('ActCharge', { aliasRef: 'mold' }).canDropAsGene()).toBe(
+        false
+      );
+    });
+
+    it('can for an attribute row only when the attribute has the type in its tag', () => {
+      expect(maniRow('ball_Fire', {}).canDropAsGene()).toBe(true);
+      expect(maniRow('ball_Cold', {}).canDropAsGene()).toBe(false);
+    });
+
+    it('skips the attribute tag check for a row with an id up to 10000', () => {
+      expect(maniRow('SpMeteor', { id: '10000' }).canDropAsGene()).toBe(true);
+      expect(maniRow('SpMeteor', { id: '10001' }).canDropAsGene()).toBe(false);
+    });
+
+    it('skips the attribute tag check for a row of another category', () => {
+      expect(maniRow('ball_Cold', { category: '' }).canDropAsGene()).toBe(true);
+    });
   });
 });
