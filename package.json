@@ -2,6 +2,7 @@
   "name": "elin-chara-viewer",
   "version": "0.1.0",
   "private": true,
+  "license": "AGPL-3.0-or-later",
   "browserslist": [
     "last 2 version",
     "not dead"
