@@ -6,6 +6,7 @@ import {
   Alert,
   Box,
   Button,
+  Chip,
   Container,
   Divider,
   Paper,
@@ -95,6 +96,14 @@ export default function ThingDetailView({ version, id }: ThingDetailViewProps) {
               {detail.name}
             </Typography>
           </Box>
+
+          {detail.chips.length > 0 && (
+            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, mb: 3 }}>
+              {detail.chips.map((chip) => (
+                <Chip key={chip} label={chip} size="small" variant="outlined" />
+              ))}
+            </Box>
+          )}
 
           <Divider sx={{ my: 3 }} />
 

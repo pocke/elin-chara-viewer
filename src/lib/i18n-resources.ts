@@ -193,6 +193,11 @@ export const resources = {
       enchants: 'エンチャント',
       categoryFilter: '分類で絞り込み',
       enchantsHeading: 'エンチャント',
+      chipNoWish: '願い不可',
+      chipNoShop: '店売りなし',
+      chipGodArtifact: '信仰アーティファクト',
+      chipSoldExotic: 'ミフの里・ネフの里で販売',
+      chipSoldDrug: '売人が販売',
       loadFailed: 'アイテムのデータを読み込めなかった。',
     },
     footer: {
@@ -538,6 +543,11 @@ export const resources = {
       enchants: 'Enchantments',
       categoryFilter: 'Filter by category',
       enchantsHeading: 'Enchantments',
+      chipNoWish: 'No wish',
+      chipNoShop: 'Not sold in shops',
+      chipGodArtifact: 'God artifact',
+      chipSoldExotic: 'Sold in Mifu Village / Nefu Village',
+      chipSoldDrug: 'Sold by drug dealers',
       loadFailed: 'Failed to load the item data.',
     },
     footer: {

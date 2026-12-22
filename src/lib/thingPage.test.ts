@@ -134,6 +134,20 @@ beforeAll(() => {
           tag: 'exotic',
         },
         {
+          id: 'drug_x',
+          name_JP: '薬',
+          name: 'drug',
+          category: 'resource',
+          tag: 'drug',
+        },
+        {
+          id: 'drug_noshop',
+          name_JP: '非売薬',
+          name: 'unsold drug',
+          category: 'resource',
+          tag: 'drug,noShop',
+        },
+        {
           id: 'bonus_x',
           name_JP: '加護',
           name: 'bonus',
@@ -269,30 +283,6 @@ beforeAll(() => {
         element('304', 'casting', '詠唱', 'Casting'),
         element('305', 'magicDevice', '魔道具', 'Magic Device'),
       ]),
-      charas: toCsv(
-        [
-          'id',
-          '_id',
-          'name_JP',
-          'name',
-          'aka_JP',
-          'aka',
-          'sort',
-          '_idRenderData',
-          'tiles',
-          'LV',
-          'quality',
-          'trait',
-        ],
-        [
-          {
-            id: 'merchant_mifu',
-            aka_JP: '商人',
-            aka: 'merchant',
-            trait: 'MerchantGeneralExotic',
-          },
-        ]
-      ),
       langGeneral: toCsv(LANG_COLUMNS, [
         {
           id: 'isCategorized',
@@ -601,6 +591,32 @@ describe('thingDetail', () => {
   it('decorates the name by quality and equipment', () => {
     expect(thingDetail(VERSION, 'sword_x', 'ja')!.name).toBe('★《名剣》');
     expect(thingDetail(VERSION, 'spellbook', 'en')!.name).toBe('Spellbook');
+  });
+
+  it('has chips for noWish, quality 4, noShop and godArtifact', () => {
+    expect(thingDetail(VERSION, 'sword_x', 'en')!.chips).toEqual(['No wish']);
+    expect(thingDetail(VERSION, 'chipped', 'en')!.chips).toEqual([
+      'No wish',
+      'Not sold in shops',
+      'God artifact',
+    ]);
+    expect(thingDetail(VERSION, 'kunai', 'en')!.chips).toEqual([]);
+  });
+
+  it('has the fixed chip of the shop that stocks it, unless noShop', () => {
+    expect(thingDetail(VERSION, 'exotic_x', 'en')!.chips).toEqual([
+      'Sold in Mifu Village / Nefu Village',
+    ]);
+    expect(thingDetail(VERSION, 'exotic_x', 'ja')!.chips).toEqual([
+      'ミフの里・ネフの里で販売',
+    ]);
+    expect(thingDetail(VERSION, 'drug_x', 'en')!.chips).toEqual([
+      'Sold by drug dealers',
+    ]);
+    expect(thingDetail(VERSION, 'drug_x', 'ja')!.chips).toEqual(['売人が販売']);
+    expect(thingDetail(VERSION, 'drug_noshop', 'en')!.chips).toEqual([
+      'Not sold in shops',
+    ]);
   });
 
   it('names an item without an English name after its id', () => {

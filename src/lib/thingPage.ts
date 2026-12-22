@@ -31,6 +31,7 @@ import {
   traitName,
 } from './models/thing';
 import { normalizeForSearch } from './searchUtils';
+import { resources, toLanguage } from './i18n-resources';
 
 export interface ThingListStats {
   dmg: string;
@@ -182,6 +183,8 @@ export interface ThingDetailInfo {
 export interface ThingDetail {
   id: string;
   name: string;
+  // Chips shown under the name, such as "No wish".
+  chips: string[];
   info: ThingDetailInfo;
   // The nutrition and hardness lines of a non-equipment.
   statLines: string[];
@@ -323,6 +326,23 @@ const nonEquipmentStatLines = (
   return lines.filter((line) => line !== '');
 };
 
+const chipsOf = (row: ThingRow, locale: string): string[] => {
+  const t = resources[toLanguage(locale)].thing;
+  const tags = listOf(row.tag);
+  // spawnLists.csv stocks shop_generalExotic with the tag "-noShop,exotic" and
+  // shop_drug with "drug,-noShop".
+  // https://github.com/Elin-Modding-Resources/Elin-Decompiled/blob/main/Elin/Trait.cs#L2556
+  // https://github.com/Elin-Modding-Resources/Elin-Decompiled/blob/main/Elin/Trait.cs#L2716
+  const sold = (tag: string) => tags.includes(tag) && !tags.includes('noShop');
+  return [
+    ...(tags.includes('noWish') || row.quality === 4 ? [t.chipNoWish] : []),
+    ...(tags.includes('noShop') ? [t.chipNoShop] : []),
+    ...(sold('exotic') ? [t.chipSoldExotic] : []),
+    ...(sold('drug') ? [t.chipSoldDrug] : []),
+    ...(tags.includes('godArtifact') ? [t.chipGodArtifact] : []),
+  ];
+};
+
 export const thingDetail = (
   version: GameVersion,
   id: string,
@@ -337,6 +357,7 @@ export const thingDetail = (
   return {
     id: row.id,
     name: thingDisplayName(version, row, locale),
+    chips: chipsOf(row, locale),
     info: {
       categoryLabel: categoryPathLabel(version, row.category, locale) || '-',
       weightText: formatWeight(row.weight),
