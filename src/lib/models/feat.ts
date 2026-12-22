@@ -62,7 +62,7 @@ export class Feat {
     return canDropAsManiGene(this.version, this.row) ? 'maniOnly' : 'no';
   }
 
-  // https://github.com/Elin-Modding-Resources/Elin-Decompiled/blob/862d04aa6ed431f8a78f8c33b8fa49d85e4e57bb/Elin/ElementContainer.cs#L628-L631
+  // https://github.com/Elin-Modding-Resources/Elin-Decompiled/blob/5c3fa636390a702e90851829f74757bdf7642ebc/Elin/ElementContainer.cs#L646-L649
   private canDropAsFeatGene(): boolean {
     const costs = this.costs();
     return costs.length > 0 && costs[0] > 0 && this.row.geneSlot >= 0;

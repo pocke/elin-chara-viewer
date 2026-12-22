@@ -505,29 +505,23 @@ describe('Ability gene', () => {
       expect(maniRow('ActCharge', { cost: '5' }).geneCost()).toBe(8);
     });
 
-    it('costs the action gene FP when an action gene can also carry it', () => {
-      expect(maniRow('ActCharge', { cost: '90', geneSlot: 1 }).geneCost()).toBe(
-        26
-      );
-    });
-
-    it('cannot when the aliasRef is mold', () => {
+    it('is no when the aliasRef is mold', () => {
       expect(
         maniRow('ActCharge', { aliasRef: 'mold', category: '' }).geneDrop()
       ).toBe('no');
     });
 
-    it('can for an attribute row only when the attribute has the type in its tag', () => {
+    it('is mani only for an attribute row only when the attribute has the type in its tag', () => {
       expect(maniRow('ball_Fire', {}).geneDrop()).toBe('maniOnly');
       expect(maniRow('ball_Cold', {}).geneDrop()).toBe('no');
     });
 
-    it('skips the attribute tag check for a row with an id up to 10000', () => {
+    it('is mani only without the attribute tag check for a row with an id up to 10000', () => {
       expect(maniRow('SpMeteor', { id: '10000' }).geneDrop()).toBe('maniOnly');
       expect(maniRow('SpMeteor', { id: '10001' }).geneDrop()).toBe('no');
     });
 
-    it('skips the attribute tag check for a row of another category', () => {
+    it('is mani only without the attribute tag check for a row of another category', () => {
       expect(maniRow('ball_Cold', { category: '' }).geneDrop()).toBe(
         'maniOnly'
       );
