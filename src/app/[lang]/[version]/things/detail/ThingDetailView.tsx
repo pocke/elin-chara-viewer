@@ -7,14 +7,11 @@ import {
   Box,
   Container,
   Paper,
-  Table,
-  TableBody,
-  TableCell,
-  TableRow,
   Typography,
 } from '@mui/material';
 import { ExpandMore as ExpandMoreIcon } from '@mui/icons-material';
 import { useEffect, useMemo } from 'react';
+import RawDataTable from '@/components/RawDataTable';
 import { NoPrefetchLink as Link } from '@/components/NoPrefetchLink';
 import { GameVersion } from '@/lib/db';
 import { useTranslation } from '@/lib/simple-i18n';
@@ -54,19 +51,6 @@ export default function ThingDetailView({ version, id }: ThingDetailViewProps) {
       </Container>
     );
   }
-
-  const rawRows: [string, string | number][] = [
-    [t.common.id, detail.raw.id],
-    [t.thing.level, detail.raw.level],
-    [t.thing.value, detail.raw.value],
-    [t.thing.chance, detail.raw.chance],
-    [t.thing.quality, detail.raw.quality],
-    [t.thing.tag, detail.raw.tag],
-    [t.thing.trait, detail.raw.trait],
-    [t.thing.components, detail.raw.components],
-    [t.thing.factory, detail.raw.factory],
-    [t.thing.dice, detail.raw.dice],
-  ];
 
   return (
     <Container maxWidth="md">
@@ -131,21 +115,12 @@ export default function ThingDetailView({ version, id }: ThingDetailViewProps) {
 
         <Accordion>
           <AccordionSummary expandIcon={<ExpandMoreIcon />}>
-            <Typography component="h2">{t.thing.rawData}</Typography>
+            <Typography variant="h6" color="text.secondary">
+              {t.common.rawData}
+            </Typography>
           </AccordionSummary>
           <AccordionDetails>
-            <Table size="small">
-              <TableBody>
-                {rawRows.map(([label, value]) => (
-                  <TableRow key={label}>
-                    <TableCell component="th" scope="row">
-                      {label}
-                    </TableCell>
-                    <TableCell>{value}</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+            <RawDataTable title={t.common.thingRawData} row={detail.raw} />
           </AccordionDetails>
         </Accordion>
       </Box>

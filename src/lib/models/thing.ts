@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { all, GameVersion, hasTable, onVersionForgotten } from '../db';
 import { elementByAlias } from './element';
 
-export const ThingSchema = z.object({
+const ThingColumnsSchema = z.object({
   __meta: z.object({
     defaultSortKey: z.number(),
   }),
@@ -27,7 +27,18 @@ export const ThingSchema = z.object({
   factory: z.string().default(''),
   detail_JP: z.string().default(''),
   detail: z.string().default(''),
+  // Every column of the row as the CSV text, for the raw data table.
+  raw: z.record(z.string(), z.string()),
 });
+
+// The typed columns above coerce numbers and drop the others, so the row is
+// kept as it was read beside them.
+export const ThingSchema = z.preprocess((input) => {
+  if (typeof input !== 'object' || input === null) return input;
+  const columns: Record<string, unknown> = { ...input };
+  delete columns.__meta;
+  return { ...input, raw: columns };
+}, ThingColumnsSchema);
 
 export type ThingRow = z.infer<typeof ThingSchema>;
 

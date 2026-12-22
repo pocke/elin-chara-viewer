@@ -1,4 +1,5 @@
 'use client';
+import RawDataTable from '@/components/RawDataTable';
 import {
   Container,
   Typography,
@@ -6,12 +7,6 @@ import {
   Paper,
   Button,
   Divider,
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableRow,
   Accordion,
   AccordionSummary,
   AccordionDetails,
@@ -66,43 +61,6 @@ export default function FeatDetailClient({
   const lang = params.lang as string;
 
   const subElements = element.subElements();
-
-  const createRawDataTable = <T extends Record<string, unknown>>(
-    title: string,
-    row: T
-  ) => {
-    const filteredEntries = Object.entries(row).filter(
-      ([key]) => key !== '__meta'
-    );
-
-    return (
-      <Box sx={{ mb: 3 }}>
-        <Typography variant="subtitle1" sx={{ fontWeight: 'bold', mb: 1 }}>
-          {title}
-        </Typography>
-        <TableContainer>
-          <Table size="small">
-            <TableHead>
-              <TableRow>
-                <TableCell sx={{ fontWeight: 'bold' }}>Key</TableCell>
-                <TableCell sx={{ fontWeight: 'bold' }}>Value</TableCell>
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {filteredEntries.map(([key, value]) => (
-                <TableRow key={key}>
-                  <TableCell>{key}</TableCell>
-                  <TableCell>
-                    {value !== null && value !== undefined ? String(value) : ''}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </TableContainer>
-      </Box>
-    );
-  };
 
   return (
     <Container maxWidth="md">
@@ -348,10 +306,10 @@ export default function FeatDetailClient({
                 </Typography>
               </AccordionSummary>
               <AccordionDetails>
-                {createRawDataTable(
-                  t.common.featRawData,
-                  element.row as ElementRow
-                )}
+                <RawDataTable
+                  title={t.common.featRawData}
+                  row={element.row as ElementRow}
+                />
               </AccordionDetails>
             </Accordion>
           </Box>

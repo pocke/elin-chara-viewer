@@ -146,18 +146,8 @@ export interface ThingDetail {
   flavor: string;
   lines: string[];
   enchants: string[];
-  raw: {
-    id: string;
-    level: number;
-    value: number;
-    chance: number;
-    quality: number;
-    tag: string;
-    trait: string;
-    components: string;
-    factory: string;
-    dice: string;
-  };
+  // Every column of the things.csv row as read, for the raw data table.
+  raw: Record<string, string>;
 }
 
 const UNIQUE_QUALITY = 4;
@@ -340,17 +330,6 @@ export const thingDetail = (
     enchants: enchantsOf(version, row, locale)
       .filter((enchant) => enchant.alias !== 'nutrition')
       .map(formatEnchant),
-    raw: {
-      id: row.id,
-      level: row.LV,
-      value: row.value,
-      chance: row.chance,
-      quality: row.quality,
-      tag: row.tag,
-      trait: row.trait,
-      components: row.components,
-      factory: row.factory,
-      dice: stats.diceCount > 0 ? `${stats.diceCount}d${stats.diceSides}` : '',
-    },
+    raw: row.raw,
   };
 };

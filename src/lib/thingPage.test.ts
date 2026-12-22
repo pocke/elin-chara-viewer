@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { registerVersionData } from './db';
 import { toCsv } from './testing/csv';
+import { thingById } from './models/thing';
 import { thingDetail, thingListData, ThingListData } from './thingPage';
 
 const VERSION = 'test-thing-page';
@@ -25,6 +26,8 @@ const THING_COLUMNS = [
   'defMat',
   'detail_JP',
   'detail',
+  'unusedColumn',
+  '***',
 ] as const;
 const CATEGORY_COLUMNS = ['id', 'name_JP', 'name', '_parent', 'slot', 'skill'];
 const MATERIAL_COLUMNS = ['id', 'alias', 'name_JP', 'name', 'hardness'];
@@ -388,14 +391,14 @@ describe('thingDetail', () => {
     ]);
     expect(detail.baseValuesOnly).toBe(true);
     expect(detail.statLines).toEqual([]);
-    expect(detail.raw.dice).toBe('1d10');
+    expect(detail.raw.offense).toBe('1,10,3,0');
     expect(detail.lines).toEqual([
       'It is categorized as Bow.',
       'It uses Bow and Marksman skills.',
     ]);
   });
 
-  it('shows signed stats and moves the dice to the raw data', () => {
+  it('shows signed stats without the dice', () => {
     const detail = thingDetail(VERSION, 'sword_x', 'en')!;
     expect(detail.equipmentStats).toEqual([
       { label: 'Dmg', value: '+4' },
@@ -403,7 +406,6 @@ describe('thingDetail', () => {
       { label: 'DV', value: '+1' },
       { label: 'PV', value: '+2' },
     ]);
-    expect(detail.raw.dice).toBe('2d8');
   });
 
   it('shows the stats block for an equipment with only a penetration', () => {
@@ -504,18 +506,24 @@ describe('thingDetail', () => {
     expect(thingDetail(VERSION, 'spellbook', 'en')!.name).toBe('Spellbook');
   });
 
-  it('returns the raw columns', () => {
-    expect(thingDetail(VERSION, 'kunai', 'en')!.raw).toEqual({
+  it('returns every column of the row as the CSV text, in the header order', () => {
+    const raw = thingDetail(VERSION, 'kunai', 'en')!.raw;
+    expect(Object.keys(raw)).toEqual([...THING_COLUMNS]);
+    expect(raw).toMatchObject({
       id: 'kunai',
-      level: 11,
-      value: 10,
-      chance: 1000,
-      quality: 0,
-      tag: 'throwWeapon',
-      trait: 'ThrownConsume',
-      components: '',
-      factory: '',
-      dice: '1d6',
+      LV: '11',
+      quality: '',
+      weight: '1500',
+      offense: '1,6,2,3',
+      unusedColumn: '',
+      '***': '',
     });
+    expect(Object.values(raw).every((v) => typeof v === 'string')).toBe(true);
+  });
+
+  it('keeps the typed columns as numbers beside the raw text', () => {
+    const row = thingById(VERSION, 'kunai')!;
+    expect(row.LV).toBe(11);
+    expect(row.quality).toBe(0);
   });
 });
