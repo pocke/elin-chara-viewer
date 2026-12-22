@@ -81,11 +81,6 @@ export default function ThingDetailView({ version, id }: ThingDetailViewProps) {
                   </Typography>
                 ))}
               </Box>
-              {detail.baseValuesOnly && (
-                <Typography variant="caption" color="text.secondary">
-                  {t.thing.baseValuesNote}
-                </Typography>
-              )}
             </Box>
           )}
           {detail.statLines.map((line) => (

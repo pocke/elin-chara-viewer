@@ -195,8 +195,6 @@ export const resources = {
       dv: 'DV',
       pv: 'PV',
       categoryFilter: '分類で絞り込み',
-      baseValuesNote:
-        '素材と品質で変わる基礎値。ユニーク以外の実物はこの値と異なる。',
       enchantsHeading: 'エンチャント',
       notFound: 'この版にはこのアイテムが存在しない。',
       backToThings: 'アイテム一覧に戻る',
@@ -547,8 +545,6 @@ export const resources = {
       dv: 'DV',
       pv: 'PV',
       categoryFilter: 'Filter by category',
-      baseValuesNote:
-        'Base values, which change with material and quality. A real item differs from them unless it is unique.',
       enchantsHeading: 'Enchantments',
       notFound: 'This item does not exist in this version.',
       backToThings: 'Back to Items',

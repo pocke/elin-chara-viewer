@@ -371,7 +371,6 @@ describe('thingDetail', () => {
     expect(detail.name).toBe('throwing dagger');
     expect(detail.weightText).toBe('1.5s');
     expect(detail.equipmentStats).toBeNull();
-    expect(detail.baseValuesOnly).toBe(false);
     expect(detail.statLines).toEqual(['Hardness 56']);
     expect(detail.flavor).toBe('A foreign throwing weapon.');
     expect(detail.lines).toEqual([
@@ -389,7 +388,6 @@ describe('thingDetail', () => {
       { label: 'Hit', value: '+3' },
       { label: 'Pen', value: '+20%' },
     ]);
-    expect(detail.baseValuesOnly).toBe(true);
     expect(detail.statLines).toEqual([]);
     expect(detail.raw.offense).toBe('1,10,3,0');
     expect(detail.lines).toEqual([
@@ -411,7 +409,6 @@ describe('thingDetail', () => {
   it('shows the stats block for an equipment with only a penetration', () => {
     const detail = thingDetail(VERSION, 'pen_ring', 'ja')!;
     expect(detail.equipmentStats).toEqual([{ label: '貫通', value: '+50%' }]);
-    expect(detail.baseValuesOnly).toBe(false);
   });
 
   it('writes a negative penetration with its own sign only', () => {
@@ -426,10 +423,9 @@ describe('thingDetail', () => {
     );
   });
 
-  it('omits the stats block and its note when every stat is 0', () => {
+  it('omits the stats block when every stat is 0', () => {
     const detail = thingDetail(VERSION, 'lightsaber', 'en')!;
     expect(detail.equipmentStats).toBeNull();
-    expect(detail.baseValuesOnly).toBe(false);
   });
 
   it('writes a negative stat with its own sign only', () => {
@@ -478,8 +474,12 @@ describe('thingDetail', () => {
     ]);
   });
 
-  it('shows the unique equipment values as they are', () => {
-    expect(thingDetail(VERSION, 'sword_x', 'en')!.baseValuesOnly).toBe(false);
+  it('has no note about base values, for any quality', () => {
+    for (const id of ['sword_x', 'plain_sword', 'bow_x', 'pen_ring']) {
+      expect(thingDetail(VERSION, id, 'en')).not.toHaveProperty(
+        'baseValuesOnly'
+      );
+    }
   });
 
   it('shows nutrition and hardness for a non-equipment', () => {
