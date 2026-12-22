@@ -3,6 +3,7 @@ import { registerVersionData } from '../db';
 import { toCsv } from '../testing/csv';
 import {
   attackElementsWithResistance,
+  elementByAlias,
   elementByAliasIgnoreCase,
   resistanceElements,
 } from './element';
@@ -32,6 +33,8 @@ const COLUMNS = [
   'radius',
   'max',
   'partySkill',
+  'altname_JP',
+  'altname',
 ] as const;
 
 type ElementCsvRow = Partial<Record<(typeof COLUMNS)[number], string>>;
@@ -57,6 +60,11 @@ const RESISTANCE_NAMES = [
   'Impact',
 ];
 
+const ALTNAMES: Record<string, { ja: string; en: string }> = {
+  Fire: { ja: '炎,レッド,燃える,ファイア', en: 'fire,red,burning,fire' },
+  Nether: { ja: '死,冥界,闇,ヘル', en: 'death,nether,dark,nether' },
+};
+
 const elementPair = (
   name: string,
   eleId: number,
@@ -70,6 +78,8 @@ const elementPair = (
     name,
     aliasRef: `res${name}`,
     chance,
+    altname_JP: ALTNAMES[name]?.ja,
+    altname: ALTNAMES[name]?.en,
   },
   {
     id: String(resId),
@@ -106,6 +116,10 @@ beforeAll(() => {
     {
       elements: csv([
         ...elementRows(RESISTANCE_NAMES, true),
+        { id: '7003', alias: 'ball_', name_JP: '渦', name: 'Ball' },
+        { id: '7012', alias: 'missile_', name_JP: 'ミサイル', name: 'Missile' },
+        { id: '7020', alias: 'miasma_', name_JP: '瘴気', name: 'Miasma' },
+        { id: '7099', alias: 'unknown_', name_JP: '未知', name: 'Unknown' },
         // Differs from eleSound only in letter case.
         { id: '990', alias: 'elesound', name_JP: '音2', name: 'Sound2' },
       ]),
@@ -201,5 +215,42 @@ describe('elementByAliasIgnoreCase', () => {
     expect(elementByAliasIgnoreCase(VERSION, 'ELESOUND')?.alias).toBe(
       'elesound'
     );
+  });
+});
+
+describe('Element#abilityName', () => {
+  const mold = (alias: string) => elementByAlias(VERSION, alias)!;
+  const fire = () => elementByAlias(VERSION, 'eleFire')!;
+  const nether = () => elementByAlias(VERSION, 'eleNether')!;
+
+  it('fills the mold template with the first altname', () => {
+    expect(mold('ball_').abilityName(fire(), 'ja')).toBe('炎の球');
+    expect(mold('ball_').abilityName(fire(), 'en')).toBe('fire ball');
+  });
+
+  it('uses the English template that puts the element after the noun', () => {
+    expect(mold('miasma_').abilityName(nether(), 'ja')).toBe('死の瘴気');
+    expect(mold('miasma_').abilityName(nether(), 'en')).toBe('miasma of death');
+  });
+
+  it('uses the fourth altname for missile molds', () => {
+    expect(mold('missile_').abilityName(nether(), 'ja')).toBe('ヘル・ミサイル');
+    expect(mold('missile_').abilityName(nether(), 'en')).toBe('nether missile');
+  });
+
+  it('falls back to the element name when the altname is missing', () => {
+    const cold = elementByAlias(VERSION, 'eleCold')!;
+
+    expect(mold('ball_').abilityName(cold, 'en')).toBe('Cold ball');
+  });
+
+  it('keeps the previous format for a mold without a template', () => {
+    expect(mold('unknown_').abilityName(fire(), 'en')).toBe('fire Unknown');
+    expect(mold('unknown_').abilityName(fire(), 'ja')).toBe('炎の未知');
+  });
+
+  it('returns the mold name when there is no element', () => {
+    expect(mold('ball_').abilityName(null, 'ja')).toBe('渦');
+    expect(mold('ball_').abilityName(null, 'en')).toBe('Ball');
   });
 });

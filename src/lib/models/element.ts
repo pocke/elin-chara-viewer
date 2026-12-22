@@ -254,6 +254,27 @@ export function skillElements(version: GameVersion): Element[] {
     );
 }
 
+// Mirrors the `_spell` rows of langGeneral.csv and SourceElement.Row.GetName()
+// https://github.com/Elin-Modding-Resources/Elin-Decompiled/blob/main/Elin/SourceElement.cs
+const ABILITY_NAME_TEMPLATES: Record<string, { ja: string; en: string }> = {
+  breathe_: { ja: '#1の吐息', en: '#1 breath' },
+  bolt_: { ja: '#1の光線', en: '#1 bolt' },
+  ball_: { ja: '#1の球', en: '#1 ball' },
+  arrow_: { ja: '#1の矢', en: '#1 arrow' },
+  hand_: { ja: '#1の手', en: '#1 touch' },
+  funnel_: { ja: '#1の具象', en: '#1 funnel' },
+  bit_: { ja: '#1のビット', en: '#1 bit' },
+  flare_: { ja: '#1・フレア', en: '#1 flare' },
+  comet_: { ja: '#1・コメット', en: '#1 comet' },
+  missile_: { ja: '#1・ミサイル', en: '#1 missile' },
+  puddle_: { ja: '#1の海', en: 'sea of #1' },
+  miasma_: { ja: '#1の瘴気', en: 'miasma of #1' },
+  sword_: { ja: '#1の剣', en: '#1 sword' },
+  weapon_: { ja: '#1の唄', en: 'intonation of #1' },
+};
+
+const ALTNAME_INDEX_3_MOLDS = ['flare_', 'comet_', 'missile_'];
+
 export class Element {
   constructor(
     public version: GameVersion,
@@ -301,14 +322,22 @@ export class Element {
   }
 
   abilityName(element: Element | null, locale: string) {
-    if (element) {
-      const elmName = element.altName(2, locale);
+    if (!element) return this.name(locale);
+
+    const altnames = (
+      locale === 'ja' ? element.row.altname_JP : element.row.altname
+    )?.split(',');
+    const template = ABILITY_NAME_TEMPLATES[this.alias];
+    if (!template) {
+      const label = altnames?.[0] || element.name(locale);
       return locale === 'ja'
-        ? `${elmName}の${this.row.name_JP}`
-        : `${elmName} ${this.row.name}`;
-    } else {
-      return locale === 'ja' ? this.row.name_JP : this.row.name;
+        ? `${label}の${this.row.name_JP}`
+        : `${label} ${this.row.name}`;
     }
+
+    const index = ALTNAME_INDEX_3_MOLDS.includes(this.alias) ? 3 : 0;
+    const label = altnames?.[index] || element.name(locale);
+    return template[locale === 'ja' ? 'ja' : 'en'].replace('#1', label);
   }
 
   detail(locale: string) {
