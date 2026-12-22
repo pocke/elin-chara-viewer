@@ -1,7 +1,7 @@
 import './bundledData';
 import { all, GameVersion, onVersionForgotten } from './db';
 import { AbilityIndex, abilityIndex, CharaAbilityRef } from './models/ability';
-import { Chara, CharaRow, CharaSchema } from './models/chara';
+import { Chara, CharaRow, CharaSchema, pageCharas } from './models/chara';
 import { ElementAttacks, ElementRow, elementByAlias } from './models/element';
 import { allFeats } from './models/feat';
 import { JobRow, jobsByFeat } from './models/job';
@@ -18,12 +18,7 @@ export interface CharaPageEntry {
 }
 
 export const charaPageEntries = (version: GameVersion): CharaPageEntry[] =>
-  charaIndexRows(version).flatMap((row) => {
-    const chara = new Chara(version, row);
-    const variants = chara.variants();
-    const pageCharas = variants.length > 0 ? variants : [chara];
-    return pageCharas.map((c) => ({ id: c.id, chara: c }));
-  });
+  pageCharas(version).map((chara) => ({ id: chara.id, chara }));
 
 export const charaPageIds = (version: GameVersion): string[] =>
   charaPageEntries(version).map((entry) => entry.id);
@@ -89,7 +84,6 @@ export const featDetailRows = (
   };
 };
 
-// Cache: version -> AbilityIndex
 const _abilityIndexMap: Map<GameVersion, AbilityIndex> = new Map();
 
 onVersionForgotten((version) => {

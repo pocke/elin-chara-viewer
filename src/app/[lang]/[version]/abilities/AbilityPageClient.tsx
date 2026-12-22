@@ -32,7 +32,6 @@ export default function AbilityPageClient({
 
     const normalizedQuery = normalizeForSearch(searchQuery);
     return abilities.filter((ability) => {
-      // Search both Japanese and English names
       const nameJa = normalizeForSearch(ability.name('ja'));
       const nameEn = normalizeForSearch(ability.name('en'));
       return (

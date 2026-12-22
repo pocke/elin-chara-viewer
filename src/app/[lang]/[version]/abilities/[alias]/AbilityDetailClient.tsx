@@ -267,10 +267,7 @@ export default function AbilityDetailClient({
                 </Typography>
               </AccordionSummary>
               <AccordionDetails>
-                {createRawDataTable(
-                  t.common.abilityRawData,
-                  ability.row as ElementRow
-                )}
+                {createRawDataTable(t.common.abilityRawData, ability.row)}
               </AccordionDetails>
             </Accordion>
           </Box>

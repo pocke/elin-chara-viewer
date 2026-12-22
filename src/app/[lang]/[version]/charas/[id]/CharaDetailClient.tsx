@@ -764,7 +764,6 @@ export default function CharaDetailClient({
 
                     const chip = (
                       <Chip
-                        key={index}
                         label={displayLabel}
                         variant="outlined"
                         size="small"

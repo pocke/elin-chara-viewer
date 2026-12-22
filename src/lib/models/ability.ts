@@ -1,5 +1,5 @@
 import { all, GameVersion } from '../db';
-import { Chara, CharaSchema } from './chara';
+import { Chara, pageCharas } from './chara';
 import {
   Element,
   ElementRow,
@@ -120,16 +120,6 @@ export interface AbilityIndex {
   // Keyed by the alias of the row. Rows no chara uses have no entry.
   usages: Map<string, AbilityUsage>;
 }
-
-// The charas that have a page: the variants instead of the chara they come from.
-const pageCharas = (version: GameVersion): Chara[] =>
-  all(version, 'charas', CharaSchema)
-    .filter((row) => !Chara.isIgnoredCharaId(row.id))
-    .flatMap((row) => {
-      const chara = new Chara(version, row);
-      const variants = chara.variants();
-      return variants.length > 0 ? variants : [chara];
-    });
 
 export function abilityIndex(version: GameVersion): AbilityIndex {
   const usages = new Map<string, AbilityUsage>();
