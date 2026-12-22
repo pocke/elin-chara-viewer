@@ -3,6 +3,7 @@ import { elementByAlias, elementById } from './models/element';
 import {
   allThings,
   averageDamage,
+  CategoryRow,
   CategorySchema,
   Enchant,
   categoryById,
@@ -13,6 +14,7 @@ import {
   formatWeight,
   isCategoryDescendantOf,
   isEquipment,
+  isRangedWeapon,
   langGeneralText,
   materialByAlias,
   materialName,
@@ -22,6 +24,7 @@ import {
   thingDetailText,
   thingName,
   ThingRow,
+  traitName,
 } from './models/thing';
 import { normalizeForSearch } from './searchUtils';
 
@@ -131,9 +134,11 @@ export interface ThingDetail {
   id: string;
   name: string;
   weightText: string;
-  // DMG / HIT / DV / PV of an equipment; null for anything else.
+  // The nonzero ones of DMG / HIT / DV / PV of an equipment; null when it
+  // has none or the thing is not an equipment.
   equipmentStats: ThingDetailStat[] | null;
-  // Equipment stats are the base values unless the item is unique (quality 4).
+  // The stats are base values unless the item is unique (quality 4); false
+  // when there are no stats.
   baseValuesOnly: boolean;
   // The nutrition and hardness lines of a non-equipment.
   statLines: string[];
@@ -150,17 +155,61 @@ export interface ThingDetail {
     trait: string;
     components: string;
     factory: string;
+    dice: string;
   };
 }
 
 const UNIQUE_QUALITY = 4;
+const TACTICS_ELEMENT_ID = '132';
 const MARKSMAN_ELEMENT_ID = '133';
-const MELEE_SKILL_ELEMENT_ID = '132';
+const CASTING_ELEMENT_ID = '304';
+const MAGIC_DEVICE_ELEMENT_ID = '305';
+const FORCE_WEAPON_ALIAS = 'force_weapon';
+
+const signed = (value: number): string =>
+  value > 0 ? `+${value}` : `${value}`;
 
 const listOf = (text: string): string[] =>
   text.split(',').filter((part) => part !== '');
 
-const hasRealSlot = (slot: string): boolean => slot !== '' && slot !== '_void';
+const isRealAlias = (alias: string): boolean =>
+  alias !== '' && alias !== '_void';
+
+// The pair of skill names of isUseSkill, as Thing.WriteNote picks them.
+const skillPairOf = (
+  version: GameVersion,
+  row: ThingRow,
+  category: CategoryRow | undefined,
+  locale: string
+): [string, string] | null => {
+  if (!category || !isRealAlias(category.skill)) return null;
+
+  const key = category.skill;
+  let secondId = TACTICS_ELEMENT_ID;
+  if (
+    isRangedWeapon(row) &&
+    !isCategoryDescendantOf(version, category.id, 'melee')
+  ) {
+    secondId = MARKSMAN_ELEMENT_ID;
+  }
+  if (traitName(row) === 'ToolRangeCane') {
+    secondId = CASTING_ELEMENT_ID;
+  }
+  const force = enchantsOf(version, row, locale).find(
+    (enchant) => enchant.alias === FORCE_WEAPON_ALIAS
+  );
+  // The game reads an element written without a value as 1 (Core.ParseElements).
+  if (force && (force.value ?? 1) > 0) {
+    secondId = CASTING_ELEMENT_ID;
+    const device = elementById(version, MAGIC_DEVICE_ELEMENT_ID);
+    const second = elementById(version, secondId);
+    return device && second ? [device.name(locale), second.name(locale)] : null;
+  }
+
+  const first = elementByAlias(version, key);
+  const second = elementById(version, secondId);
+  return first && second ? [first.name(locale), second.name(locale)] : null;
+};
 
 // The sentences of Thing.WriteNote that follow from the CSVs alone.
 // https://github.com/Elin-Modding-Resources/Elin-Decompiled/blob/main/Elin/Thing.cs
@@ -185,23 +234,12 @@ const noteLines = (
     lines.push(text('isCategorized', categoryName(category, locale)));
   }
 
-  const skill = category?.skill
-    ? elementByAlias(version, category.skill)
-    : null;
-  if (category && hasRealSlot(category.skill) && skill) {
-    const isRanged = isCategoryDescendantOf(version, category.id, 'ranged');
-    const secondary = elementById(
-      version,
-      isRanged ? MARKSMAN_ELEMENT_ID : MELEE_SKILL_ELEMENT_ID
-    );
-    if (secondary) {
-      lines.push(
-        text('isUseSkill', skill.name(locale), secondary.name(locale))
-      );
-    }
+  const skill = skillPairOf(version, row, category, locale);
+  if (skill) {
+    lines.push(text('isUseSkill', skill[0], skill[1]));
   }
 
-  const slot = category && hasRealSlot(category.slot) ? category.slot : '';
+  const slot = category && isRealAlias(category.slot) ? category.slot : '';
   const slotElement = slot ? elementByAlias(version, slot) : null;
   if (slotElement) {
     lines.push(text('isEquipable', slotElement.name(locale)));
@@ -213,16 +251,15 @@ const noteLines = (
     lines.push(text('isConsumeElectricity', `${-row.electricity}`));
   }
 
+  const trait = traitName(row);
+  if (trait) {
+    lines.push(text(`hint_Trait${trait}`), text(`hint_Trait${trait}2`));
+  }
+
   const tags = listOf(row.tag);
+  if (tags.includes('tourism')) lines.push(text('isTourism'));
   if (tags.includes('throwWeapon')) lines.push(text('isThrowWeapon'));
   if (tags.includes('rareResource')) lines.push(text('isRareResource'));
-  if (tags.includes('tourism')) lines.push(text('isTourism'));
-
-  const trait = listOf(row.trait)[0];
-  if (trait) {
-    const hint = text(`hint_Trait${trait}`);
-    if (hint) lines.push(hint);
-  }
 
   return lines.filter((line) => line !== '');
 };
@@ -269,20 +306,23 @@ export const thingDetail = (
   const equipment = isEquipment(version, row);
   const stats = parseBaseStats(row.offense, row.defense);
   const label = (key: string) => langGeneralText(version, key, locale) || key;
+  const nonzeroStats = [
+    { label: label('DMG'), value: stats.dmg },
+    { label: label('HIT'), value: stats.hit },
+    { label: label('DV'), value: stats.dv },
+    { label: label('PV'), value: stats.pv },
+  ]
+    .filter((stat) => stat.value !== 0)
+    .map((stat) => ({ label: stat.label, value: signed(stat.value) }));
+  const equipmentStats =
+    equipment && nonzeroStats.length > 0 ? nonzeroStats : null;
 
   return {
     id: row.id,
     name: thingName(row, locale),
     weightText: formatWeight(row.weight),
-    equipmentStats: equipment
-      ? [
-          { label: label('DMG'), value: formatDamage(stats) },
-          { label: label('HIT'), value: `${stats.hit}` },
-          { label: label('DV'), value: `${stats.dv}` },
-          { label: label('PV'), value: `${stats.pv}` },
-        ]
-      : null,
-    baseValuesOnly: equipment && row.quality !== UNIQUE_QUALITY,
+    equipmentStats,
+    baseValuesOnly: equipmentStats !== null && row.quality !== UNIQUE_QUALITY,
     statLines: equipment ? [] : nonEquipmentStatLines(version, row, locale),
     flavor: thingDetailText(row, locale),
     lines: noteLines(version, row, locale),
@@ -300,6 +340,7 @@ export const thingDetail = (
       trait: row.trait,
       components: row.components,
       factory: row.factory,
+      dice: stats.diceCount > 0 ? `${stats.diceCount}d${stats.diceSides}` : '',
     },
   };
 };

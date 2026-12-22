@@ -170,12 +170,45 @@ export const materialName = (row: MaterialRow, locale: string): string =>
 const hasSlot = (category: CategoryRow | undefined): boolean =>
   Boolean(category?.slot) && category?.slot !== '_void';
 
-// The game checks category.slot and whether the trait is a ranged weapon or
-// ammo. The trait is approximated by a ranged ancestor of the category.
+// TraitToolRange, TraitAmmo and their subclasses, named as the first element
+// of the trait column (the class name without the Trait prefix).
+// https://github.com/Elin-Modding-Resources/Elin-Decompiled/blob/main/Elin/TraitToolRange.cs
+// https://github.com/Elin-Modding-Resources/Elin-Decompiled/blob/main/Elin/TraitAmmo.cs
+const RANGED_WEAPON_TRAITS = new Set([
+  'ToolRange',
+  'ToolRangeGunRocket',
+  'ToolRangeSling',
+  'ToolRangeGun',
+  'ToolRangeGunGravity',
+  'ToolRangeCane',
+  'ToolRangeBow',
+  'ToolRangeCrossbow',
+  'ToolRangeGunEnergy',
+]);
+
+const AMMO_TRAITS = new Set([
+  'Ammo',
+  'AmmoRocket',
+  'AmmoTalisman',
+  'AmmoBolt',
+  'AmmoStone',
+  'AmmoArrow',
+  'AmmoBullet',
+  'AmmoEnergy',
+]);
+
+export const traitName = (row: ThingRow): string => row.trait.split(',')[0];
+
+export const isRangedWeapon = (row: ThingRow): boolean =>
+  RANGED_WEAPON_TRAITS.has(traitName(row));
+
+// Card.IsEquipmentOrRangedOrAmmo
+// https://github.com/Elin-Modding-Resources/Elin-Decompiled/blob/main/Elin/Card.cs
 // A category's slot is not inherited from its parent.
 export const isEquipment = (version: GameVersion, row: ThingRow): boolean =>
   hasSlot(categoryById(version, row.category)) ||
-  isCategoryDescendantOf(version, row.category, 'ranged');
+  isRangedWeapon(row) ||
+  AMMO_TRAITS.has(traitName(row));
 
 export interface BaseStats {
   diceCount: number;

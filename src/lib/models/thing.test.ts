@@ -8,6 +8,7 @@ import {
   formatWeight,
   isCategoryDescendantOf,
   isEquipment,
+  isRangedWeapon,
   langGeneralText,
   parseBaseStats,
   parseEnchants,
@@ -97,6 +98,7 @@ const row = (fields: Partial<ThingRow>): ThingRow =>
     name_JP: '',
     name: '',
     category: '',
+    trait: '',
     ...fields,
   }) as ThingRow;
 
@@ -174,8 +176,23 @@ describe('isEquipment', () => {
     expect(isEquipment(VERSION, row({ category: 'sword' }))).toBe(true);
   });
 
-  it('is true for a ranged descendant without a slot', () => {
-    expect(isEquipment(VERSION, row({ category: 'throw' }))).toBe(true);
+  it('is true for a ranged weapon or ammo trait without a slot', () => {
+    expect(
+      isEquipment(VERSION, row({ category: 'throw', trait: 'ToolRangeBow' }))
+    ).toBe(true);
+    expect(
+      isEquipment(VERSION, row({ category: 'throw', trait: 'ToolRangeCane,1' }))
+    ).toBe(true);
+    expect(
+      isEquipment(VERSION, row({ category: 'throw', trait: 'AmmoArrow' }))
+    ).toBe(true);
+  });
+
+  it('is false for a thrown item in a ranged category', () => {
+    expect(
+      isEquipment(VERSION, row({ category: 'throw', trait: 'ThrownConsume' }))
+    ).toBe(false);
+    expect(isEquipment(VERSION, row({ category: 'throw' }))).toBe(false);
   });
 
   it('does not inherit the slot from the parent', () => {
@@ -185,6 +202,15 @@ describe('isEquipment', () => {
   it('is false for _void slots and unknown categories', () => {
     expect(isEquipment(VERSION, row({ category: '_resource' }))).toBe(false);
     expect(isEquipment(VERSION, row({ category: 'unknown' }))).toBe(false);
+  });
+});
+
+describe('isRangedWeapon', () => {
+  it('takes the first element of the trait', () => {
+    expect(isRangedWeapon(row({ trait: 'ToolRangeGun' }))).toBe(true);
+    expect(isRangedWeapon(row({ trait: 'AmmoArrow' }))).toBe(false);
+    expect(isRangedWeapon(row({ trait: 'Thrown,ToolRange' }))).toBe(false);
+    expect(isRangedWeapon(row({ trait: '' }))).toBe(false);
   });
 });
 

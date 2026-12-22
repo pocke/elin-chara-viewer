@@ -65,6 +65,7 @@ export default function ThingDetailView({ version, id }: ThingDetailViewProps) {
     [t.thing.trait, detail.raw.trait],
     [t.thing.components, detail.raw.components],
     [t.thing.factory, detail.raw.factory],
+    [t.thing.dice, detail.raw.dice],
   ];
 
   return (

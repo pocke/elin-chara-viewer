@@ -114,6 +114,58 @@ beforeAll(() => {
           electricity: '4',
         },
         { id: 'spellbook', name_JP: '魔法書', category: 'resource' },
+        {
+          id: 'bow_x',
+          name_JP: '弓',
+          name: 'bow',
+          category: 'bow',
+          trait: 'ToolRangeBow',
+          offense: '1,10,3,0',
+        },
+        {
+          id: 'cane_x',
+          name_JP: '杖',
+          name: 'cane',
+          category: 'cane',
+          trait: 'ToolRangeCane',
+        },
+        {
+          id: 'melee_gun',
+          name_JP: '剣銃',
+          name: 'gunblade',
+          category: 'sword',
+          trait: 'ToolRangeGun',
+        },
+        {
+          id: 'force_sword',
+          name_JP: '理力剣',
+          name: 'force sword',
+          category: 'sword',
+          elements: 'force_weapon/5',
+        },
+        {
+          id: 'lightsaber',
+          name_JP: '光剣',
+          name: 'lightsaber',
+          category: 'sword',
+          elements: 'force_weapon',
+        },
+        {
+          id: 'heavy_armor',
+          name_JP: '重鎧',
+          name: 'heavy armor',
+          category: 'sword',
+          defense: '-6,3',
+        },
+        {
+          id: 'hinted',
+          name_JP: '道具',
+          name: 'tool',
+          category: '_resource',
+          electricity: '2',
+          trait: 'ToolHammer',
+          tag: 'rareResource,throwWeapon,tourism',
+        },
       ]),
       categories: toCsv(CATEGORY_COLUMNS, [
         { id: 'resource', name_JP: '資源', name: 'Resource' },
@@ -143,6 +195,20 @@ beforeAll(() => {
           _parent: 'ranged',
           skill: 'throwing',
         },
+        {
+          id: 'bow',
+          name_JP: '弓',
+          name: 'Bow',
+          _parent: 'ranged',
+          skill: 'weaponBow',
+        },
+        {
+          id: 'cane',
+          name_JP: '杖',
+          name: 'Cane',
+          _parent: 'ranged',
+          skill: 'magicDevice',
+        },
         { id: 'unused', name_JP: '未使用', name: 'Unused' },
       ]),
       materials: toCsv(MATERIAL_COLUMNS, [
@@ -157,6 +223,9 @@ beforeAll(() => {
         element('200', 'hand', '手', 'Hand'),
         element('201', 'weaponSword', '剣術', 'Sword'),
         element('202', 'throwing', '投擲', 'Throwing'),
+        element('203', 'weaponBow', '弓術', 'Bow'),
+        element('304', 'casting', '詠唱', 'Casting'),
+        element('305', 'magicDevice', '魔道具', 'Magic Device'),
       ]),
       langGeneral: toCsv(LANG_COLUMNS, [
         {
@@ -199,6 +268,7 @@ beforeAll(() => {
         { id: 'DV', text_JP: 'DV', text: 'DV' },
         { id: 'PV', text_JP: 'PV', text: 'PV' },
         { id: 'hint_TraitToolHammer', text_JP: '解体できる。', text: '' },
+        { id: 'hint_TraitToolHammer2', text_JP: '解体できる2。', text: '' },
       ]),
     },
     {}
@@ -240,14 +310,15 @@ describe('thingListData', () => {
   });
 
   it('has stats for equipment only', () => {
-    expect(byId('kunai').stats).toEqual({
-      dmg: '1d6+3',
-      dmgAverage: 6.5,
-      hit: 2,
+    expect(byId('bow_x').stats).toEqual({
+      dmg: '1d10',
+      dmgAverage: 5.5,
+      hit: 3,
       dv: 0,
       pv: 0,
     });
     expect(byId('plain_sword').stats).not.toBeNull();
+    expect(byId('kunai').stats).toBeNull();
     expect(byId('ore').stats).toBeNull();
   });
 
@@ -263,6 +334,8 @@ describe('thingListData', () => {
       'sword',
       'ranged',
       'throw',
+      'bow',
+      'cane',
     ]);
   });
 });
@@ -272,26 +345,93 @@ describe('thingDetail', () => {
     expect(thingDetail(VERSION, 'nothing', 'en')).toBeUndefined();
   });
 
-  it('describes an equipment in the order of the game note', () => {
+  it('describes a thrown item without an equipment block', () => {
     const detail = thingDetail(VERSION, 'kunai', 'en')!;
     expect(detail.name).toBe('throwing dagger');
     expect(detail.weightText).toBe('1.5s');
-    expect(detail.equipmentStats).toEqual([
-      { label: 'Dmg', value: '1d6+3' },
-      { label: 'Hit', value: '2' },
-      { label: 'DV', value: '0' },
-      { label: 'PV', value: '0' },
-    ]);
-    expect(detail.baseValuesOnly).toBe(true);
-    expect(detail.statLines).toEqual([]);
+    expect(detail.equipmentStats).toBeNull();
+    expect(detail.baseValuesOnly).toBe(false);
+    expect(detail.statLines).toEqual(['Hardness 56']);
     expect(detail.flavor).toBe('A foreign throwing weapon.');
     expect(detail.lines).toEqual([
       'It is made of iron.',
       'It is categorized as Throwing.',
-      'It uses Throwing and Marksman skills.',
+      'It uses Throwing and Tactics skills.',
       'Suitable for throwing.',
     ]);
     expect(detail.enchants).toEqual(['Impact +25', 'Critical +30']);
+  });
+
+  it('shows only the nonzero base stats of a ranged weapon', () => {
+    const detail = thingDetail(VERSION, 'bow_x', 'en')!;
+    expect(detail.equipmentStats).toEqual([{ label: 'Hit', value: '+3' }]);
+    expect(detail.baseValuesOnly).toBe(true);
+    expect(detail.statLines).toEqual([]);
+    expect(detail.raw.dice).toBe('1d10');
+    expect(detail.lines).toEqual([
+      'It is categorized as Bow.',
+      'It uses Bow and Marksman skills.',
+    ]);
+  });
+
+  it('shows signed stats and moves the dice to the raw data', () => {
+    const detail = thingDetail(VERSION, 'sword_x', 'en')!;
+    expect(detail.equipmentStats).toEqual([
+      { label: 'Dmg', value: '+4' },
+      { label: 'Hit', value: '+5' },
+      { label: 'DV', value: '+1' },
+      { label: 'PV', value: '+2' },
+    ]);
+    expect(detail.raw.dice).toBe('2d8');
+  });
+
+  it('treats a force_weapon without a value as 1, as the game parses it', () => {
+    expect(thingDetail(VERSION, 'lightsaber', 'en')!.lines).toContain(
+      'It uses Magic Device and Casting skills.'
+    );
+  });
+
+  it('omits the stats block and its note when every stat is 0', () => {
+    const detail = thingDetail(VERSION, 'lightsaber', 'en')!;
+    expect(detail.equipmentStats).toBeNull();
+    expect(detail.baseValuesOnly).toBe(false);
+  });
+
+  it('writes a negative stat with its own sign only', () => {
+    expect(thingDetail(VERSION, 'heavy_armor', 'en')!.equipmentStats).toEqual([
+      { label: 'DV', value: '-6' },
+      { label: 'PV', value: '+3' },
+    ]);
+  });
+
+  it('pairs a cane with casting', () => {
+    expect(thingDetail(VERSION, 'cane_x', 'en')!.lines).toContain(
+      'It uses Magic Device and Casting skills.'
+    );
+  });
+
+  it('does not use marksman for a ranged trait in a melee category', () => {
+    expect(thingDetail(VERSION, 'melee_gun', 'en')!.lines).toContain(
+      'It uses Sword and Tactics skills.'
+    );
+  });
+
+  it('pairs magic device with casting for a force weapon', () => {
+    expect(thingDetail(VERSION, 'force_sword', 'en')!.lines).toContain(
+      'It uses Magic Device and Casting skills.'
+    );
+  });
+
+  it('writes the hint lines before tourism, throwing and rare resource', () => {
+    expect(thingDetail(VERSION, 'hinted', 'en')!.lines).toEqual([
+      'It is categorized as Material.',
+      'generates 2',
+      '解体できる。',
+      '解体できる2。',
+      'Tourism.',
+      'Suitable for throwing.',
+      'Rare.',
+    ]);
   });
 
   it('uses the melee skill pair and the slot for a melee weapon', () => {
@@ -316,9 +456,10 @@ describe('thingDetail', () => {
       'It is made of iron.',
       'It is categorized as Material.',
       'consumes 3',
-      'Rare.',
-      'Tourism.',
       '解体できる。',
+      '解体できる2。',
+      'Tourism.',
+      'Rare.',
     ]);
   });
 
@@ -341,6 +482,7 @@ describe('thingDetail', () => {
       trait: 'ThrownConsume',
       components: '',
       factory: '',
+      dice: '1d6',
     });
   });
 });
