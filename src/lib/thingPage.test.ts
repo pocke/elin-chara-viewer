@@ -120,6 +120,27 @@ beforeAll(() => {
         { id: 'spellbook', name_JP: '魔法書', category: 'resource' },
         { id: 'no_category', name_JP: '無分類' },
         {
+          id: 'chipped',
+          name_JP: '禁',
+          name: 'forbidden',
+          category: 'resource',
+          tag: 'noWish,noShop,godArtifact',
+        },
+        {
+          id: 'exotic_x',
+          name_JP: '異国',
+          name: 'exotic',
+          category: 'resource',
+          tag: 'exotic',
+        },
+        {
+          id: 'bonus_x',
+          name_JP: '加護',
+          name: 'bonus',
+          category: 'resource',
+          tag: 'craft_bonus/eleImpact/10,craft_bonus/critical/50',
+        },
+        {
           id: 'bow_x',
           name_JP: '弓',
           name: 'bow',
@@ -248,6 +269,30 @@ beforeAll(() => {
         element('304', 'casting', '詠唱', 'Casting'),
         element('305', 'magicDevice', '魔道具', 'Magic Device'),
       ]),
+      charas: toCsv(
+        [
+          'id',
+          '_id',
+          'name_JP',
+          'name',
+          'aka_JP',
+          'aka',
+          'sort',
+          '_idRenderData',
+          'tiles',
+          'LV',
+          'quality',
+          'trait',
+        ],
+        [
+          {
+            id: 'merchant_mifu',
+            aka_JP: '商人',
+            aka: 'merchant',
+            trait: 'MerchantGeneralExotic',
+          },
+        ]
+      ),
       langGeneral: toCsv(LANG_COLUMNS, [
         {
           id: 'isCategorized',
@@ -288,6 +333,7 @@ beforeAll(() => {
         { id: 'HIT', text_JP: '命中', text: 'Hit' },
         { id: 'DV', text_JP: 'DV', text: 'DV' },
         { id: 'PEN', text_JP: '貫通', text: 'Pen' },
+        { id: 'additional_trait', text_JP: '追加特性', text: 'Added Traits' },
         { id: 'PV', text_JP: 'PV', text: 'PV' },
         { id: 'hint_TraitToolHammer', text_JP: '解体できる。', text: '' },
         { id: 'hint_TraitToolHammer2', text_JP: '解体できる2。', text: '' },
@@ -324,6 +370,15 @@ describe('thingListData', () => {
     )!;
     expect(row.name).toBe('投げナイフ');
     expect(row.materialName).toBe('鉄');
+  });
+
+  it('decorates the name of a quality item but sorts by the plain name', () => {
+    expect(byId('sword_x')).toMatchObject({
+      name: '★《Fine Sword》',
+      sortName: 'fine sword',
+    });
+    expect(byId('sword_x').search).toContain('fine sword');
+    expect(byId('sword_x').search).not.toContain('★');
   });
 
   it('searches by both names', () => {
@@ -541,6 +596,11 @@ describe('thingDetail', () => {
 
   it('shows generated electricity', () => {
     expect(thingDetail(VERSION, 'generator', 'ja')!.lines).toContain('発電4');
+  });
+
+  it('decorates the name by quality and equipment', () => {
+    expect(thingDetail(VERSION, 'sword_x', 'ja')!.name).toBe('★《名剣》');
+    expect(thingDetail(VERSION, 'spellbook', 'en')!.name).toBe('Spellbook');
   });
 
   it('names an item without an English name after its id', () => {

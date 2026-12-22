@@ -25,6 +25,7 @@ import {
   parseEnchants,
   thingById,
   thingDetailText,
+  thingDisplayName,
   thingName,
   ThingRow,
   traitName,
@@ -42,6 +43,8 @@ export interface ThingListStats {
 export interface ThingListRow {
   id: string;
   name: string;
+  // The name without the mark and the bracket, to sort by.
+  sortName: string;
   // Both languages' names, so that a search matches either of them.
   search: string;
   categoryId: string;
@@ -106,7 +109,8 @@ const listRow = (
 
   return {
     id: row.id,
-    name: thingName(row, locale),
+    name: thingDisplayName(version, row, locale),
+    sortName: thingName(row, locale),
     search: `${normalizeForSearch(thingName(row, 'ja'))}\n${normalizeForSearch(thingName(row, 'en'))}`,
     categoryId: row.category,
     categoryPath: chain.map((category) => category.id),
@@ -332,7 +336,7 @@ export const thingDetail = (
 
   return {
     id: row.id,
-    name: thingName(row, locale),
+    name: thingDisplayName(version, row, locale),
     info: {
       categoryLabel: categoryPathLabel(version, row.category, locale) || '-',
       weightText: formatWeight(row.weight),

@@ -106,13 +106,14 @@ export default function DataGridThingTable({
         field: 'name',
         headerName: t.common.name,
         width: 240,
+        valueGetter: (_value, row) => row.sortName,
         renderCell: (params) => (
           <MuiLink
             component={Link}
             href={`/${language}/${version}/things/${encodeURIComponent(params.row.id)}`}
             underline="hover"
           >
-            {params.value}
+            {params.row.name}
           </MuiLink>
         ),
       },

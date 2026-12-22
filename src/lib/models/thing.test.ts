@@ -3,6 +3,7 @@ import { registerVersionData } from '../db';
 import { toCsv } from '../testing/csv';
 import {
   categoryChain,
+  decorateThingName,
   categoryPathLabel,
   categoryPathNames,
   formatDamage,
@@ -139,6 +140,35 @@ describe('thingName', () => {
     const r = row({ id: 'spellbook', name_JP: '魔法書', name: '' });
     expect(thingName(r, 'en')).toBe('Spellbook');
     expect(thingName(r, 'ja')).toBe('魔法書');
+  });
+});
+
+describe('decorateThingName', () => {
+  it('leaves a name of quality 0, 1 or -1 as it is', () => {
+    for (const quality of [-1, 0, 1]) {
+      expect(decorateThingName('cake', quality, true, 'ja')).toBe('cake');
+    }
+  });
+
+  it('puts ☆ before a legendary or mythical name', () => {
+    expect(decorateThingName('ケーキ', 2, false, 'ja')).toBe('☆ケーキ');
+    expect(decorateThingName('ケーキ', 3, true, 'ja')).toBe('☆ケーキ');
+  });
+
+  it('puts ★ before an artifact name and brackets an equipment', () => {
+    expect(decorateThingName('秘密', 4, false, 'ja')).toBe('★秘密');
+    expect(decorateThingName('短剣', 4, true, 'ja')).toBe('★《短剣》');
+  });
+
+  it('writes the whole English name in title case from quality 2', () => {
+    expect(decorateThingName('cake cutter', 2, true, 'en')).toBe(
+      '☆Cake Cutter'
+    );
+    expect(decorateThingName('ether dagger', 4, true, 'en')).toBe(
+      '★《Ether Dagger》'
+    );
+    expect(decorateThingName('cake cutter', 1, true, 'en')).toBe('cake cutter');
+    expect(decorateThingName('cake cutter', 0, true, 'en')).toBe('cake cutter');
   });
 });
 

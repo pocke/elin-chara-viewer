@@ -127,6 +127,46 @@ const capitalize = (text: string): string =>
 export const thingName = (row: ThingRow, locale: string): string =>
   (locale === 'ja' ? row.name_JP : row.name) || capitalize(row.id);
 
+const BRACKET_OPEN = '《';
+const BRACKET_CLOSE = '》';
+
+const titleCase = (text: string): string =>
+  text.replace(
+    /(^|\s)(\S)/g,
+    (_, space: string, letter: string) => `${space}${letter.toUpperCase()}`
+  );
+
+// The mark and the bracket that Thing.GetName puts on the name of an item with
+// a quality. The rarity comes from the quality column, 4 is Artifact and 2 / 3
+// are Legendary / Mythical; the random epithet of a legendary equipment is not
+// reproduced.
+// https://github.com/Elin-Modding-Resources/Elin-Decompiled/blob/main/Elin/Thing.cs
+export const decorateThingName = (
+  name: string,
+  quality: number,
+  equipment: boolean,
+  locale: string
+): string => {
+  if (quality < 2) return name;
+  const text = locale === 'ja' ? name : titleCase(name);
+  if (quality === 4) {
+    return equipment ? `★${BRACKET_OPEN}${text}${BRACKET_CLOSE}` : `★${text}`;
+  }
+  return `☆${text}`;
+};
+
+export const thingDisplayName = (
+  version: GameVersion,
+  row: ThingRow,
+  locale: string
+): string =>
+  decorateThingName(
+    thingName(row, locale),
+    row.quality,
+    isEquipment(version, row),
+    locale
+  );
+
 export const thingDetailText = (row: ThingRow, locale: string): string =>
   locale === 'ja' ? row.detail_JP || row.detail : row.detail || row.detail_JP;
 
@@ -320,6 +360,22 @@ export const parseEnchants = (
         value: value !== null && Number.isFinite(value) ? value : null,
       };
     });
+
+// A craft_bonus tag is craft_bonus/<element alias>/<value>.
+export const parseCraftBonuses = (
+  version: GameVersion,
+  tag: string,
+  locale: string
+): Enchant[] =>
+  parseEnchants(
+    version,
+    tag
+      .split(',')
+      .filter((part) => part.startsWith('craft_bonus/'))
+      .map((part) => part.slice('craft_bonus/'.length))
+      .join(','),
+    locale
+  );
 
 export const formatEnchant = ({ name, value }: Enchant): string => {
   if (value === null) return name;
