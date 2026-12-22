@@ -224,7 +224,7 @@ export default function AbilityDetailClient({
                     {t.ability.geneCost}
                   </Typography>
                   <Typography variant="body1">
-                    {ability.canDropAsGene() ? ability.geneCost() : '-'}
+                    {ability.geneCost() ?? '-'}
                   </Typography>
                 </Box>
                 <Box>

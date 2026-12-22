@@ -121,8 +121,8 @@ export class Ability {
     );
   }
 
-  // Meaningful only when canDropAsGene() is true.
-  geneCost(): number {
+  geneCost(): number | null {
+    if (!this.canDropAsGene()) return null;
     return 8 + Math.floor(this.baseCost() / 10) * 2;
   }
 }

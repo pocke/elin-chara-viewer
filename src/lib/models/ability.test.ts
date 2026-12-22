@@ -474,6 +474,10 @@ describe('Ability gene', () => {
     expect(withRow({ aliasRef: 'eleCat' }).canDropAsGene()).toBe(false);
   });
 
+  it('has no FP cost when it cannot drop as a gene', () => {
+    expect(withRow({ geneSlot: -1, cost: '10' }).geneCost()).toBeNull();
+  });
+
   it('costs 8 FP plus 2 per 10 of the base cost, rounded down', () => {
     expect(withRow({ cost: '4' }).geneCost()).toBe(8);
     expect(withRow({ cost: '10' }).geneCost()).toBe(10);

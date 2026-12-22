@@ -545,7 +545,7 @@ export const resources = {
       baseSpCost: 'Base SP Cost',
       baseCost: 'Base MP/SP Cost',
       geneCost: 'FP Cost',
-      canDropAsGene: 'Gene',
+      canDropAsGene: 'Can Drop as Gene',
       detail: 'Description',
       charactersWithAbility: 'Characters using this',
       rangeHeading: 'Range',
