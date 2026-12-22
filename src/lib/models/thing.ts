@@ -1,0 +1,274 @@
+import { z } from 'zod';
+import { all, GameVersion, hasTable, onVersionForgotten } from '../db';
+import { elementByAlias } from './element';
+
+export const ThingSchema = z.object({
+  __meta: z.object({
+    defaultSortKey: z.number(),
+  }),
+  id: z.string(),
+  name_JP: z.string().default(''),
+  name: z.string().default(''),
+  category: z.string().default(''),
+  value: z.coerce.number().default(0),
+  LV: z.coerce.number().default(0),
+  chance: z.coerce.number().default(0),
+  quality: z.coerce.number().default(0),
+  weight: z.coerce.number().default(0),
+  electricity: z.coerce.number().default(0),
+  trait: z.string().default(''),
+  elements: z.string().default(''),
+  offense: z.string().default(''),
+  defense: z.string().default(''),
+  tag: z.string().default(''),
+  defMat: z.string().default(''),
+  components: z.string().default(''),
+  factory: z.string().default(''),
+  detail_JP: z.string().default(''),
+  detail: z.string().default(''),
+});
+
+export type ThingRow = z.infer<typeof ThingSchema>;
+
+export const CategorySchema = z.object({
+  id: z.string(),
+  name_JP: z.string().default(''),
+  name: z.string().default(''),
+  _parent: z.string().default(''),
+  slot: z.string().default(''),
+  skill: z.string().default(''),
+});
+
+export type CategoryRow = z.infer<typeof CategorySchema>;
+
+export const MaterialSchema = z.object({
+  alias: z.string(),
+  name_JP: z.string().default(''),
+  name: z.string().default(''),
+  hardness: z.coerce.number().default(0),
+});
+
+export type MaterialRow = z.infer<typeof MaterialSchema>;
+
+export const LangGeneralSchema = z.object({
+  id: z.string(),
+  text_JP: z.string().default(''),
+  text: z.string().default(''),
+});
+
+type LangGeneralRow = z.infer<typeof LangGeneralSchema>;
+
+const byVersion = <T>(build: (version: GameVersion) => T) => {
+  const cache = new Map<GameVersion, T>();
+  onVersionForgotten((version) => cache.delete(version));
+  return (version: GameVersion): T => {
+    if (!cache.has(version)) {
+      cache.set(version, build(version));
+    }
+    return cache.get(version)!;
+  };
+};
+
+const thingMap = byVersion(
+  (version) =>
+    new Map(all(version, 'things', ThingSchema).map((row) => [row.id, row]))
+);
+
+const categoryMap = byVersion(
+  (version) =>
+    new Map(
+      all(version, 'categories', CategorySchema).map((row) => [row.id, row])
+    )
+);
+
+const materialMap = byVersion(
+  (version) =>
+    new Map(
+      all(version, 'materials', MaterialSchema).map((row) => [row.alias, row])
+    )
+);
+
+const langGeneralMap = byVersion(
+  (version): Map<string, LangGeneralRow> =>
+    hasTable(version, 'langGeneral')
+      ? new Map(
+          all(version, 'langGeneral', LangGeneralSchema).map((row) => [
+            row.id,
+            row,
+          ])
+        )
+      : new Map()
+);
+
+export const allThings = (version: GameVersion): ThingRow[] =>
+  all(version, 'things', ThingSchema);
+
+export const thingById = (
+  version: GameVersion,
+  id: string
+): ThingRow | undefined => thingMap(version).get(id);
+
+const capitalize = (text: string): string =>
+  text.charAt(0).toUpperCase() + text.slice(1);
+
+// A few things such as spellbook have no English name, and the game shows
+// their id, so they are capitalized as a stand-in.
+export const thingName = (row: ThingRow, locale: string): string =>
+  (locale === 'ja' ? row.name_JP : row.name) || capitalize(row.id);
+
+export const thingDetailText = (row: ThingRow, locale: string): string =>
+  locale === 'ja' ? row.detail_JP || row.detail : row.detail || row.detail_JP;
+
+// https://github.com/Elin-Modding-Resources/Elin-Decompiled/blob/main/Elin/Thing.cs
+export const formatWeight = (weight: number): string => {
+  const digits = weight === 0 ? 0 : weight >= 1000 ? 1 : 2;
+  return `${(weight / 1000).toFixed(digits)}s`;
+};
+
+export const categoryName = (row: CategoryRow, locale: string): string =>
+  (locale === 'ja' ? row.name_JP : row.name) || row.id;
+
+export const categoryById = (
+  version: GameVersion,
+  id: string
+): CategoryRow | undefined => categoryMap(version).get(id);
+
+/** The category followed by its ancestors, nearest first. */
+export const categoryChain = (
+  version: GameVersion,
+  id: string
+): CategoryRow[] => {
+  const chain: CategoryRow[] = [];
+  const seen = new Set<string>();
+  let current = categoryById(version, id);
+  while (current && !seen.has(current.id)) {
+    chain.push(current);
+    seen.add(current.id);
+    current = current._parent
+      ? categoryById(version, current._parent)
+      : undefined;
+  }
+  return chain;
+};
+
+/** The category itself counts as its own descendant, as in the game's IsChildOf. */
+export const isCategoryDescendantOf = (
+  version: GameVersion,
+  id: string,
+  ancestorId: string
+): boolean =>
+  categoryChain(version, id).some((category) => category.id === ancestorId);
+
+export const materialByAlias = (
+  version: GameVersion,
+  alias: string
+): MaterialRow | undefined => materialMap(version).get(alias);
+
+export const materialName = (row: MaterialRow, locale: string): string =>
+  (locale === 'ja' ? row.name_JP : row.name) || row.alias;
+
+const hasSlot = (category: CategoryRow | undefined): boolean =>
+  Boolean(category?.slot) && category?.slot !== '_void';
+
+// The game checks category.slot and whether the trait is a ranged weapon or
+// ammo. The trait is approximated by a ranged ancestor of the category.
+// A category's slot is not inherited from its parent.
+export const isEquipment = (version: GameVersion, row: ThingRow): boolean =>
+  hasSlot(categoryById(version, row.category)) ||
+  isCategoryDescendantOf(version, row.category, 'ranged');
+
+export interface BaseStats {
+  diceCount: number;
+  diceSides: number;
+  hit: number;
+  dmg: number;
+  dv: number;
+  pv: number;
+}
+
+const numbersOf = (text: string): number[] =>
+  text
+    .split(',')
+    .filter((part) => part.trim() !== '')
+    .map((part) => Number(part));
+
+const numberAt = (numbers: number[], index: number): number =>
+  Number.isFinite(numbers[index]) ? numbers[index] : 0;
+
+/** offense is [dice count, dice sides, HIT, DMG] and defense is [DV, PV]. */
+export const parseBaseStats = (offense: string, defense: string): BaseStats => {
+  const off = numbersOf(offense);
+  const def = numbersOf(defense);
+  return {
+    diceCount: numberAt(off, 0),
+    diceSides: numberAt(off, 1),
+    hit: numberAt(off, 2),
+    dmg: numberAt(off, 3),
+    dv: numberAt(def, 0),
+    pv: numberAt(def, 1),
+  };
+};
+
+export const formatDamage = ({
+  diceCount,
+  diceSides,
+  dmg,
+}: Pick<BaseStats, 'diceCount' | 'diceSides' | 'dmg'>): string => {
+  if (diceCount <= 0) return `${dmg}`;
+  const dice = `${diceCount}d${diceSides}`;
+  if (dmg === 0) return dice;
+  return dmg > 0 ? `${dice}+${dmg}` : `${dice}${dmg}`;
+};
+
+export const averageDamage = ({
+  diceCount,
+  diceSides,
+  dmg,
+}: Pick<BaseStats, 'diceCount' | 'diceSides' | 'dmg'>): number =>
+  (diceCount * (diceSides + 1)) / 2 + dmg;
+
+export interface Enchant {
+  alias: string;
+  name: string;
+  value: number | null;
+}
+
+export const parseEnchants = (
+  version: GameVersion,
+  elements: string,
+  locale: string
+): Enchant[] =>
+  elements
+    .split(',')
+    .filter((part) => part !== '')
+    .map((part) => {
+      const [alias, rawValue] = part.split('/');
+      const value = rawValue === undefined ? null : Number(rawValue);
+      return {
+        alias,
+        name: elementByAlias(version, alias)?.name(locale) || alias,
+        value: value !== null && Number.isFinite(value) ? value : null,
+      };
+    });
+
+export const formatEnchant = ({ name, value }: Enchant): string => {
+  if (value === null) return name;
+  return value > 0 ? `${name} +${value}` : `${name} ${value}`;
+};
+
+/** Looks a sentence up in langGeneral and fills in #1, #2, ... */
+export const langGeneralText = (
+  version: GameVersion,
+  key: string,
+  locale: string,
+  ...args: string[]
+): string => {
+  const row = langGeneralMap(version).get(key);
+  if (!row) return '';
+  const template =
+    locale === 'ja' ? row.text_JP || row.text : row.text || row.text_JP;
+  return args.reduce(
+    (text, arg, index) => text.replaceAll(`#${index + 1}`, () => arg),
+    template
+  );
+};
