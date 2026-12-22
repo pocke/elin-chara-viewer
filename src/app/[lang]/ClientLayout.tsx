@@ -64,6 +64,10 @@ function ClientLayoutInner({ children }: { children: React.ReactNode }) {
       text: t.common.browseFeats,
       href: `/${language}/${currentVersion}/feats`,
     },
+    {
+      text: t.common.browseThings,
+      href: `/${language}/${currentVersion}/things`,
+    },
     ...(isArchived
       ? []
       : [

@@ -1,0 +1,26 @@
+'use client';
+
+import ArchivedVersionProvider from '@/components/ArchivedVersionProvider';
+import ThingTablesLoader from '@/components/ThingTablesLoader';
+import { ArchivedVersion } from '@/lib/archive';
+import ThingDetailView from './ThingDetailView';
+
+export default function ArchivedThingDetailPage({
+  entry,
+  id,
+}: {
+  entry: ArchivedVersion;
+  id: string;
+}) {
+  return (
+    <ArchivedVersionProvider
+      slug={entry.slug}
+      hasFeatModifier={entry.featModifier}
+      tables={entry.tables}
+    >
+      <ThingTablesLoader version={entry.slug}>
+        <ThingDetailView version={entry.slug} id={id} />
+      </ThingTablesLoader>
+    </ArchivedVersionProvider>
+  );
+}

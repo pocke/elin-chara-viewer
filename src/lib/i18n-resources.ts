@@ -80,6 +80,7 @@ export const resources = {
       features: '機能',
       browseCharacters: 'キャラクター一覧',
       browseFeats: 'フィート一覧',
+      browseThings: 'アイテム一覧',
       browseResistSim: '耐性シミュレーション',
       browseCurveSim: 'Curveシミュレーション',
       browseSources: 'ソース検索',
@@ -179,6 +180,32 @@ export const resources = {
       charactersWithFeat: 'このフィートを持つキャラクター',
       none: 'なし',
       searchCharactersWithFeat: '{{featName}}を持つキャラクターを検索する',
+    },
+    thing: {
+      category: '分類',
+      weight: '重さ',
+      material: '標準素材',
+      value: '基本価格',
+      level: 'LV',
+      chance: '生成率',
+      enchants: 'エンチャント',
+      dmg: 'DMG',
+      hit: 'HIT',
+      dv: 'DV',
+      pv: 'PV',
+      categoryFilter: '分類で絞り込み',
+      baseValuesNote:
+        '素材と品質で変わる基礎値。ユニーク以外の実物はこの値と異なる。',
+      enchantsHeading: 'エンチャント',
+      rawData: '生データ',
+      quality: '品質',
+      tag: 'タグ',
+      trait: 'トレイト',
+      components: '素材レシピ',
+      factory: '作業台',
+      notFound: 'この版にはこのアイテムが存在しない。',
+      backToThings: 'アイテム一覧に戻る',
+      loadFailed: 'アイテムのデータを読み込めなかった。',
     },
     footer: {
       lastUpdated: '最終更新',
@@ -324,6 +351,10 @@ export const resources = {
         description:
           'Elinの全フィートの効果・必要な遺伝子スロット等で検索・並び替えできる一覧。',
       },
+      things: {
+        description:
+          'Elinの全アイテムを分類・重さ・価格・エンチャント等で検索・並び替えできる一覧。',
+      },
     },
   },
   en: {
@@ -405,6 +436,7 @@ export const resources = {
       features: 'Features',
       browseCharacters: 'Characters',
       browseFeats: 'Feats',
+      browseThings: 'Items',
       browseResistSim: 'Resistance Simulation',
       browseCurveSim: 'Curve Simulation',
       browseSources: 'Source Search',
@@ -505,6 +537,32 @@ export const resources = {
       charactersWithFeat: 'Characters with this Feat',
       none: 'None',
       searchCharactersWithFeat: 'Search characters with {{featName}}',
+    },
+    thing: {
+      category: 'Category',
+      weight: 'Weight',
+      material: 'Default material',
+      value: 'Base value',
+      level: 'LV',
+      chance: 'Chance',
+      enchants: 'Enchantments',
+      dmg: 'DMG',
+      hit: 'HIT',
+      dv: 'DV',
+      pv: 'PV',
+      categoryFilter: 'Filter by category',
+      baseValuesNote:
+        'Base values, which change with material and quality. A real item differs from them unless it is unique.',
+      enchantsHeading: 'Enchantments',
+      rawData: 'Raw data',
+      quality: 'Quality',
+      tag: 'Tag',
+      trait: 'Trait',
+      components: 'Components',
+      factory: 'Factory',
+      notFound: 'This item does not exist in this version.',
+      backToThings: 'Back to Items',
+      loadFailed: 'Failed to load the item data.',
     },
     footer: {
       lastUpdated: 'Last Updated',
@@ -651,6 +709,10 @@ export const resources = {
       feats: {
         description:
           'A searchable, sortable list of every Elin feat by effect, required gene slot, and more.',
+      },
+      things: {
+        description:
+          'A searchable, sortable list of every Elin item by category, weight, value, enchantments, and more.',
       },
     },
   },
