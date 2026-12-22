@@ -528,3 +528,41 @@ describe('Ability gene', () => {
     });
   });
 });
+
+describe('Ability#usedGeneSlot', () => {
+  const withRow = (overrides: Partial<ElementRow>) =>
+    new Ability(VERSION, {
+      ...element('ActCharge').row,
+      category: 'ability',
+      aliasRef: '',
+      ...overrides,
+    });
+
+  it('is 0 for a row that only a gene_mani gene carries', () => {
+    expect(withRow({ geneSlot: -1, tag: 'gene_mani' }).usedGeneSlot()).toBe(0);
+  });
+
+  it('is the gene slot of a row that becomes a gene on its own', () => {
+    expect(withRow({ geneSlot: 2, tag: 'gene_mani' }).usedGeneSlot()).toBe(2);
+    expect(withRow({ geneSlot: 1 }).usedGeneSlot()).toBe(1);
+  });
+
+  it('is 0 for a mani only row even with a gene slot', () => {
+    expect(
+      withRow({ category: '', geneSlot: 1, tag: 'gene_mani' }).usedGeneSlot()
+    ).toBe(0);
+  });
+
+  it('is the gene slot of a row that is no gene, including a gene_mani row', () => {
+    expect(withRow({ geneSlot: -1 }).usedGeneSlot()).toBe(-1);
+    expect(
+      withRow({
+        category: '',
+        aliasRef: 'mold',
+        geneSlot: -1,
+        tag: 'gene_mani',
+      }).usedGeneSlot()
+    ).toBe(-1);
+    expect(withRow({ aliasRef: 'eleCat', geneSlot: 1 }).usedGeneSlot()).toBe(1);
+  });
+});

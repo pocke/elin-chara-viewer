@@ -230,7 +230,9 @@ export default function AbilityDetailClient({
                     {t.feat.geneSlot}
                   </Typography>
                   <Typography variant="body1">
-                    {ability.getGeneSlot() === -1 ? '-' : ability.getGeneSlot()}
+                    {ability.usedGeneSlot() === -1
+                      ? '-'
+                      : ability.usedGeneSlot()}
                   </Typography>
                 </Box>
                 <Box>

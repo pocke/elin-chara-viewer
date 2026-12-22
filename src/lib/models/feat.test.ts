@@ -29,6 +29,7 @@ const COLUMNS = [
   'cost',
   'geneSlot',
   'tag',
+  'aliasRef',
 ] as const;
 
 const feat = (alias: string) => {
@@ -75,6 +76,23 @@ beforeAll(() => {
           cost: '0',
           geneSlot: '-1',
           tag: 'gene_mani',
+        },
+        {
+          id: '8',
+          alias: 'featManiSlot',
+          type: 'Feat',
+          cost: '0',
+          geneSlot: '1',
+          tag: 'gene_mani',
+        },
+        {
+          id: '9',
+          alias: 'featManiMold',
+          type: 'Feat',
+          cost: '3',
+          geneSlot: '-1',
+          tag: 'gene_mani',
+          aliasRef: 'mold',
         },
         {
           id: '7',
@@ -124,5 +142,29 @@ describe('Feat#geneCost', () => {
   it('is the same for a feat that only a gene_mani gene carries', () => {
     expect(feat('featMani').geneCost()).toBe(15);
     expect(feat('featManiFree').geneCost()).toBe(0);
+  });
+});
+
+describe('Feat#usedGeneSlot', () => {
+  it('is 0 for a feat that only a gene_mani gene carries', () => {
+    expect(feat('featMani').usedGeneSlot()).toBe(0);
+    expect(feat('featManiFree').usedGeneSlot()).toBe(0);
+  });
+
+  it('is 0 for a mani only feat even with a gene slot', () => {
+    expect(feat('featManiSlot').geneDrop()).toBe('maniOnly');
+    expect(feat('featManiSlot').usedGeneSlot()).toBe(0);
+  });
+
+  it('is the gene slot of a feat that becomes a gene on its own', () => {
+    expect(feat('featPlain').usedGeneSlot()).toBe(1);
+    expect(feat('featManiPlain').usedGeneSlot()).toBe(1);
+  });
+
+  it('is the gene slot of a feat that is no gene, including -1', () => {
+    expect(feat('featNoSlot').usedGeneSlot()).toBe(-1);
+    expect(feat('featFree').usedGeneSlot()).toBe(1);
+    expect(feat('featManiMold').geneDrop()).toBe('no');
+    expect(feat('featManiMold').usedGeneSlot()).toBe(-1);
   });
 });

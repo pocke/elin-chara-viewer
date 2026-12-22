@@ -37,7 +37,7 @@ export default function DataGridFeatTable({
         jobs: jobs,
         racesForSort: races.length > 0 ? races[0].name(language) : '',
         jobsForSort: jobs.length > 0 ? jobs[0].name(language) : '',
-        geneSlot: feat.getGeneSlot(),
+        geneSlot: feat.usedGeneSlot(),
         max: feat.getMax(),
         geneCost: feat.geneCost(),
         geneDrop: t.feat[feat.geneDrop()],

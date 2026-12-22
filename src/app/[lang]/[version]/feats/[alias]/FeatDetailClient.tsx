@@ -211,7 +211,7 @@ export default function FeatDetailClient({
                     {t.feat.geneSlot}
                   </Typography>
                   <Typography variant="body1">
-                    {element.row.geneSlot === -1 ? '-' : element.row.geneSlot}
+                    {feat.usedGeneSlot() === -1 ? '-' : feat.usedGeneSlot()}
                   </Typography>
                 </Box>
                 <Box>
