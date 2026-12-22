@@ -227,6 +227,14 @@ export default function AbilityDetailClient({
                 </Box>
                 <Box>
                   <Typography variant="body2" color="text.secondary">
+                    {t.feat.geneSlot}
+                  </Typography>
+                  <Typography variant="body1">
+                    {ability.getGeneSlot() === -1 ? '-' : ability.getGeneSlot()}
+                  </Typography>
+                </Box>
+                <Box>
+                  <Typography variant="body2" color="text.secondary">
                     {t.ability.canDropAsGene}
                   </Typography>
                   <Typography variant="body1">

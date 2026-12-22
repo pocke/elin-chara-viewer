@@ -114,6 +114,10 @@ export class Ability {
     return parseInt(this.row.cost?.split(',')[0] ?? '', 10) || 0;
   }
 
+  getGeneSlot(): number {
+    return this.row.geneSlot;
+  }
+
   geneDrop(): GeneDrop {
     if (this.canDropAsActionGene()) return 'yes';
     return canDropAsManiGene(this.version, this.row) ? 'maniOnly' : 'no';

@@ -31,6 +31,7 @@ export default function DataGridAbilityTable({
       baseCost: ability.baseCost(),
       costType: ability.costType(),
       geneCost: ability.geneCost(),
+      geneSlot: ability.getGeneSlot(),
       geneDrop: t.feat[ability.geneDrop()],
       detail: ability.detail(language) || '-',
     }));
@@ -77,6 +78,13 @@ export default function DataGridAbilityTable({
         headerName: t.ability.geneCost,
         type: 'number',
         width: 100,
+      },
+      {
+        field: 'geneSlot',
+        headerName: t.feat.geneSlot,
+        type: 'number',
+        width: 120,
+        renderCell: (params) => (params.value === -1 ? '-' : params.value),
       },
       {
         field: 'geneDrop',
