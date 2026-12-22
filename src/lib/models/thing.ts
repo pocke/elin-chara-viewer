@@ -139,7 +139,7 @@ const titleCase = (text: string): string =>
 // The mark and the bracket that Thing.GetName puts on the name of an item with
 // a quality. The rarity comes from the quality column, 4 is Artifact and 2 / 3
 // are Legendary / Mythical; the random epithet of a legendary equipment is not
-// reproduced.
+// reproduced, nor is the altName of the material that goes before it.
 // https://github.com/Elin-Modding-Resources/Elin-Decompiled/blob/main/Elin/Thing.cs
 export const decorateThingName = (
   name: string,
@@ -147,7 +147,7 @@ export const decorateThingName = (
   equipment: boolean,
   locale: string
 ): string => {
-  if (quality < 2) return name;
+  if (quality !== 2 && quality !== 3 && quality !== 4) return name;
   const text = locale === 'ja' ? name : titleCase(name);
   if (quality === 4) {
     return equipment ? `★${BRACKET_OPEN}${text}${BRACKET_CLOSE}` : `★${text}`;

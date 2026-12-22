@@ -73,6 +73,7 @@ export default function ThingDetailView({ version, id }: ThingDetailViewProps) {
     [t.thing.value, info.value.toLocaleString()],
     [t.common.level, `${info.level}`],
     [t.thing.chance, info.chance.toLocaleString()],
+    ...info.extras.map(({ label, value }): [string, string] => [label, value]),
     ...(info.stats
       ? ([
           [info.statLabels.dmg, info.stats.dmg],
@@ -98,7 +99,7 @@ export default function ThingDetailView({ version, id }: ThingDetailViewProps) {
           </Box>
 
           {detail.chips.length > 0 && (
-            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, mb: 3 }}>
+            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
               {detail.chips.map((chip) => (
                 <Chip key={chip} label={chip} size="small" variant="outlined" />
               ))}
@@ -108,16 +109,6 @@ export default function ThingDetailView({ version, id }: ThingDetailViewProps) {
           <Divider sx={{ my: 3 }} />
 
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-            {detail.statLines.length > 0 && (
-              <Box>
-                {detail.statLines.map((line) => (
-                  <Typography key={line} variant="body1">
-                    {line}
-                  </Typography>
-                ))}
-              </Box>
-            )}
-
             {detail.flavor && (
               <Typography variant="body1" sx={{ fontStyle: 'italic' }}>
                 {detail.flavor}
@@ -160,11 +151,11 @@ export default function ThingDetailView({ version, id }: ThingDetailViewProps) {
                   {detail.addedTraitsHeading}
                 </Typography>
                 <Box component="ul" sx={{ m: 0, pl: 3 }}>
-                  {detail.addedTraits.map((trait) => (
+                  {detail.addedTraits.map((trait, index) => (
                     <Typography
                       component="li"
                       variant="body1"
-                      key={trait}
+                      key={`${index}-${trait}`}
                       sx={{ mb: 0.5 }}
                     >
                       {trait}

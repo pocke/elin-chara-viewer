@@ -317,8 +317,6 @@ beforeAll(() => {
         },
         { id: 'isRareResource', text_JP: '稀少。', text: 'Rare.' },
         { id: 'isTourism', text_JP: '観光。', text: 'Tourism.' },
-        { id: '_nutrition', text_JP: '栄養: #1', text: 'Nutrition #1' },
-        { id: '_hardness', text_JP: '硬度: #1', text: 'Hardness #1' },
         { id: 'DMG', text_JP: 'ダメージ', text: 'Dmg' },
         { id: 'HIT', text_JP: '命中', text: 'Hit' },
         { id: 'DV', text_JP: 'DV', text: 'DV' },
@@ -436,10 +434,10 @@ describe('thingDetail', () => {
       value: 10,
       level: 11,
       chance: 1000,
+      extras: [{ label: 'Hardness', value: '56' }],
       statLabels: { dmg: 'Dmg', hit: 'Hit', dv: 'DV', pv: 'PV', pen: 'Pen' },
       stats: null,
     });
-    expect(detail.statLines).toEqual(['Hardness 56']);
     expect(detail.flavor).toBe('A foreign throwing weapon.');
     expect(detail.lines).toEqual([
       'It is made of iron.',
@@ -477,7 +475,7 @@ describe('thingDetail', () => {
       pv: 0,
       penetration: 20,
     });
-    expect(detail.statLines).toEqual([]);
+    expect(detail.info.extras).toEqual([]);
     expect(detail.raw.offense).toBe('1,10,3,0');
     expect(detail.lines).toEqual([
       'It is categorized as Bow.',
@@ -571,7 +569,10 @@ describe('thingDetail', () => {
   it('shows nutrition and hardness for a non-equipment', () => {
     const detail = thingDetail(VERSION, 'ore', 'en')!;
     expect(detail.info.stats).toBeNull();
-    expect(detail.statLines).toEqual(['Nutrition 20', 'Hardness 56']);
+    expect(detail.info.extras).toEqual([
+      { label: 'Nutrition', value: '20' },
+      { label: 'Hardness', value: '56' },
+    ]);
     expect(detail.enchants).toEqual([]);
     expect(detail.lines).toEqual([
       'It is made of iron.',

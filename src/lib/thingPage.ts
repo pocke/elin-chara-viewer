@@ -45,7 +45,7 @@ export interface ThingListStats {
 export interface ThingListRow {
   id: string;
   name: string;
-  // The name without the mark and the bracket, to sort by.
+  // The name without the mark and the bracket.
   sortName: string;
   // Both languages' names, so that a search matches either of them.
   search: string;
@@ -163,6 +163,11 @@ export const thingListData = (
   return { rows, categories, statLabels: thingStatLabels(version, locale) };
 };
 
+export interface ThingDetailExtra {
+  label: string;
+  value: string;
+}
+
 export interface ThingDetailInfo {
   categoryLabel: string;
   weightText: string;
@@ -170,6 +175,8 @@ export interface ThingDetailInfo {
   value: number;
   level: number;
   chance: number;
+  // The nutrition and the hardness of a non-equipment.
+  extras: ThingDetailExtra[];
   statLabels: ThingStatLabels;
   // The base stats of an equipment; null for anything else.
   stats: {
@@ -184,11 +191,8 @@ export interface ThingDetailInfo {
 export interface ThingDetail {
   id: string;
   name: string;
-  // Chips shown under the name, such as "No wish".
   chips: string[];
   info: ThingDetailInfo;
-  // The nutrition and hardness lines of a non-equipment.
-  statLines: string[];
   flavor: string;
   lines: string[];
   enchants: string[];
@@ -299,20 +303,18 @@ const noteLines = (
   return lines.filter((line) => line !== '');
 };
 
-const nonEquipmentStatLines = (
+const nonEquipmentExtras = (
   version: GameVersion,
   row: ThingRow,
   locale: string
-): string[] => {
-  const lines: string[] = [];
+): ThingDetailExtra[] => {
+  const extras: ThingDetailExtra[] = [];
 
   const nutrition = enchantsOf(version, row, locale).find(
     (enchant) => enchant.alias === 'nutrition'
   );
   if (nutrition?.value != null) {
-    lines.push(
-      langGeneralText(version, '_nutrition', locale, `${nutrition.value}`)
-    );
+    extras.push({ label: nutrition.name, value: `${nutrition.value}` });
   }
 
   const showsHardness =
@@ -322,12 +324,13 @@ const nonEquipmentStatLines = (
     ? materialByAlias(version, row.defMat)
     : undefined;
   if (showsHardness && material) {
-    lines.push(
-      langGeneralText(version, '_hardness', locale, `${material.hardness}`)
-    );
+    extras.push({
+      label: resources[toLanguage(locale)].thing.hardness,
+      value: `${material.hardness}`,
+    });
   }
 
-  return lines.filter((line) => line !== '');
+  return extras;
 };
 
 const chipsOf = (row: ThingRow, locale: string): string[] => {
@@ -369,6 +372,7 @@ export const thingDetail = (
       value: row.value,
       level: row.LV,
       chance: row.chance,
+      extras: equipment ? [] : nonEquipmentExtras(version, row, locale),
       statLabels: thingStatLabels(version, locale),
       stats: equipment
         ? {
@@ -380,10 +384,9 @@ export const thingDetail = (
           }
         : null,
     },
-    statLines: equipment ? [] : nonEquipmentStatLines(version, row, locale),
     flavor: thingDetailText(row, locale),
     lines: noteLines(version, row, locale),
-    // The nutrition is shown with the stat lines.
+    // The nutrition is shown in the basic info.
     enchants: enchantsOf(version, row, locale)
       .filter((enchant) => enchant.alias !== 'nutrition')
       .map(formatEnchant),
