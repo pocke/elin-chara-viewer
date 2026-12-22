@@ -71,6 +71,11 @@ export default function HomeClient() {
                 {t.common.browseFeats}
               </Button>
             </Link>
+            <Link href={`/${language}/EA/abilities`} passHref>
+              <Button variant="contained" startIcon={<MenuIcon />}>
+                {t.common.browseAbilities}
+              </Button>
+            </Link>
           </Box>
         </Paper>
 
