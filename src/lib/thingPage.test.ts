@@ -347,8 +347,8 @@ describe('thingListData', () => {
     expect(data.categories.find((c) => c.id === 'throw')).toEqual({
       id: 'throw',
       name: 'Throwing',
-      nameJa: '投擲',
-      nameEn: 'Throwing',
+      label: 'Weapon > Ranged > Throwing',
+      searchNames: ['投擲', 'Throwing', '遠隔', 'Ranged', '武器', 'Weapon'],
     });
     expect(data.categories.map((category) => category.id)).toEqual([
       'resource',

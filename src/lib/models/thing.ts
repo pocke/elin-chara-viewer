@@ -163,6 +163,27 @@ export const categoryChain = (
   return chain;
 };
 
+/** The names from the top ancestor down to the category, joined with " > ". */
+export const categoryPathLabel = (
+  version: GameVersion,
+  id: string,
+  locale: string
+): string => {
+  const chain = categoryChain(version, id);
+  if (chain.length === 0) return id;
+  return chain
+    .map((category) => categoryName(category, locale))
+    .reverse()
+    .join(' > ');
+};
+
+/** The Japanese and English names of the category and its ancestors. */
+export const categoryPathNames = (version: GameVersion, id: string): string[] =>
+  categoryChain(version, id).flatMap((category) => [
+    categoryName(category, 'ja'),
+    categoryName(category, 'en'),
+  ]);
+
 /** The category itself counts as its own descendant, as in the game's IsChildOf. */
 export const isCategoryDescendantOf = (
   version: GameVersion,

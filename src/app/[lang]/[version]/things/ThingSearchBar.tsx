@@ -40,7 +40,7 @@ export default function ThingSearchBar({
     [categories]
   );
 
-  // Matches the Japanese and the English name, whichever the page shows.
+  // Matches the Japanese and the English name of the category or an ancestor.
   const categoryFilter = useCallback(
     (optionKeys: string[], { inputValue }: { inputValue: string }) => {
       const normalizedInput = normalizeForSearch(inputValue);
@@ -49,8 +49,9 @@ export default function ThingSearchBar({
         const category = categoryById.get(key);
         return (
           category !== undefined &&
-          (normalizeForSearch(category.nameJa).includes(normalizedInput) ||
-            normalizeForSearch(category.nameEn).includes(normalizedInput))
+          category.searchNames.some((name) =>
+            normalizeForSearch(name).includes(normalizedInput)
+          )
         );
       });
     },
@@ -113,24 +114,13 @@ export default function ThingSearchBar({
             options={categoryIds}
             filterOptions={categoryFilter}
             getOptionLabel={(option) =>
-              categoryById.get(option)?.name ?? option
+              categoryById.get(option)?.label ?? option
             }
-            // Categories such as resource and _resource share a name, which
-            // would otherwise be the key of two options.
-            renderOption={(props, option) => {
-              // eslint-disable-next-line @typescript-eslint/no-unused-vars
-              const { key: _key, ...optionProps } = props;
-              return (
-                <li key={option} {...optionProps}>
-                  {categoryById.get(option)?.name ?? option}
-                </li>
-              );
-            }}
             renderTags={(value, getTagProps) =>
               value.map((option, index) => (
                 <Chip
                   variant="outlined"
-                  label={categoryById.get(option)?.name ?? option}
+                  label={categoryById.get(option)?.label ?? option}
                   size="small"
                   {...getTagProps({ index })}
                   key={option}

@@ -3,6 +3,8 @@ import { registerVersionData } from '../db';
 import { toCsv } from '../testing/csv';
 import {
   categoryChain,
+  categoryPathLabel,
+  categoryPathNames,
   formatDamage,
   formatEnchant,
   formatWeight,
@@ -63,7 +65,13 @@ beforeAll(() => {
       things,
       categories: toCsv(CATEGORY_COLUMNS, [
         { id: 'resource', name_JP: '資源', name: 'Resource' },
-        { id: '_resource', _parent: 'resource', slot: '_void' },
+        {
+          id: '_resource',
+          name_JP: '資源',
+          name: 'Resource',
+          _parent: 'resource',
+          slot: '_void',
+        },
         { id: 'weapon' },
         { id: 'melee', _parent: 'weapon', slot: '_void' },
         { id: 'sword', _parent: 'melee', slot: 'hand' },
@@ -170,6 +178,37 @@ describe('categories', () => {
     expect(isCategoryDescendantOf(VERSION, 'throw', 'ranged')).toBe(true);
     expect(isCategoryDescendantOf(VERSION, 'sword', 'ranged')).toBe(false);
     expect(isCategoryDescendantOf(VERSION, 'unknown', 'ranged')).toBe(false);
+  });
+});
+
+describe('categoryPathLabel', () => {
+  it('joins the names from the top ancestor down with " > "', () => {
+    expect(categoryPathLabel(VERSION, '_resource', 'ja')).toBe('資源 > 資源');
+    expect(categoryPathLabel(VERSION, '_resource', 'en')).toBe(
+      'Resource > Resource'
+    );
+  });
+
+  it('is only the name for a top category', () => {
+    expect(categoryPathLabel(VERSION, 'resource', 'en')).toBe('Resource');
+  });
+
+  it('falls back to the id for a category without a name', () => {
+    expect(categoryPathLabel(VERSION, 'throw', 'en')).toBe(
+      'weapon > ranged > throw'
+    );
+  });
+
+  it('is the id for an unknown category', () => {
+    expect(categoryPathLabel(VERSION, 'unknown', 'en')).toBe('unknown');
+  });
+});
+
+describe('categoryPathNames', () => {
+  it('lists the names of the category and its ancestors in both languages', () => {
+    expect(categoryPathNames(VERSION, '_resource').sort()).toEqual(
+      ['Resource', 'Resource', '資源', '資源'].sort()
+    );
   });
 });
 

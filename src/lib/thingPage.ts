@@ -9,6 +9,8 @@ import {
   categoryById,
   categoryChain,
   categoryName,
+  categoryPathLabel,
+  categoryPathNames,
   formatDamage,
   formatEnchant,
   formatWeight,
@@ -57,9 +59,11 @@ export interface ThingListRow {
 export interface ThingListCategory {
   id: string;
   name: string;
-  // Both languages' names, so that the category filter matches either.
-  nameJa: string;
-  nameEn: string;
+  // The path from the top ancestor, such as "Furniture > Furniture".
+  label: string;
+  // The names of the category and its ancestors in both languages, so that the
+  // category filter matches any of them.
+  searchNames: string[];
 }
 
 export interface ThingListData {
@@ -125,8 +129,8 @@ export const thingListData = (
     .map((category) => ({
       id: category.id,
       name: categoryName(category, locale),
-      nameJa: categoryName(category, 'ja'),
-      nameEn: categoryName(category, 'en'),
+      label: categoryPathLabel(version, category.id, locale),
+      searchNames: categoryPathNames(version, category.id),
     }));
   return { rows, categories };
 };
