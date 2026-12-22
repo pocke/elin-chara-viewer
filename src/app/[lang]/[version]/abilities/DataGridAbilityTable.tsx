@@ -77,7 +77,6 @@ export default function DataGridAbilityTable({
         headerName: t.ability.geneCost,
         type: 'number',
         width: 100,
-        renderCell: (params) => (params.value === null ? '-' : params.value),
       },
       {
         field: 'geneDrop',

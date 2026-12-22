@@ -50,7 +50,8 @@ export class Feat {
     return this.row.cost.split(',').map((c) => parseInt(c.trim(), 10));
   }
 
-  cost(): number {
+  // https://github.com/Elin-Modding-Resources/Elin-Decompiled/blob/5c3fa636390a702e90851829f74757bdf7642ebc/Elin/DNA.cs#L447-L464
+  geneCost(): number {
     const costs = this.costs();
     if (costs.length === 0) return 0;
     return costs[0] * 5;

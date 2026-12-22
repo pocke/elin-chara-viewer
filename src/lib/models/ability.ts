@@ -128,12 +128,9 @@ export class Ability {
     );
   }
 
-  geneCost(): number | null {
-    if (this.canDropAsActionGene()) {
-      return 8 + Math.floor(this.baseCost() / 10) * 2;
-    }
-    if (canDropAsManiGene(this.version, this.row)) return this.baseCost();
-    return null;
+  // https://github.com/Elin-Modding-Resources/Elin-Decompiled/blob/5c3fa636390a702e90851829f74757bdf7642ebc/Elin/DNA.cs#L411-L421
+  geneCost(): number {
+    return 8 + Math.floor(this.baseCost() / 10) * 2;
   }
 }
 

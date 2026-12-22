@@ -224,7 +224,7 @@ export default function FeatDetailClient({
                   <Typography variant="body2" color="text.secondary">
                     {t.feat.cost}
                   </Typography>
-                  <Typography variant="body1">{feat.cost()}</Typography>
+                  <Typography variant="body1">{feat.geneCost()}</Typography>
                 </Box>
                 <Box>
                   <Typography variant="body2" color="text.secondary">

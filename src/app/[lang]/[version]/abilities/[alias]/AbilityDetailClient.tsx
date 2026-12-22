@@ -223,9 +223,7 @@ export default function AbilityDetailClient({
                   <Typography variant="body2" color="text.secondary">
                     {t.ability.geneCost}
                   </Typography>
-                  <Typography variant="body1">
-                    {ability.geneCost() ?? '-'}
-                  </Typography>
+                  <Typography variant="body1">{ability.geneCost()}</Typography>
                 </Box>
                 <Box>
                   <Typography variant="body2" color="text.secondary">

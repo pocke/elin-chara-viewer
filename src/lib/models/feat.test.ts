@@ -110,3 +110,19 @@ describe('Feat#geneDrop', () => {
     expect(feat('featManiPlain').geneDrop()).toBe('yes');
   });
 });
+
+describe('Feat#geneCost', () => {
+  it('is 5 FP per cost', () => {
+    expect(feat('featPlain').geneCost()).toBe(15);
+  });
+
+  it('is the same for a feat that cannot become a gene', () => {
+    expect(feat('featNoSlot').geneCost()).toBe(15);
+    expect(feat('featFree').geneCost()).toBe(0);
+  });
+
+  it('is the same for a feat that only a gene_mani gene carries', () => {
+    expect(feat('featMani').geneCost()).toBe(15);
+    expect(feat('featManiFree').geneCost()).toBe(0);
+  });
+});

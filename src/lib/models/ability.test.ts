@@ -476,8 +476,9 @@ describe('Ability gene', () => {
     expect(withRow({ aliasRef: 'eleCat' }).geneDrop()).toBe('no');
   });
 
-  it('has no FP cost when it cannot drop as a gene', () => {
-    expect(withRow({ geneSlot: -1, cost: '10' }).geneCost()).toBeNull();
+  it('costs the FP of the same formula when it cannot drop as a gene', () => {
+    expect(withRow({ geneSlot: -1, cost: '10' }).geneCost()).toBe(10);
+    expect(withRow({ category: '', cost: '0' }).geneCost()).toBe(8);
   });
 
   it('costs 8 FP plus 2 per 10 of the base cost, rounded down', () => {
@@ -499,8 +500,9 @@ describe('Ability gene', () => {
       expect(maniRow('ActCharge', {}).geneDrop()).toBe('maniOnly');
     });
 
-    it('costs the base cost as FP when only a gene_mani gene carries it', () => {
-      expect(maniRow('ActCharge', { cost: '35' }).geneCost()).toBe(35);
+    it('costs the same formula as FP when only a gene_mani gene carries it', () => {
+      expect(maniRow('ActCharge', { cost: '35' }).geneCost()).toBe(14);
+      expect(maniRow('ActCharge', { cost: '5' }).geneCost()).toBe(8);
     });
 
     it('costs the action gene FP when an action gene can also carry it', () => {
