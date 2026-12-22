@@ -459,21 +459,21 @@ describe('Ability gene', () => {
       ...overrides,
     });
 
-  it('can drop as a gene for an ability category row with a gene slot', () => {
-    expect(withRow({}).canDropAsGene()).toBe(true);
-    expect(withRow({ geneSlot: 0 }).canDropAsGene()).toBe(true);
+  it('is yes for an ability category row with a gene slot', () => {
+    expect(withRow({}).geneDrop()).toBe('yes');
+    expect(withRow({ geneSlot: 0 }).geneDrop()).toBe('yes');
   });
 
-  it('cannot when the category is not ability', () => {
-    expect(withRow({ category: '' }).canDropAsGene()).toBe(false);
+  it('is no when the category is not ability', () => {
+    expect(withRow({ category: '' }).geneDrop()).toBe('no');
   });
 
-  it('cannot when the gene slot is negative', () => {
-    expect(withRow({ geneSlot: -1 }).canDropAsGene()).toBe(false);
+  it('is no when the gene slot is negative', () => {
+    expect(withRow({ geneSlot: -1 }).geneDrop()).toBe('no');
   });
 
-  it('cannot when the aliasRef is eleCat', () => {
-    expect(withRow({ aliasRef: 'eleCat' }).canDropAsGene()).toBe(false);
+  it('is no when the aliasRef is eleCat', () => {
+    expect(withRow({ aliasRef: 'eleCat' }).geneDrop()).toBe('no');
   });
 
   it('has no FP cost when it cannot drop as a gene', () => {
@@ -495,8 +495,8 @@ describe('Ability gene', () => {
         ...overrides,
       });
 
-    it('can drop as a gene even with a negative gene slot', () => {
-      expect(maniRow('ActCharge', {}).canDropAsGene()).toBe(true);
+    it('is mani only even with a negative gene slot', () => {
+      expect(maniRow('ActCharge', {}).geneDrop()).toBe('maniOnly');
     });
 
     it('costs the base cost as FP when only a gene_mani gene carries it', () => {
@@ -510,23 +510,25 @@ describe('Ability gene', () => {
     });
 
     it('cannot when the aliasRef is mold', () => {
-      expect(maniRow('ActCharge', { aliasRef: 'mold' }).canDropAsGene()).toBe(
-        false
-      );
+      expect(
+        maniRow('ActCharge', { aliasRef: 'mold', category: '' }).geneDrop()
+      ).toBe('no');
     });
 
     it('can for an attribute row only when the attribute has the type in its tag', () => {
-      expect(maniRow('ball_Fire', {}).canDropAsGene()).toBe(true);
-      expect(maniRow('ball_Cold', {}).canDropAsGene()).toBe(false);
+      expect(maniRow('ball_Fire', {}).geneDrop()).toBe('maniOnly');
+      expect(maniRow('ball_Cold', {}).geneDrop()).toBe('no');
     });
 
     it('skips the attribute tag check for a row with an id up to 10000', () => {
-      expect(maniRow('SpMeteor', { id: '10000' }).canDropAsGene()).toBe(true);
-      expect(maniRow('SpMeteor', { id: '10001' }).canDropAsGene()).toBe(false);
+      expect(maniRow('SpMeteor', { id: '10000' }).geneDrop()).toBe('maniOnly');
+      expect(maniRow('SpMeteor', { id: '10001' }).geneDrop()).toBe('no');
     });
 
     it('skips the attribute tag check for a row of another category', () => {
-      expect(maniRow('ball_Cold', { category: '' }).canDropAsGene()).toBe(true);
+      expect(maniRow('ball_Cold', { category: '' }).geneDrop()).toBe(
+        'maniOnly'
+      );
     });
   });
 });

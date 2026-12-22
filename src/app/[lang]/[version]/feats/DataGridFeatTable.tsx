@@ -40,11 +40,11 @@ export default function DataGridFeatTable({
         geneSlot: feat.getGeneSlot(),
         max: feat.getMax(),
         cost: feat.cost(),
-        canDropAsGene: feat.canDropAsGene(),
+        geneDrop: t.feat[feat.geneDrop()],
         textExtra: feat.textExtra(language) || '',
       };
     });
-  }, [feats, language, version]);
+  }, [feats, language, version, t]);
 
   // Define columns
   const columns: GridColDef[] = useMemo(() => {
@@ -83,11 +83,9 @@ export default function DataGridFeatTable({
         width: 100,
       },
       {
-        field: 'canDropAsGene',
+        field: 'geneDrop',
         headerName: t.feat.canDropAsGene,
-        type: 'boolean',
         width: 150,
-        renderCell: (params) => (params.value ? t.feat.yes : t.feat.no),
       },
       {
         field: 'races',

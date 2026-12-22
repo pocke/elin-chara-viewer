@@ -4,6 +4,8 @@ import {
   Element,
   ElementRow,
   ElementSchema,
+  canDropAsManiGene,
+  type GeneDrop,
   elementByAlias,
   elementByAliasIgnoreCase,
 } from './element';
@@ -112,8 +114,9 @@ export class Ability {
     return parseInt(this.row.cost?.split(',')[0] ?? '', 10) || 0;
   }
 
-  canDropAsGene(): boolean {
-    return this.canDropAsActionGene() || this.canDropAsManiGene();
+  geneDrop(): GeneDrop {
+    if (this.canDropAsActionGene()) return 'yes';
+    return canDropAsManiGene(this.version, this.row) ? 'maniOnly' : 'no';
   }
 
   // https://github.com/Elin-Modding-Resources/Elin-Decompiled/blob/5c3fa636390a702e90851829f74757bdf7642ebc/Elin/DNA.cs#L411-L421
@@ -125,30 +128,11 @@ export class Ability {
     );
   }
 
-  // row.LV is not checked: the game compares it with the level of each gene,
-  // so it limits only which genes can carry the ability.
-  // https://github.com/Elin-Modding-Resources/Elin-Decompiled/blob/5c3fa636390a702e90851829f74757bdf7642ebc/Elin/DNA.cs#L361-L381
-  private canDropAsManiGene(): boolean {
-    const ref = this.row.aliasRef;
-    if (!this.element.tags().includes('gene_mani') || ref === 'mold') {
-      return false;
-    }
-    if (
-      this.row.category !== 'ability' ||
-      !ref ||
-      Number(this.row.id) <= 10000
-    ) {
-      return true;
-    }
-    const attribute = elementByAlias(this.version, ref);
-    return attribute?.tags().includes(this.alias.split('_')[0]) ?? false;
-  }
-
   geneCost(): number | null {
     if (this.canDropAsActionGene()) {
       return 8 + Math.floor(this.baseCost() / 10) * 2;
     }
-    if (this.canDropAsManiGene()) return this.baseCost();
+    if (canDropAsManiGene(this.version, this.row)) return this.baseCost();
     return null;
   }
 }

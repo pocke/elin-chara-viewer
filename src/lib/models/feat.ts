@@ -1,4 +1,10 @@
-import { Element, ElementRow, ElementSchema } from './element';
+import {
+  canDropAsManiGene,
+  Element,
+  ElementRow,
+  ElementSchema,
+  type GeneDrop,
+} from './element';
 import { all, GameVersion } from '../db';
 
 export type FeatRow = ElementRow;
@@ -50,8 +56,13 @@ export class Feat {
     return costs[0] * 5;
   }
 
+  geneDrop(): GeneDrop {
+    if (this.canDropAsFeatGene()) return 'yes';
+    return canDropAsManiGene(this.version, this.row) ? 'maniOnly' : 'no';
+  }
+
   // https://github.com/Elin-Modding-Resources/Elin-Decompiled/blob/862d04aa6ed431f8a78f8c33b8fa49d85e4e57bb/Elin/ElementContainer.cs#L628-L631
-  canDropAsGene(): boolean {
+  private canDropAsFeatGene(): boolean {
     const costs = this.costs();
     return costs.length > 0 && costs[0] > 0 && this.row.geneSlot >= 0;
   }

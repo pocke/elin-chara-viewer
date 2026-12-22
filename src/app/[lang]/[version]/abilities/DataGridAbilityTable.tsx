@@ -31,7 +31,7 @@ export default function DataGridAbilityTable({
       baseCost: ability.baseCost(),
       costType: ability.costType(),
       geneCost: ability.geneCost(),
-      canDropAsGene: ability.canDropAsGene(),
+      geneDrop: t.feat[ability.geneDrop()],
       detail: ability.detail(language) || '-',
     }));
   }, [abilities, language, t]);
@@ -80,11 +80,9 @@ export default function DataGridAbilityTable({
         renderCell: (params) => (params.value === null ? '-' : params.value),
       },
       {
-        field: 'canDropAsGene',
+        field: 'geneDrop',
         headerName: t.ability.canDropAsGene,
-        type: 'boolean',
-        width: 120,
-        renderCell: (params) => (params.value ? t.feat.yes : t.feat.no),
+        width: 130,
       },
       {
         field: 'detail',

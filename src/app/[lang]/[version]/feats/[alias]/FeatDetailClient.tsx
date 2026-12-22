@@ -231,7 +231,7 @@ export default function FeatDetailClient({
                     {t.feat.canDropAsGene}
                   </Typography>
                   <Typography variant="body1">
-                    {feat.canDropAsGene() ? t.feat.yes : t.feat.no}
+                    {t.feat[feat.geneDrop()]}
                   </Typography>
                 </Box>
               </Box>

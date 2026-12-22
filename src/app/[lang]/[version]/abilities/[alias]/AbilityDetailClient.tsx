@@ -232,7 +232,7 @@ export default function AbilityDetailClient({
                     {t.ability.canDropAsGene}
                   </Typography>
                   <Typography variant="body1">
-                    {ability.canDropAsGene() ? t.feat.yes : t.feat.no}
+                    {t.feat[ability.geneDrop()]}
                   </Typography>
                 </Box>
               </Box>
