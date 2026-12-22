@@ -271,12 +271,12 @@ export default function AbilityDetailClient({
                         variant="subtitle1"
                         sx={{ fontWeight: 'bold', mb: 1 }}
                       >
-                        {t.ability.rangeHeading}
+                        {t.ability.partyHeading}
                       </Typography>
                       {charaChips(partyList)}
                       {searchButton(
                         true,
-                        t.ability.searchCharactersWithRangeAbility
+                        t.ability.searchCharactersWithPartyAbility
                       )}
                     </Box>
                   )}

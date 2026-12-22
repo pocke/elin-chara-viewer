@@ -196,12 +196,12 @@ export const resources = {
       canDropAsGene: '遺伝子化',
       detail: '説明',
       charactersWithAbility: '使用キャラクター',
-      rangeHeading: '範囲',
+      partyHeading: 'パーティー',
       none: 'なし',
       searchCharactersWithAbility:
         '{{abilityName}}を持つキャラクターを検索する',
-      searchCharactersWithRangeAbility:
-        '範囲の{{abilityName}}を持つキャラクターを検索する',
+      searchCharactersWithPartyAbility:
+        '{{abilityName}} (パーティー) を持つキャラクターを検索する',
     },
     footer: {
       lastUpdated: '最終更新',
@@ -550,11 +550,11 @@ export const resources = {
       canDropAsGene: 'Can Drop as Gene',
       detail: 'Description',
       charactersWithAbility: 'Characters using this',
-      rangeHeading: 'Range',
+      partyHeading: 'Party',
       none: 'None',
       searchCharactersWithAbility: 'Search characters with {{abilityName}}',
-      searchCharactersWithRangeAbility:
-        'Search characters with {{abilityName}} (Range)',
+      searchCharactersWithPartyAbility:
+        'Search characters with {{abilityName}} (Party)',
     },
     footer: {
       lastUpdated: 'Last Updated',
