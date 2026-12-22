@@ -368,9 +368,9 @@ export default function DataGridCharaTable({
           // Add party variant only if this ability actually has party: true
           if (ability.party) {
             abilityMap.set(key, {
-              displayName: `${baseAbilityNameDisplay} (${t.common.range})`,
-              nameJa: `${baseAbilityNameJa} (${t.common.range})`,
-              nameEn: `${baseAbilityNameEn} (${t.common.range})`,
+              displayName: `${baseAbilityNameDisplay} (${t.common.party})`,
+              nameJa: `${baseAbilityNameJa} (${t.common.party})`,
+              nameEn: `${baseAbilityNameEn} (${t.common.party})`,
             });
           } else {
             abilityMap.set(key, {
@@ -410,7 +410,7 @@ export default function DataGridCharaTable({
           .map(([key, names]) => ({ key, ...names }))
           .sort((a, b) => a.displayName.localeCompare(b.displayName)),
       };
-    }, [charas, language, t.common.range, version]);
+    }, [charas, language, t.common.party, version]);
 
   // Charaからrow（DataGrid用のデータ行）を生成する関数
   const createCharaRow = useCallback(

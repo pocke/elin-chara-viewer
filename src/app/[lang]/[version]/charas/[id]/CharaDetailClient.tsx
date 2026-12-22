@@ -759,7 +759,7 @@ export default function CharaDetailClient({
                       ability,
                       language
                     );
-                    const displayLabel = `${abilityName}${ability.party ? ` (${t.common.range})` : ''}`;
+                    const displayLabel = `${abilityName}${ability.party ? ` (${t.common.party})` : ''}`;
                     const resolved = resolveAbility(version, ability);
 
                     const chip = (

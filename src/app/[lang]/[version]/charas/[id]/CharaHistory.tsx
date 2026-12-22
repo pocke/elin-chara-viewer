@@ -245,7 +245,7 @@ export default function CharaHistory({
       return elementName(value);
     }
     if (isAbility(value)) {
-      return `${value.chance}%${value.party ? ` (${t.common.range})` : ''}`;
+      return `${value.chance}%${value.party ? ` (${t.common.party})` : ''}`;
     }
     const asNumber = numberOf(change, value);
     return asNumber === null ? String(value) : String(asNumber);
