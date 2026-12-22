@@ -88,6 +88,10 @@ export class Ability {
     return elementByAlias(this.version, ref);
   }
 
+  parentAttribute(): Element | undefined {
+    return this.element.parent();
+  }
+
   name(locale: string): string {
     const attribute = this.attribute();
     const underscore = this.alias.lastIndexOf('_');

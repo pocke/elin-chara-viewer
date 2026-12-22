@@ -28,6 +28,7 @@ export default function DataGridAbilityTable({
       name: ability.name(language),
       kind: ability.kind() === 'spell' ? t.ability.spell : t.ability.ability,
       attribute: ability.attribute()?.name(language) ?? '-',
+      parentAttribute: ability.parentAttribute()?.name(language) ?? '-',
       baseCost: ability.baseCost(),
       costType: ability.costType(),
       geneCost: ability.geneCost(),
@@ -61,6 +62,11 @@ export default function DataGridAbilityTable({
       {
         field: 'attribute',
         headerName: t.ability.attribute,
+        width: 140,
+      },
+      {
+        field: 'parentAttribute',
+        headerName: t.ability.parentAttribute,
         width: 140,
       },
       {

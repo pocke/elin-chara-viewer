@@ -65,6 +65,7 @@ export default function AbilityDetailClient({
   const lang = params.lang as string;
 
   const attribute = ability.attribute();
+  const parentAttribute = ability.parentAttribute();
   const abilityName = ability.name(language);
   const detail = ability.detail(language);
 
@@ -207,6 +208,14 @@ export default function AbilityDetailClient({
                   </Typography>
                   <Typography variant="body1">
                     {attribute ? attribute.name(language) : '-'}
+                  </Typography>
+                </Box>
+                <Box>
+                  <Typography variant="body2" color="text.secondary">
+                    {t.ability.parentAttribute}
+                  </Typography>
+                  <Typography variant="body1">
+                    {parentAttribute ? parentAttribute.name(language) : '-'}
                   </Typography>
                 </Box>
                 <Box>
