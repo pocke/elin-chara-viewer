@@ -38,10 +38,11 @@ export class Feat {
   }
 
   // CalcSlot leaves the gene_mani elements out of the slots of a Superimani's
-  // gene, so a row that only that gene carries uses none whatever its geneSlot.
+  // gene and raises the slots to at least 1, so a row that only that gene
+  // carries counts as 1 whatever its geneSlot.
   // https://github.com/Elin-Modding-Resources/Elin-Decompiled/blob/5c3fa636390a702e90851829f74757bdf7642ebc/Elin/DNA.cs#L559-L588
   usedGeneSlot(): number {
-    return this.geneDrop() === 'maniOnly' ? 0 : this.row.geneSlot;
+    return this.geneDrop() === 'maniOnly' ? 1 : this.row.geneSlot;
   }
 
   getMax(): number {

@@ -538,8 +538,8 @@ describe('Ability#usedGeneSlot', () => {
       ...overrides,
     });
 
-  it('is 0 for a row that only a gene_mani gene carries', () => {
-    expect(withRow({ geneSlot: -1, tag: 'gene_mani' }).usedGeneSlot()).toBe(0);
+  it('is 1 for a row that only a gene_mani gene carries', () => {
+    expect(withRow({ geneSlot: -1, tag: 'gene_mani' }).usedGeneSlot()).toBe(1);
   });
 
   it('is the gene slot of a row that becomes a gene on its own', () => {
@@ -547,10 +547,10 @@ describe('Ability#usedGeneSlot', () => {
     expect(withRow({ geneSlot: 1 }).usedGeneSlot()).toBe(1);
   });
 
-  it('is 0 for a mani only row even with a gene slot', () => {
+  it('is 1 for a mani only row even with a larger gene slot', () => {
     expect(
-      withRow({ category: '', geneSlot: 1, tag: 'gene_mani' }).usedGeneSlot()
-    ).toBe(0);
+      withRow({ category: '', geneSlot: 2, tag: 'gene_mani' }).usedGeneSlot()
+    ).toBe(1);
   });
 
   it('is the gene slot of a row that is no gene, including a gene_mani row', () => {

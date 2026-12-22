@@ -82,7 +82,7 @@ beforeAll(() => {
           alias: 'featManiSlot',
           type: 'Feat',
           cost: '0',
-          geneSlot: '1',
+          geneSlot: '2',
           tag: 'gene_mani',
         },
         {
@@ -146,14 +146,14 @@ describe('Feat#geneCost', () => {
 });
 
 describe('Feat#usedGeneSlot', () => {
-  it('is 0 for a feat that only a gene_mani gene carries', () => {
-    expect(feat('featMani').usedGeneSlot()).toBe(0);
-    expect(feat('featManiFree').usedGeneSlot()).toBe(0);
+  it('is 1 for a feat that only a gene_mani gene carries', () => {
+    expect(feat('featMani').usedGeneSlot()).toBe(1);
+    expect(feat('featManiFree').usedGeneSlot()).toBe(1);
   });
 
-  it('is 0 for a mani only feat even with a gene slot', () => {
+  it('is 1 for a mani only feat even with a larger gene slot', () => {
     expect(feat('featManiSlot').geneDrop()).toBe('maniOnly');
-    expect(feat('featManiSlot').usedGeneSlot()).toBe(0);
+    expect(feat('featManiSlot').usedGeneSlot()).toBe(1);
   });
 
   it('is the gene slot of a feat that becomes a gene on its own', () => {
