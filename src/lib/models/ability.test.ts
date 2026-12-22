@@ -8,7 +8,7 @@ import {
   abilityToSearchKey,
   resolveAbility,
 } from './ability';
-import { elementByAlias } from './element';
+import { type ElementRow, elementByAlias } from './element';
 
 const VERSION = 'test-ability';
 
@@ -425,5 +425,24 @@ describe('Ability', () => {
   it('reads the detail by language', () => {
     expect(ability('ball_Fire').detail('ja')).toBe('火の球を放つ');
     expect(ability('ball_Fire').detail('en')).toBe('Fires a ball');
+  });
+});
+
+describe('Ability cost', () => {
+  const withRow = (alias: string, overrides: Partial<ElementRow>) =>
+    new Ability(VERSION, { ...element(alias).row, ...overrides });
+
+  it('costs MP for a spell and SP for an ability', () => {
+    expect(ability('SpMeteor').costType()).toBe('mp');
+    expect(ability('ActCharge').costType()).toBe('sp');
+  });
+
+  it('reads the first value of the cost column as the base cost', () => {
+    expect(withRow('ActCharge', { cost: '12,3' }).baseCost()).toBe(12);
+  });
+
+  it('has no cost when the column is empty or 0', () => {
+    expect(withRow('ActCharge', { cost: '' }).baseCost()).toBe(0);
+    expect(withRow('ActCharge', { cost: '0' }).baseCost()).toBe(0);
   });
 });

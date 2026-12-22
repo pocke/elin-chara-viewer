@@ -103,8 +103,13 @@ export class Ability {
     return this.element.detail(locale) ?? '';
   }
 
-  cost(): string {
-    return this.row.cost ?? '';
+  // https://github.com/Elin-Modding-Resources/Elin-Decompiled/blob/5c3fa636390a702e90851829f74757bdf7642ebc/Elin/ELEMENT.cs#L1092-L1131
+  costType(): 'mp' | 'sp' {
+    return this.kind() === 'spell' ? 'mp' : 'sp';
+  }
+
+  baseCost(): number {
+    return parseInt(this.row.cost?.split(',')[0] ?? '', 10) || 0;
   }
 }
 

@@ -28,6 +28,11 @@ export default function DataGridAbilityTable({
       name: ability.name(language),
       kind: ability.kind() === 'spell' ? t.ability.spell : t.ability.ability,
       attribute: ability.attribute()?.name(language) ?? '-',
+      baseCost:
+        ability.baseCost() > 0
+          ? `${ability.baseCost()} ${ability.costType() === 'mp' ? 'MP' : 'SP'}`
+          : '-',
+      baseCostForSort: ability.baseCost(),
       detail: ability.detail(language) || '-',
     }));
   }, [abilities, language, t]);
@@ -57,6 +62,14 @@ export default function DataGridAbilityTable({
         field: 'attribute',
         headerName: t.ability.attribute,
         width: 140,
+      },
+      {
+        field: 'baseCost',
+        headerName: t.ability.baseCost,
+        width: 170,
+        sortComparator: (_v1, _v2, a, b) =>
+          a.api.getRow(a.id).baseCostForSort -
+          b.api.getRow(b.id).baseCostForSort,
       },
       {
         field: 'detail',

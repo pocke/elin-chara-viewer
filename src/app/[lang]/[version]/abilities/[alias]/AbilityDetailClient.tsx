@@ -211,10 +211,12 @@ export default function AbilityDetailClient({
                 </Box>
                 <Box>
                   <Typography variant="body2" color="text.secondary">
-                    {t.ability.cost}
+                    {ability.costType() === 'mp'
+                      ? t.ability.baseMpCost
+                      : t.ability.baseSpCost}
                   </Typography>
                   <Typography variant="body1">
-                    {ability.cost() || '-'}
+                    {ability.baseCost() || '-'}
                   </Typography>
                 </Box>
               </Box>
