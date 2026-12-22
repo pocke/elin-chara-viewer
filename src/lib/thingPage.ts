@@ -19,6 +19,7 @@ import {
   materialByAlias,
   materialName,
   parseBaseStats,
+  penetrationOf,
   parseEnchants,
   thingById,
   thingDetailText,
@@ -134,7 +135,7 @@ export interface ThingDetail {
   id: string;
   name: string;
   weightText: string;
-  // The nonzero ones of DMG / HIT / DV / PV of an equipment; null when it
+  // The nonzero ones of DMG / HIT / DV / PV / PEN of an equipment; null when it
   // has none or the thing is not an equipment.
   equipmentStats: ThingDetailStat[] | null;
   // The stats are base values unless the item is unique (quality 4); false
@@ -314,6 +315,13 @@ export const thingDetail = (
   ]
     .filter((stat) => stat.value !== 0)
     .map((stat) => ({ label: stat.label, value: signed(stat.value) }));
+  const penetration = penetrationOf(row);
+  if (penetration !== 0) {
+    nonzeroStats.push({
+      label: label('PEN'),
+      value: `${signed(penetration)}%`,
+    });
+  }
   const equipmentStats =
     equipment && nonzeroStats.length > 0 ? nonzeroStats : null;
 

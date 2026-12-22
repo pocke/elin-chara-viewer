@@ -20,6 +20,7 @@ const THING_COLUMNS = [
   'elements',
   'offense',
   'defense',
+  'substats',
   'tag',
   'defMat',
   'detail_JP',
@@ -121,6 +122,7 @@ beforeAll(() => {
           category: 'bow',
           trait: 'ToolRangeBow',
           offense: '1,10,3,0',
+          substats: '20,5',
         },
         {
           id: 'cane_x',
@@ -142,6 +144,21 @@ beforeAll(() => {
           name: 'force sword',
           category: 'sword',
           elements: 'force_weapon/5',
+        },
+        {
+          id: 'pen_ring',
+          name_JP: '貫通輪',
+          name: 'penetrating ring',
+          category: 'sword',
+          offense: '0,0,0,0',
+          substats: '50',
+        },
+        {
+          id: 'dull_blade',
+          name_JP: 'なまくら',
+          name: 'dull blade',
+          category: 'sword',
+          substats: '-10',
         },
         {
           id: 'lightsaber',
@@ -266,6 +283,7 @@ beforeAll(() => {
         { id: 'DMG', text_JP: 'ダメージ', text: 'Dmg' },
         { id: 'HIT', text_JP: '命中', text: 'Hit' },
         { id: 'DV', text_JP: 'DV', text: 'DV' },
+        { id: 'PEN', text_JP: '貫通', text: 'Pen' },
         { id: 'PV', text_JP: 'PV', text: 'PV' },
         { id: 'hint_TraitToolHammer', text_JP: '解体できる。', text: '' },
         { id: 'hint_TraitToolHammer2', text_JP: '解体できる2。', text: '' },
@@ -364,7 +382,10 @@ describe('thingDetail', () => {
 
   it('shows only the nonzero base stats of a ranged weapon', () => {
     const detail = thingDetail(VERSION, 'bow_x', 'en')!;
-    expect(detail.equipmentStats).toEqual([{ label: 'Hit', value: '+3' }]);
+    expect(detail.equipmentStats).toEqual([
+      { label: 'Hit', value: '+3' },
+      { label: 'Pen', value: '+20%' },
+    ]);
     expect(detail.baseValuesOnly).toBe(true);
     expect(detail.statLines).toEqual([]);
     expect(detail.raw.dice).toBe('1d10');
@@ -383,6 +404,18 @@ describe('thingDetail', () => {
       { label: 'PV', value: '+2' },
     ]);
     expect(detail.raw.dice).toBe('2d8');
+  });
+
+  it('shows the stats block for an equipment with only a penetration', () => {
+    const detail = thingDetail(VERSION, 'pen_ring', 'ja')!;
+    expect(detail.equipmentStats).toEqual([{ label: '貫通', value: '+50%' }]);
+    expect(detail.baseValuesOnly).toBe(true);
+  });
+
+  it('writes a negative penetration with its own sign only', () => {
+    expect(thingDetail(VERSION, 'dull_blade', 'en')!.equipmentStats).toEqual([
+      { label: 'Pen', value: '-10%' },
+    ]);
   });
 
   it('treats a force_weapon without a value as 1, as the game parses it', () => {

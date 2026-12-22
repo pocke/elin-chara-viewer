@@ -20,6 +20,7 @@ export const ThingSchema = z.object({
   elements: z.string().default(''),
   offense: z.string().default(''),
   defense: z.string().default(''),
+  substats: z.string().default(''),
   tag: z.string().default(''),
   defMat: z.string().default(''),
   components: z.string().default(''),
@@ -241,6 +242,11 @@ export const parseBaseStats = (offense: string, defense: string): BaseStats => {
     pv: numberAt(def, 1),
   };
 };
+
+// Thing.Penetration is the first element of substats.
+// https://github.com/Elin-Modding-Resources/Elin-Decompiled/blob/main/Elin/Thing.cs
+export const penetrationOf = (row: ThingRow): number =>
+  numberAt(numbersOf(row.substats), 0);
 
 export const formatDamage = ({
   diceCount,

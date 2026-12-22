@@ -11,6 +11,7 @@ import {
   isRangedWeapon,
   langGeneralText,
   parseBaseStats,
+  penetrationOf,
   parseEnchants,
   thingById,
   thingDetailText,
@@ -99,6 +100,7 @@ const row = (fields: Partial<ThingRow>): ThingRow =>
     name: '',
     category: '',
     trait: '',
+    substats: '',
     ...fields,
   }) as ThingRow;
 
@@ -235,6 +237,18 @@ describe('parseBaseStats', () => {
       dv: 0,
       pv: 0,
     });
+  });
+});
+
+describe('penetrationOf', () => {
+  it('reads the first element of substats', () => {
+    expect(penetrationOf(row({ substats: '20,5' }))).toBe(20);
+    expect(penetrationOf(row({ substats: '-10' }))).toBe(-10);
+  });
+
+  it('is 0 without substats', () => {
+    expect(penetrationOf(row({ substats: '' }))).toBe(0);
+    expect(penetrationOf(row({ substats: 'x' }))).toBe(0);
   });
 });
 
