@@ -8,6 +8,10 @@
 - Skills that say where to run their commands take precedence (e.g. `update-elin-data` runs `update.sh` at the repository root)
 - Remove the worktree with the steps in the skill once its PR is merged or the work is abandoned
 
+### Pull Requests
+- **When asked for a change that modifies code, carry it through to opening a pull request** - commit, push the topic branch, and create the PR without waiting to be asked
+- Do not create draft PRs; open them as ready for review
+
 ### Code Formatting and Linting
 - **Always run `npm run format` after editing code** to ensure consistent formatting
 - **Always run `npm run lint` after editing code** and fix any issues that arise
