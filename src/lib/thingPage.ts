@@ -22,6 +22,7 @@ import {
   materialName,
   parseBaseStats,
   penetrationOf,
+  parseCraftBonuses,
   parseEnchants,
   thingById,
   thingDetailText,
@@ -191,6 +192,9 @@ export interface ThingDetail {
   flavor: string;
   lines: string[];
   enchants: string[];
+  // The elements the item gains when crafted (the craft_bonus tags).
+  addedTraitsHeading: string;
+  addedTraits: string[];
   raw: Record<string, string>;
 }
 
@@ -383,6 +387,10 @@ export const thingDetail = (
     enchants: enchantsOf(version, row, locale)
       .filter((enchant) => enchant.alias !== 'nutrition')
       .map(formatEnchant),
+    addedTraitsHeading:
+      langGeneralText(version, 'additional_trait', locale) ||
+      resources[toLanguage(locale)].thing.addedTraits,
+    addedTraits: parseCraftBonuses(version, row.tag, locale).map(formatEnchant),
     raw: row.raw,
   };
 };

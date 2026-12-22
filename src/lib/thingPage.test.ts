@@ -619,6 +619,14 @@ describe('thingDetail', () => {
     ]);
   });
 
+  it('lists the craft bonuses under the added traits heading', () => {
+    const detail = thingDetail(VERSION, 'bonus_x', 'en')!;
+    expect(detail.addedTraits).toEqual(['Impact +10', 'Critical +50']);
+    expect(detail.addedTraitsHeading).toBe('Added Traits');
+    expect(detail.enchants).toEqual([]);
+    expect(thingDetail(VERSION, 'kunai', 'en')!.addedTraits).toEqual([]);
+  });
+
   it('names an item without an English name after its id', () => {
     expect(thingDetail(VERSION, 'spellbook', 'en')!.name).toBe('Spellbook');
   });

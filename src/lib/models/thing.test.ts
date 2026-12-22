@@ -4,6 +4,7 @@ import { toCsv } from '../testing/csv';
 import {
   categoryChain,
   decorateThingName,
+  parseCraftBonuses,
   categoryPathLabel,
   categoryPathNames,
   formatDamage,
@@ -169,6 +170,24 @@ describe('decorateThingName', () => {
     );
     expect(decorateThingName('cake cutter', 1, true, 'en')).toBe('cake cutter');
     expect(decorateThingName('cake cutter', 0, true, 'en')).toBe('cake cutter');
+  });
+});
+
+describe('parseCraftBonuses', () => {
+  it('reads the craft_bonus tags as element names and values', () => {
+    const bonuses = parseCraftBonuses(
+      VERSION,
+      'noWish,craft_bonus/eleImpact/10,craft_bonus/critical/50',
+      'en'
+    );
+    expect(bonuses.map((b) => formatEnchant(b))).toEqual([
+      'Impact +10',
+      'critical +50',
+    ]);
+  });
+
+  it('is empty without the tag', () => {
+    expect(parseCraftBonuses(VERSION, 'noWish', 'en')).toEqual([]);
   });
 });
 

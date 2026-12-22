@@ -154,6 +154,26 @@ export default function ThingDetailView({ version, id }: ThingDetailViewProps) {
               </Box>
             )}
 
+            {detail.addedTraits.length > 0 && (
+              <Box>
+                <Typography variant="h6" color="text.secondary" gutterBottom>
+                  {detail.addedTraitsHeading}
+                </Typography>
+                <Box component="ul" sx={{ m: 0, pl: 3 }}>
+                  {detail.addedTraits.map((trait) => (
+                    <Typography
+                      component="li"
+                      variant="body1"
+                      key={trait}
+                      sx={{ mb: 0.5 }}
+                    >
+                      {trait}
+                    </Typography>
+                  ))}
+                </Box>
+              </Box>
+            )}
+
             <Divider sx={{ my: 3 }} />
 
             <Box>
