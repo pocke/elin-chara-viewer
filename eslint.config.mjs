@@ -6,6 +6,7 @@ const eslintConfig = defineConfig([
   ...nextCoreWebVitals,
   ...nextTypescript,
   globalIgnores([
+    '.claude/worktrees/**',
     '.next/**',
     'out/**',
     '.wrangler/**',
