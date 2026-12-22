@@ -32,6 +32,8 @@ export default function DataGridAbilityTable({
         ability.baseCost() > 0
           ? `${ability.baseCost()} ${ability.costType() === 'mp' ? 'MP' : 'SP'}`
           : '-',
+      geneCost: ability.canDropAsGene() ? ability.geneCost() : null,
+      canDropAsGene: ability.canDropAsGene(),
       baseCostForSort: ability.baseCost(),
       detail: ability.detail(language) || '-',
     }));
@@ -70,6 +72,20 @@ export default function DataGridAbilityTable({
         sortComparator: (_v1, _v2, a, b) =>
           a.api.getRow(a.id).baseCostForSort -
           b.api.getRow(b.id).baseCostForSort,
+      },
+      {
+        field: 'geneCost',
+        headerName: t.ability.geneCost,
+        type: 'number',
+        width: 100,
+        renderCell: (params) => (params.value === null ? '-' : params.value),
+      },
+      {
+        field: 'canDropAsGene',
+        headerName: t.ability.canDropAsGene,
+        type: 'boolean',
+        width: 120,
+        renderCell: (params) => (params.value ? t.feat.yes : t.feat.no),
       },
       {
         field: 'detail',

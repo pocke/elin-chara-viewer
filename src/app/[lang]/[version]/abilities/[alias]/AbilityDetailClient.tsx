@@ -219,6 +219,22 @@ export default function AbilityDetailClient({
                     {ability.baseCost() || '-'}
                   </Typography>
                 </Box>
+                <Box>
+                  <Typography variant="body2" color="text.secondary">
+                    {t.ability.geneCost}
+                  </Typography>
+                  <Typography variant="body1">
+                    {ability.canDropAsGene() ? ability.geneCost() : '-'}
+                  </Typography>
+                </Box>
+                <Box>
+                  <Typography variant="body2" color="text.secondary">
+                    {t.ability.canDropAsGene}
+                  </Typography>
+                  <Typography variant="body1">
+                    {ability.canDropAsGene() ? t.feat.yes : t.feat.no}
+                  </Typography>
+                </Box>
               </Box>
             </Box>
 

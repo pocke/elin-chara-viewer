@@ -446,3 +446,37 @@ describe('Ability cost', () => {
     expect(withRow('ActCharge', { cost: '0' }).baseCost()).toBe(0);
   });
 });
+
+describe('Ability gene', () => {
+  const withRow = (overrides: Partial<ElementRow>) =>
+    new Ability(VERSION, {
+      ...element('ActCharge').row,
+      category: 'ability',
+      geneSlot: 1,
+      aliasRef: '',
+      ...overrides,
+    });
+
+  it('can drop as a gene for an ability category row with a gene slot', () => {
+    expect(withRow({}).canDropAsGene()).toBe(true);
+    expect(withRow({ geneSlot: 0 }).canDropAsGene()).toBe(true);
+  });
+
+  it('cannot when the category is not ability', () => {
+    expect(withRow({ category: '' }).canDropAsGene()).toBe(false);
+  });
+
+  it('cannot when the gene slot is negative', () => {
+    expect(withRow({ geneSlot: -1 }).canDropAsGene()).toBe(false);
+  });
+
+  it('cannot when the aliasRef is eleCat', () => {
+    expect(withRow({ aliasRef: 'eleCat' }).canDropAsGene()).toBe(false);
+  });
+
+  it('costs 8 FP plus 2 per 10 of the base cost, rounded down', () => {
+    expect(withRow({ cost: '4' }).geneCost()).toBe(8);
+    expect(withRow({ cost: '10' }).geneCost()).toBe(10);
+    expect(withRow({ cost: '25' }).geneCost()).toBe(12);
+  });
+});

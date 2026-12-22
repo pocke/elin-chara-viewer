@@ -111,6 +111,20 @@ export class Ability {
   baseCost(): number {
     return parseInt(this.row.cost?.split(',')[0] ?? '', 10) || 0;
   }
+
+  // https://github.com/Elin-Modding-Resources/Elin-Decompiled/blob/5c3fa636390a702e90851829f74757bdf7642ebc/Elin/DNA.cs#L411-L421
+  canDropAsGene(): boolean {
+    return (
+      this.row.category === 'ability' &&
+      this.row.geneSlot >= 0 &&
+      this.row.aliasRef !== 'eleCat'
+    );
+  }
+
+  // Meaningful only when canDropAsGene() is true.
+  geneCost(): number {
+    return 8 + Math.floor(this.baseCost() / 10) * 2;
+  }
 }
 
 export interface AbilityUsage {
