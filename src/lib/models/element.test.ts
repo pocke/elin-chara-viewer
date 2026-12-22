@@ -62,7 +62,8 @@ const RESISTANCE_NAMES = [
 
 const ALTNAMES: Record<string, { ja: string; en: string }> = {
   Fire: { ja: '炎,レッド,燃える,ファイア', en: 'fire,red,burning,fire' },
-  Nether: { ja: '死,冥界,闇,ヘル', en: 'death,nether,dark,nether' },
+  Nether: { ja: '死,ヘル,地獄の,ヘル', en: 'death,nether,hell,nether' },
+  Mind: { ja: '心', en: 'mind' },
 };
 
 const elementPair = (
@@ -116,9 +117,11 @@ beforeAll(() => {
     {
       elements: csv([
         ...elementRows(RESISTANCE_NAMES, true),
-        { id: '7003', alias: 'ball_', name_JP: '渦', name: 'Ball' },
+        { id: '7001', alias: 'ball_', name_JP: '渦', name: 'Ball' },
+        { id: '7010', alias: 'flare_', name_JP: 'フレア', name: 'Flare' },
+        { id: '7011', alias: 'comet_', name_JP: 'コメット', name: 'Comet' },
         { id: '7012', alias: 'missile_', name_JP: 'ミサイル', name: 'Missile' },
-        { id: '7020', alias: 'miasma_', name_JP: '瘴気', name: 'Miasma' },
+        { id: '7006', alias: 'miasma_', name_JP: '瘴気', name: 'Miasma' },
         { id: '7099', alias: 'unknown_', name_JP: '未知', name: 'Unknown' },
         // Differs from eleSound only in letter case.
         { id: '990', alias: 'elesound', name_JP: '音2', name: 'Sound2' },
@@ -233,9 +236,19 @@ describe('Element#abilityName', () => {
     expect(mold('miasma_').abilityName(nether(), 'en')).toBe('miasma of death');
   });
 
-  it('uses the fourth altname for missile molds', () => {
-    expect(mold('missile_').abilityName(nether(), 'ja')).toBe('ヘル・ミサイル');
-    expect(mold('missile_').abilityName(nether(), 'en')).toBe('nether missile');
+  it.each([
+    ['flare_', 'ヘル・フレア', 'nether flare'],
+    ['comet_', 'ヘル・コメット', 'nether comet'],
+    ['missile_', 'ヘル・ミサイル', 'nether missile'],
+  ])('uses the fourth altname for %s', (alias, ja, en) => {
+    expect(mold(alias).abilityName(nether(), 'ja')).toBe(ja);
+    expect(mold(alias).abilityName(nether(), 'en')).toBe(en);
+  });
+
+  it('uses the last altname when there are fewer than four, like the game', () => {
+    const mind = elementByAlias(VERSION, 'eleMind')!;
+
+    expect(mold('flare_').abilityName(mind, 'en')).toBe('mind flare');
   });
 
   it('falls back to the element name when the altname is missing', () => {

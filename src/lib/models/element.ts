@@ -336,8 +336,9 @@ export class Element {
     }
 
     const index = ALTNAME_INDEX_3_MOLDS.includes(this.alias) ? 3 : 0;
-    const label = altnames?.[index] || element.name(locale);
-    return template[locale === 'ja' ? 'ja' : 'en'].replace('#1', label);
+    const label =
+      altnames?.[Math.min(index, altnames.length - 1)] || element.name(locale);
+    return template[locale === 'ja' ? 'ja' : 'en'].replace('#1', () => label);
   }
 
   detail(locale: string) {
