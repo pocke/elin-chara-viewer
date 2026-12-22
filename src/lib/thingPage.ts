@@ -57,6 +57,9 @@ export interface ThingListRow {
 export interface ThingListCategory {
   id: string;
   name: string;
+  // Both languages' names, so that the category filter matches either.
+  nameJa: string;
+  nameEn: string;
 }
 
 export interface ThingListData {
@@ -122,6 +125,8 @@ export const thingListData = (
     .map((category) => ({
       id: category.id,
       name: categoryName(category, locale),
+      nameJa: categoryName(category, 'ja'),
+      nameEn: categoryName(category, 'en'),
     }));
   return { rows, categories };
 };

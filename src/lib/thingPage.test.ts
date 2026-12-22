@@ -344,9 +344,12 @@ describe('thingListData', () => {
   });
 
   it('lists the used categories and their ancestors only', () => {
-    expect(data.categories.find((c) => c.id === 'throw')?.name).toBe(
-      'Throwing'
-    );
+    expect(data.categories.find((c) => c.id === 'throw')).toEqual({
+      id: 'throw',
+      name: 'Throwing',
+      nameJa: '投擲',
+      nameEn: 'Throwing',
+    });
     expect(data.categories.map((category) => category.id)).toEqual([
       'resource',
       '_resource',

@@ -34,7 +34,7 @@ export default function ThingPageClient({
           <Box sx={{ display: 'flex', alignItems: 'center' }}>
             <InventoryIcon sx={{ mr: 2, fontSize: 40 }} />
             <Typography variant="h3" component="h1">
-              {t.common.browseThings}
+              {t.common.things}
             </Typography>
           </Box>
           <Typography variant="body2" color="text.secondary">

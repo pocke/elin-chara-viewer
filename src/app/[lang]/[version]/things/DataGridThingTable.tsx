@@ -76,6 +76,12 @@ export default function DataGridThingTable({
     [searchQuery, updateURL]
   );
 
+  const handleClearAllFilters = useCallback(() => {
+    setSearchQuery('');
+    setSelectedCategories([]);
+    updateURL('', []);
+  }, [updateURL]);
+
   const categoryNames = useMemo(
     () =>
       new Map(data.categories.map((category) => [category.id, category.name])),
@@ -198,6 +204,7 @@ export default function DataGridThingTable({
         categories={data.categories}
         onSearchChange={handleSearchChange}
         onCategoryChange={handleCategoryChange}
+        onClearAllFilters={handleClearAllFilters}
       />
       <Paper elevation={1} sx={{ height: '70vh', width: '100%' }}>
         <DataGrid
