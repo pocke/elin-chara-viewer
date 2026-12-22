@@ -64,8 +64,24 @@ export default function ThingDetailView({ version, id }: ThingDetailViewProps) {
     );
   }
 
-  const hasStats =
-    detail.equipmentStats !== null || detail.statLines.length > 0;
+  const { info } = detail;
+  const infoItems: [string, string][] = [
+    [t.thing.category, info.categoryLabel],
+    [t.thing.weight, info.weightText],
+    [t.thing.material, info.materialName],
+    [t.thing.value, info.value.toLocaleString()],
+    [t.thing.level, `${info.level}`],
+    [t.thing.chance, info.chance.toLocaleString()],
+    ...(info.stats
+      ? ([
+          [t.thing.dmg, info.stats.dmg],
+          [t.thing.hit, `${info.stats.hit}`],
+          [t.thing.dv, `${info.stats.dv}`],
+          [t.thing.pv, `${info.stats.pv}`],
+          [t.thing.pen, `${info.stats.penetration}%`],
+        ] satisfies [string, string][])
+      : []),
+  ];
 
   return (
     <Container maxWidth="md">
@@ -83,27 +99,11 @@ export default function ThingDetailView({ version, id }: ThingDetailViewProps) {
           <Divider sx={{ my: 3 }} />
 
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-            <Box>
-              <Typography variant="h6" color="text.secondary" gutterBottom>
-                {t.thing.weight}
-              </Typography>
-              <Typography variant="body1">{detail.weightText}</Typography>
-            </Box>
-
-            {hasStats && (
+            {detail.statLines.length > 0 && (
               <Box>
                 <Typography variant="h6" color="text.secondary" gutterBottom>
                   {t.common.stats}
                 </Typography>
-                {detail.equipmentStats && (
-                  <Box sx={{ display: 'flex', gap: 3, flexWrap: 'wrap' }}>
-                    {detail.equipmentStats.map((stat) => (
-                      <Typography key={stat.label} variant="body1">
-                        {stat.label}: {stat.value}
-                      </Typography>
-                    ))}
-                  </Box>
-                )}
                 {detail.statLines.map((line) => (
                   <Typography key={line} variant="body1">
                     {line}
@@ -155,20 +155,47 @@ export default function ThingDetailView({ version, id }: ThingDetailViewProps) {
                 </Box>
               </Box>
             )}
-          </Box>
 
-          <Divider sx={{ my: 3 }} />
+            <Divider sx={{ my: 3 }} />
 
-          <Accordion>
-            <AccordionSummary expandIcon={<ExpandMoreIcon />}>
-              <Typography variant="h6" color="text.secondary">
-                {t.common.rawData}
+            <Box>
+              <Typography variant="h6" color="text.secondary" gutterBottom>
+                {t.common.basicInfo}
               </Typography>
-            </AccordionSummary>
-            <AccordionDetails>
-              <RawDataTable title={t.common.thingRawData} row={detail.raw} />
-            </AccordionDetails>
-          </Accordion>
+              <Box
+                sx={{
+                  display: 'grid',
+                  gridTemplateColumns: {
+                    xs: 'repeat(2, 1fr)',
+                    sm: 'repeat(4, 1fr)',
+                  },
+                  gap: 2,
+                }}
+              >
+                {infoItems.map(([label, value]) => (
+                  <Box key={label}>
+                    <Typography variant="body2" color="text.secondary">
+                      {label}
+                    </Typography>
+                    <Typography variant="body1">{value}</Typography>
+                  </Box>
+                ))}
+              </Box>
+            </Box>
+
+            <Divider sx={{ my: 3 }} />
+
+            <Accordion>
+              <AccordionSummary expandIcon={<ExpandMoreIcon />}>
+                <Typography variant="h6" color="text.secondary">
+                  {t.common.rawData}
+                </Typography>
+              </AccordionSummary>
+              <AccordionDetails>
+                <RawDataTable title={t.common.thingRawData} row={detail.raw} />
+              </AccordionDetails>
+            </Accordion>
+          </Box>
         </Paper>
       </Box>
     </Container>

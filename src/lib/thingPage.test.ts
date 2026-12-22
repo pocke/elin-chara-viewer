@@ -369,11 +369,18 @@ describe('thingDetail', () => {
     expect(thingDetail(VERSION, 'nothing', 'en')).toBeUndefined();
   });
 
-  it('describes a thrown item without an equipment block', () => {
+  it('describes a thrown item without the base stats', () => {
     const detail = thingDetail(VERSION, 'kunai', 'en')!;
     expect(detail.name).toBe('throwing dagger');
-    expect(detail.weightText).toBe('1.5s');
-    expect(detail.equipmentStats).toBeNull();
+    expect(detail.info).toEqual({
+      categoryLabel: 'Weapon > Ranged > Throwing',
+      weightText: '1.5s',
+      materialName: 'iron',
+      value: 10,
+      level: 11,
+      chance: 1000,
+      stats: null,
+    });
     expect(detail.statLines).toEqual(['Hardness 56']);
     expect(detail.flavor).toBe('A foreign throwing weapon.');
     expect(detail.lines).toEqual([
@@ -385,12 +392,15 @@ describe('thingDetail', () => {
     expect(detail.enchants).toEqual(['Impact +25', 'Critical +30']);
   });
 
-  it('shows only the nonzero base stats of a ranged weapon', () => {
+  it('has the base stats among the info of an equipment, zeros included', () => {
     const detail = thingDetail(VERSION, 'bow_x', 'en')!;
-    expect(detail.equipmentStats).toEqual([
-      { label: 'Hit', value: '+3' },
-      { label: 'Pen', value: '+20%' },
-    ]);
+    expect(detail.info.stats).toEqual({
+      dmg: '1d10',
+      hit: 3,
+      dv: 0,
+      pv: 0,
+      penetration: 20,
+    });
     expect(detail.statLines).toEqual([]);
     expect(detail.raw.offense).toBe('1,10,3,0');
     expect(detail.lines).toEqual([
@@ -399,25 +409,36 @@ describe('thingDetail', () => {
     ]);
   });
 
-  it('shows signed stats without the dice', () => {
-    const detail = thingDetail(VERSION, 'sword_x', 'en')!;
-    expect(detail.equipmentStats).toEqual([
-      { label: 'Dmg', value: '+4' },
-      { label: 'Hit', value: '+5' },
-      { label: 'DV', value: '+1' },
-      { label: 'PV', value: '+2' },
-    ]);
+  it('writes the damage as the dice and the flat value, as the list does', () => {
+    expect(thingDetail(VERSION, 'sword_x', 'en')!.info.stats).toEqual({
+      dmg: '2d8+4',
+      hit: 5,
+      dv: 1,
+      pv: 2,
+      penetration: 0,
+    });
   });
 
-  it('shows the stats block for an equipment with only a penetration', () => {
-    const detail = thingDetail(VERSION, 'pen_ring', 'ja')!;
-    expect(detail.equipmentStats).toEqual([{ label: '貫通', value: '+50%' }]);
+  it('has the stats of an equipment with only a penetration', () => {
+    expect(thingDetail(VERSION, 'pen_ring', 'ja')!.info.stats).toEqual({
+      dmg: '0',
+      hit: 0,
+      dv: 0,
+      pv: 0,
+      penetration: 50,
+    });
   });
 
-  it('writes a negative penetration with its own sign only', () => {
-    expect(thingDetail(VERSION, 'dull_blade', 'en')!.equipmentStats).toEqual([
-      { label: 'Pen', value: '-10%' },
-    ]);
+  it('keeps the sign of a negative penetration and stat as it is', () => {
+    expect(thingDetail(VERSION, 'dull_blade', 'en')!.info.stats).toMatchObject({
+      penetration: -10,
+    });
+    expect(thingDetail(VERSION, 'heavy_armor', 'en')!.info.stats).toMatchObject(
+      {
+        dv: -6,
+        pv: 3,
+      }
+    );
   });
 
   it('treats a force_weapon without a value as 1, as the game parses it', () => {
@@ -426,16 +447,10 @@ describe('thingDetail', () => {
     );
   });
 
-  it('omits the stats block when every stat is 0', () => {
-    const detail = thingDetail(VERSION, 'lightsaber', 'en')!;
-    expect(detail.equipmentStats).toBeNull();
-  });
-
-  it('writes a negative stat with its own sign only', () => {
-    expect(thingDetail(VERSION, 'heavy_armor', 'en')!.equipmentStats).toEqual([
-      { label: 'DV', value: '-6' },
-      { label: 'PV', value: '+3' },
-    ]);
+  it('does not put the base stats in the description', () => {
+    expect(thingDetail(VERSION, 'bow_x', 'en')).not.toHaveProperty(
+      'equipmentStats'
+    );
   });
 
   it('pairs a cane with casting', () => {
@@ -477,17 +492,9 @@ describe('thingDetail', () => {
     ]);
   });
 
-  it('has no note about base values, for any quality', () => {
-    for (const id of ['sword_x', 'plain_sword', 'bow_x', 'pen_ring']) {
-      expect(thingDetail(VERSION, id, 'en')).not.toHaveProperty(
-        'baseValuesOnly'
-      );
-    }
-  });
-
   it('shows nutrition and hardness for a non-equipment', () => {
     const detail = thingDetail(VERSION, 'ore', 'en')!;
-    expect(detail.equipmentStats).toBeNull();
+    expect(detail.info.stats).toBeNull();
     expect(detail.statLines).toEqual(['Nutrition 20', 'Hardness 56']);
     expect(detail.enchants).toEqual([]);
     expect(detail.lines).toEqual([

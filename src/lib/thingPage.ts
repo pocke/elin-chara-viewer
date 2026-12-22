@@ -61,8 +61,7 @@ export interface ThingListCategory {
   name: string;
   // The path from the top ancestor, such as "Furniture > Furniture".
   label: string;
-  // The names of the category and its ancestors in both languages, so that the
-  // category filter matches any of them.
+  // The names of the category and its ancestors in both languages.
   searchNames: string[];
 }
 
@@ -135,24 +134,32 @@ export const thingListData = (
   return { rows, categories };
 };
 
-export interface ThingDetailStat {
-  label: string;
-  value: string;
+export interface ThingDetailInfo {
+  categoryLabel: string;
+  weightText: string;
+  materialName: string;
+  value: number;
+  level: number;
+  chance: number;
+  // The base stats of an equipment; null for anything else.
+  stats: {
+    dmg: string;
+    hit: number;
+    dv: number;
+    pv: number;
+    penetration: number;
+  } | null;
 }
 
 export interface ThingDetail {
   id: string;
   name: string;
-  weightText: string;
-  // The nonzero ones of DMG / HIT / DV / PV / PEN of an equipment; null when it
-  // has none or the thing is not an equipment.
-  equipmentStats: ThingDetailStat[] | null;
+  info: ThingDetailInfo;
   // The nutrition and hardness lines of a non-equipment.
   statLines: string[];
   flavor: string;
   lines: string[];
   enchants: string[];
-  // Every column of the things.csv row as read, for the raw data table.
   raw: Record<string, string>;
 }
 
@@ -161,9 +168,6 @@ const MARKSMAN_ELEMENT_ID = '133';
 const CASTING_ELEMENT_ID = '304';
 const MAGIC_DEVICE_ELEMENT_ID = '305';
 const FORCE_WEAPON_ALIAS = 'force_weapon';
-
-const signed = (value: number): string =>
-  value > 0 ? `+${value}` : `${value}`;
 
 const listOf = (text: string): string[] =>
   text.split(',').filter((part) => part !== '');
@@ -301,34 +305,31 @@ export const thingDetail = (
 
   const equipment = isEquipment(version, row);
   const stats = parseBaseStats(row.offense, row.defense);
-  const label = (key: string) => langGeneralText(version, key, locale) || key;
-  const nonzeroStats = [
-    { label: label('DMG'), value: stats.dmg },
-    { label: label('HIT'), value: stats.hit },
-    { label: label('DV'), value: stats.dv },
-    { label: label('PV'), value: stats.pv },
-  ]
-    .filter((stat) => stat.value !== 0)
-    .map((stat) => ({ label: stat.label, value: signed(stat.value) }));
-  const penetration = penetrationOf(row);
-  if (penetration !== 0) {
-    nonzeroStats.push({
-      label: label('PEN'),
-      value: `${signed(penetration)}%`,
-    });
-  }
-  const equipmentStats =
-    equipment && nonzeroStats.length > 0 ? nonzeroStats : null;
 
   return {
     id: row.id,
     name: thingName(row, locale),
-    weightText: formatWeight(row.weight),
-    equipmentStats,
+    info: {
+      categoryLabel: categoryPathLabel(version, row.category, locale),
+      weightText: formatWeight(row.weight),
+      materialName: materialNameOf(version, row.defMat, locale),
+      value: row.value,
+      level: row.LV,
+      chance: row.chance,
+      stats: equipment
+        ? {
+            dmg: formatDamage(stats),
+            hit: stats.hit,
+            dv: stats.dv,
+            pv: stats.pv,
+            penetration: penetrationOf(row),
+          }
+        : null,
+    },
     statLines: equipment ? [] : nonEquipmentStatLines(version, row, locale),
     flavor: thingDetailText(row, locale),
     lines: noteLines(version, row, locale),
-    // The nutrition is already shown among the stats.
+    // The nutrition is shown with the stat lines.
     enchants: enchantsOf(version, row, locale)
       .filter((enchant) => enchant.alias !== 'nutrition')
       .map(formatEnchant),
