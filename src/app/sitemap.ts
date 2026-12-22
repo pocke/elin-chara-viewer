@@ -2,10 +2,11 @@ import type { MetadataRoute } from 'next';
 import { Language } from '@/lib/i18n-resources';
 import {
   BASE_URL,
+  getCanonicalVersionForAbility,
   getCanonicalVersionForChara,
   getCanonicalVersionForFeat,
 } from '@/lib/metadata';
-import { charaPageIds, featIndexRows } from '@/lib/pageData';
+import { abilityIndexRows, charaPageIds, featIndexRows } from '@/lib/pageData';
 
 export const dynamic = 'force-static';
 
@@ -48,6 +49,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     '',
     '/EA/charas',
     '/EA/feats',
+    '/EA/abilities',
     '/EA/sim/curve',
     '/EA/sim/resist',
     '/EA/sources',
@@ -66,6 +68,13 @@ export default function sitemap(): MetadataRoute.Sitemap {
       (alias) => getCanonicalVersionForFeat('Nightly', alias) === 'Nightly'
     );
 
+  const eaAbilityAliases = abilityIndexRows('EA').map((row) => row.alias);
+  const nightlyOnlyAbilityAliases = abilityIndexRows('Nightly')
+    .map((row) => row.alias)
+    .filter(
+      (alias) => getCanonicalVersionForAbility('Nightly', alias) === 'Nightly'
+    );
+
   const charaSuffixes = [
     ...eaCharaIds.map((id) => `/EA/charas/${encodeURIComponent(id)}`),
     ...nightlyOnlyCharaIds.map(
@@ -80,10 +89,20 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ),
   ];
 
+  const abilitySuffixes = [
+    ...eaAbilityAliases.map(
+      (alias) => `/EA/abilities/${encodeURIComponent(alias)}`
+    ),
+    ...nightlyOnlyAbilityAliases.map(
+      (alias) => `/Nightly/abilities/${encodeURIComponent(alias)}`
+    ),
+  ];
+
   const entries = [
     ...staticSuffixes,
     ...charaSuffixes,
     ...featSuffixes,
+    ...abilitySuffixes,
   ].flatMap(toEntries);
 
   const urls = entries.map((entry) => entry.url);

@@ -15,6 +15,8 @@ import ArchivedCharaPage from '../[version]/charas/ArchivedCharaPage';
 import ArchivedCharaDetailPage from '../[version]/charas/[id]/ArchivedCharaDetailPage';
 import ArchivedFeatPage from '../[version]/feats/ArchivedFeatPage';
 import ArchivedFeatDetailPage from '../[version]/feats/[alias]/ArchivedFeatDetailPage';
+import ArchivedAbilityPage from '../[version]/abilities/ArchivedAbilityPage';
+import ArchivedAbilityDetailPage from '../[version]/abilities/[alias]/ArchivedAbilityDetailPage';
 import SourcesPageClient from '../[version]/sources/SourcesPageClient';
 
 export type ArchiveScreen =
@@ -22,6 +24,8 @@ export type ArchiveScreen =
   | 'charaDetail'
   | 'feats'
   | 'featDetail'
+  | 'abilities'
+  | 'abilityDetail'
   | 'sources';
 
 type Resolution =
@@ -140,6 +144,10 @@ export default function ArchiveShell({ screen }: { screen: ArchiveScreen }) {
       return <ArchivedFeatPage entry={entry} />;
     case 'featDetail':
       return <ArchivedFeatDetailPage entry={entry} alias={id} />;
+    case 'abilities':
+      return <ArchivedAbilityPage entry={entry} />;
+    case 'abilityDetail':
+      return <ArchivedAbilityDetailPage entry={entry} alias={id} />;
     case 'sources':
       return (
         <SourcesPageClient

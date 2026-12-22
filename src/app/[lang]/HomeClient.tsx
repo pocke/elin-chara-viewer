@@ -23,6 +23,11 @@ export default function HomeClient() {
       href: `/${language}/EA/feats`,
     },
     {
+      heading: t.common.browseAbilities,
+      description: t.pageMeta.abilities.description,
+      href: `/${language}/EA/abilities`,
+    },
+    {
       heading: t.resistSim.title,
       description: t.resistSim.description,
       href: `/${language}/EA/sim/resist`,

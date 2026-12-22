@@ -26,6 +26,7 @@ import {
 import { useTranslation } from '@/lib/simple-i18n';
 import { useParams } from 'next/navigation';
 import { NoPrefetchLink as Link } from '../../../../../components/NoPrefetchLink';
+import { abilityDisplayName, resolveAbility } from '@/lib/models/ability';
 import { Chara, type CharaRow } from '@/lib/models/chara';
 import { GameVersion } from '@/lib/db';
 import {
@@ -753,31 +754,35 @@ export default function CharaDetailClient({
                 </Typography>
                 <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
                   {abilities.map((ability, index) => {
-                    const baseElement = elementByAlias(version, ability.name);
-                    const elementElement = ability.element
-                      ? (elementByAlias(version, ability.element) ?? null)
-                      : null;
-
-                    let abilityName: string;
-                    if (baseElement) {
-                      abilityName = baseElement.abilityName(
-                        elementElement,
-                        language
-                      );
-                    } else {
-                      abilityName = ability.name;
-                    }
-
+                    const abilityName = abilityDisplayName(
+                      version,
+                      ability,
+                      language
+                    );
                     const displayLabel = `${abilityName}${ability.party ? ` (${t.common.range})` : ''}`;
+                    const resolved = resolveAbility(version, ability);
 
-                    return (
+                    const chip = (
                       <Chip
                         key={index}
                         label={displayLabel}
                         variant="outlined"
                         size="small"
                         color="primary"
+                        clickable={!!resolved}
                       />
+                    );
+
+                    return resolved ? (
+                      <Link
+                        key={index}
+                        href={`/${lang}/${version}/abilities/${resolved.alias}`}
+                        style={{ textDecoration: 'none' }}
+                      >
+                        {chip}
+                      </Link>
+                    ) : (
+                      chip
                     );
                   })}
                 </Box>

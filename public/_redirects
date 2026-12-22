@@ -6,4 +6,6 @@
 /:lang/EA-:ver/charas/:id /:lang/archive/charas/detail 200
 /:lang/EA-:ver/feats /:lang/archive/feats 200
 /:lang/EA-:ver/feats/:alias /:lang/archive/feats/detail 200
+/:lang/EA-:ver/abilities /:lang/archive/abilities 200
+/:lang/EA-:ver/abilities/:alias /:lang/archive/abilities/detail 200
 /:lang/EA-:ver/sources /:lang/archive/sources 200

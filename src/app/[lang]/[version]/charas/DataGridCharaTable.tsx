@@ -19,6 +19,7 @@ import { useMemo, useState, useCallback, useEffect, useRef } from 'react';
 import { useTranslation } from '@/lib/simple-i18n';
 import { useParams, useSearchParams } from 'next/navigation';
 import { z } from 'zod';
+import { abilityDisplayName, abilityToSearchKey } from '@/lib/models/ability';
 import { Chara, CharaSchema } from '@/lib/models/chara';
 import { RaceSchema } from '@/lib/models/race';
 import { JobSchema } from '@/lib/models/job';
@@ -125,14 +126,6 @@ const KEY_INFO_FIELDS = [
   'speed',
   'tacticsName',
 ];
-
-const abilityToSearchKey = (ability: {
-  name: string;
-  element: string | null;
-  party: boolean;
-}) => {
-  return `${ability.name}:${ability.element ?? ''}:${ability.party}`;
-};
 
 export default function DataGridCharaTable({
   charas,
@@ -362,26 +355,13 @@ export default function DataGridCharaTable({
 
         // Abilities
         chara.abilities().forEach((ability) => {
-          const baseElement = elementByAlias(version, ability.name);
-          const elementElement = ability.element
-            ? (elementByAlias(version, ability.element) ?? null)
-            : null;
-
-          let baseAbilityNameDisplay: string;
-          let baseAbilityNameJa: string;
-          let baseAbilityNameEn: string;
-          if (baseElement) {
-            baseAbilityNameDisplay = baseElement.abilityName(
-              elementElement,
-              language
-            );
-            baseAbilityNameJa = baseElement.abilityName(elementElement, 'ja');
-            baseAbilityNameEn = baseElement.abilityName(elementElement, 'en');
-          } else {
-            baseAbilityNameDisplay = ability.name;
-            baseAbilityNameJa = ability.name;
-            baseAbilityNameEn = ability.name;
-          }
+          const baseAbilityNameDisplay = abilityDisplayName(
+            version,
+            ability,
+            language
+          );
+          const baseAbilityNameJa = abilityDisplayName(version, ability, 'ja');
+          const baseAbilityNameEn = abilityDisplayName(version, ability, 'en');
 
           const key = abilityToSearchKey(ability);
 

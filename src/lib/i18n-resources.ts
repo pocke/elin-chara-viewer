@@ -80,6 +80,7 @@ export const resources = {
       features: '機能',
       browseCharacters: 'キャラクター一覧',
       browseFeats: 'フィート一覧',
+      browseAbilities: 'アビリティ一覧',
       browseResistSim: '耐性シミュレーション',
       browseCurveSim: 'Curveシミュレーション',
       browseSources: 'ソース検索',
@@ -144,6 +145,8 @@ export const resources = {
       tacticsRawData: '戦闘タイプ生データ',
       featRawData: 'フィート生データ',
       backToFeats: 'フィート一覧に戻る',
+      backToAbilities: 'アビリティ一覧に戻る',
+      abilityRawData: 'アビリティ生データ',
       description: '説明',
       flavorText: 'フレーバーテキスト',
       effects: '効果',
@@ -179,6 +182,21 @@ export const resources = {
       charactersWithFeat: 'このフィートを持つキャラクター',
       none: 'なし',
       searchCharactersWithFeat: '{{featName}}を持つキャラクターを検索する',
+    },
+    ability: {
+      kind: '種別',
+      spell: '魔法',
+      ability: 'アビリティ',
+      attribute: '属性',
+      cost: 'コスト',
+      detail: '説明',
+      charactersWithAbility: '使用キャラクター',
+      rangeHeading: '範囲',
+      none: 'なし',
+      searchCharactersWithAbility:
+        '{{abilityName}}を持つキャラクターを検索する',
+      searchCharactersWithRangeAbility:
+        '範囲の{{abilityName}}を持つキャラクターを検索する',
     },
     footer: {
       lastUpdated: '最終更新',
@@ -310,6 +328,7 @@ export const resources = {
       pagesHeading: 'ページ',
       charasHeading: 'キャラクター個別ページ',
       featsHeading: 'フィート個別ページ',
+      abilitiesHeading: 'アビリティ個別ページ',
     },
     pageMeta: {
       home: {
@@ -323,6 +342,10 @@ export const resources = {
       feats: {
         description:
           'Elinの全フィートの効果・必要な遺伝子スロット等で検索・並び替えできる一覧。',
+      },
+      abilities: {
+        description:
+          'Elinの全アビリティ・魔法の種別・属性・説明を名前で検索できる一覧。',
       },
     },
   },
@@ -405,6 +428,7 @@ export const resources = {
       features: 'Features',
       browseCharacters: 'Characters',
       browseFeats: 'Feats',
+      browseAbilities: 'Abilities',
       browseResistSim: 'Resistance Simulation',
       browseCurveSim: 'Curve Simulation',
       browseSources: 'Source Search',
@@ -470,6 +494,8 @@ export const resources = {
       tacticsRawData: 'Tactics Raw Data',
       featRawData: 'Feat Raw Data',
       backToFeats: 'Back to Feats',
+      backToAbilities: 'Back to Abilities',
+      abilityRawData: 'Ability Raw Data',
       description: 'Description',
       flavorText: 'Flavor Text',
       effects: 'Effects',
@@ -505,6 +531,20 @@ export const resources = {
       charactersWithFeat: 'Characters with this Feat',
       none: 'None',
       searchCharactersWithFeat: 'Search characters with {{featName}}',
+    },
+    ability: {
+      kind: 'Type',
+      spell: 'Spell',
+      ability: 'Ability',
+      attribute: 'Element',
+      cost: 'Cost',
+      detail: 'Description',
+      charactersWithAbility: 'Characters using this',
+      rangeHeading: 'Range',
+      none: 'None',
+      searchCharactersWithAbility: 'Search characters with {{abilityName}}',
+      searchCharactersWithRangeAbility:
+        'Search characters with {{abilityName}} (Range)',
     },
     footer: {
       lastUpdated: 'Last Updated',
@@ -638,6 +678,7 @@ export const resources = {
       pagesHeading: 'Pages',
       charasHeading: 'Character pages',
       featsHeading: 'Feat pages',
+      abilitiesHeading: 'Ability pages',
     },
     pageMeta: {
       home: {
@@ -651,6 +692,10 @@ export const resources = {
       feats: {
         description:
           'A searchable, sortable list of every Elin feat by effect, required gene slot, and more.',
+      },
+      abilities: {
+        description:
+          'A searchable list of every Elin ability and spell with its type, element, and description.',
       },
     },
   },
