@@ -70,15 +70,15 @@ export default function ThingDetailView({ version, id }: ThingDetailViewProps) {
     [t.thing.weight, info.weightText],
     [t.thing.material, info.materialName],
     [t.thing.value, info.value.toLocaleString()],
-    [t.thing.level, `${info.level}`],
+    [t.common.level, `${info.level}`],
     [t.thing.chance, info.chance.toLocaleString()],
     ...(info.stats
       ? ([
-          [t.thing.dmg, info.stats.dmg],
-          [t.thing.hit, `${info.stats.hit}`],
-          [t.thing.dv, `${info.stats.dv}`],
-          [t.thing.pv, `${info.stats.pv}`],
-          [t.thing.pen, `${info.stats.penetration}%`],
+          [info.statLabels.dmg, info.stats.dmg],
+          [info.statLabels.hit, `${info.stats.hit}`],
+          [info.statLabels.dv, `${info.stats.dv}`],
+          [info.statLabels.pv, `${info.stats.pv}`],
+          [info.statLabels.pen, `${info.stats.penetration}%`],
         ] satisfies [string, string][])
       : []),
   ];
@@ -101,9 +101,6 @@ export default function ThingDetailView({ version, id }: ThingDetailViewProps) {
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             {detail.statLines.length > 0 && (
               <Box>
-                <Typography variant="h6" color="text.secondary" gutterBottom>
-                  {t.common.stats}
-                </Typography>
                 {detail.statLines.map((line) => (
                   <Typography key={line} variant="body1">
                     {line}
@@ -113,21 +110,13 @@ export default function ThingDetailView({ version, id }: ThingDetailViewProps) {
             )}
 
             {detail.flavor && (
-              <Box>
-                <Typography variant="h6" color="text.secondary" gutterBottom>
-                  {t.common.flavorText}
-                </Typography>
-                <Typography variant="body1" sx={{ fontStyle: 'italic' }}>
-                  {detail.flavor}
-                </Typography>
-              </Box>
+              <Typography variant="body1" sx={{ fontStyle: 'italic' }}>
+                {detail.flavor}
+              </Typography>
             )}
 
             {detail.lines.length > 0 && (
               <Box>
-                <Typography variant="h6" color="text.secondary" gutterBottom>
-                  {t.common.description}
-                </Typography>
                 {detail.lines.map((line) => (
                   <Typography key={line} variant="body1">
                     {line}

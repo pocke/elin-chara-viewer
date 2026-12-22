@@ -118,6 +118,7 @@ beforeAll(() => {
           electricity: '4',
         },
         { id: 'spellbook', name_JP: '魔法書', category: 'resource' },
+        { id: 'no_category', name_JP: '無分類' },
         {
           id: 'bow_x',
           name_JP: '弓',
@@ -343,6 +344,17 @@ describe('thingListData', () => {
     expect(byId('ore').stats).toBeNull();
   });
 
+  it('has the stat labels of langGeneral in the page language', () => {
+    expect(data.statLabels).toEqual({
+      dmg: 'Dmg',
+      hit: 'Hit',
+      dv: 'DV',
+      pv: 'PV',
+      pen: 'Pen',
+    });
+    expect(thingListData(VERSION, 'ja').statLabels.dmg).toBe('ダメージ');
+  });
+
   it('lists the used categories and their ancestors only', () => {
     expect(data.categories.find((c) => c.id === 'throw')).toEqual({
       id: 'throw',
@@ -379,6 +391,7 @@ describe('thingDetail', () => {
       value: 10,
       level: 11,
       chance: 1000,
+      statLabels: { dmg: 'Dmg', hit: 'Hit', dv: 'DV', pv: 'PV', pen: 'Pen' },
       stats: null,
     });
     expect(detail.statLines).toEqual(['Hardness 56']);
@@ -390,6 +403,24 @@ describe('thingDetail', () => {
       'Suitable for throwing.',
     ]);
     expect(detail.enchants).toEqual(['Impact +25', 'Critical +30']);
+  });
+
+  it('has the stat labels of langGeneral', () => {
+    expect(thingDetail(VERSION, 'bow_x', 'ja')!.info.statLabels).toEqual({
+      dmg: 'ダメージ',
+      hit: '命中',
+      dv: 'DV',
+      pv: 'PV',
+      pen: '貫通',
+    });
+  });
+
+  it('shows - for an empty material or category', () => {
+    const info = thingDetail(VERSION, 'spellbook', 'en')!.info;
+    expect(info.materialName).toBe('-');
+    expect(thingDetail(VERSION, 'no_category', 'en')!.info.categoryLabel).toBe(
+      '-'
+    );
   });
 
   it('has the base stats among the info of an equipment, zeros included', () => {

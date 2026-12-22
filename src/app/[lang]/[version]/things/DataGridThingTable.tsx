@@ -143,7 +143,7 @@ export default function DataGridThingTable({
       },
       {
         field: 'level',
-        headerName: t.thing.level,
+        headerName: t.common.level,
         type: 'number',
         width: 80,
       },
@@ -158,7 +158,7 @@ export default function DataGridThingTable({
       ? [
           {
             field: 'dmg',
-            headerName: t.thing.dmg,
+            headerName: data.statLabels.dmg,
             type: 'number',
             width: 100,
             valueGetter: (_value, row) => row.stats?.dmgAverage ?? 0,
@@ -166,21 +166,21 @@ export default function DataGridThingTable({
           },
           {
             field: 'hit',
-            headerName: t.thing.hit,
+            headerName: data.statLabels.hit,
             type: 'number',
             width: 80,
             valueGetter: (_value, row) => row.stats?.hit ?? 0,
           },
           {
             field: 'dv',
-            headerName: t.thing.dv,
+            headerName: data.statLabels.dv,
             type: 'number',
             width: 80,
             valueGetter: (_value, row) => row.stats?.dv ?? 0,
           },
           {
             field: 'pv',
-            headerName: t.thing.pv,
+            headerName: data.statLabels.pv,
             type: 'number',
             width: 80,
             valueGetter: (_value, row) => row.stats?.pv ?? 0,
@@ -194,7 +194,7 @@ export default function DataGridThingTable({
       flex: 1,
     };
     return [...base, ...stats, enchants];
-  }, [t, language, version, showStats, categoryNames]);
+  }, [t, language, version, showStats, categoryNames, data.statLabels]);
 
   return (
     <Box sx={{ width: '100%' }}>

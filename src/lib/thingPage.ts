@@ -65,9 +65,18 @@ export interface ThingListCategory {
   searchNames: string[];
 }
 
+export interface ThingStatLabels {
+  dmg: string;
+  hit: string;
+  dv: string;
+  pv: string;
+  pen: string;
+}
+
 export interface ThingListData {
   rows: ThingListRow[];
   categories: ThingListCategory[];
+  statLabels: ThingStatLabels;
 }
 
 const materialNameOf = (
@@ -117,6 +126,20 @@ const listRow = (
   };
 };
 
+export const thingStatLabels = (
+  version: GameVersion,
+  locale: string
+): ThingStatLabels => {
+  const label = (key: string) => langGeneralText(version, key, locale) || key;
+  return {
+    dmg: label('DMG'),
+    hit: label('HIT'),
+    dv: label('DV'),
+    pv: label('PV'),
+    pen: label('PEN'),
+  };
+};
+
 export const thingListData = (
   version: GameVersion,
   locale: string
@@ -131,7 +154,7 @@ export const thingListData = (
       label: categoryPathLabel(version, category.id, locale),
       searchNames: categoryPathNames(version, category.id),
     }));
-  return { rows, categories };
+  return { rows, categories, statLabels: thingStatLabels(version, locale) };
 };
 
 export interface ThingDetailInfo {
@@ -141,6 +164,7 @@ export interface ThingDetailInfo {
   value: number;
   level: number;
   chance: number;
+  statLabels: ThingStatLabels;
   // The base stats of an equipment; null for anything else.
   stats: {
     dmg: string;
@@ -310,12 +334,13 @@ export const thingDetail = (
     id: row.id,
     name: thingName(row, locale),
     info: {
-      categoryLabel: categoryPathLabel(version, row.category, locale),
+      categoryLabel: categoryPathLabel(version, row.category, locale) || '-',
       weightText: formatWeight(row.weight),
-      materialName: materialNameOf(version, row.defMat, locale),
+      materialName: materialNameOf(version, row.defMat, locale) || '-',
       value: row.value,
       level: row.LV,
       chance: row.chance,
+      statLabels: thingStatLabels(version, locale),
       stats: equipment
         ? {
             dmg: formatDamage(stats),
