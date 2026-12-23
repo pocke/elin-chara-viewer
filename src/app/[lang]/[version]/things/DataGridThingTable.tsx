@@ -32,6 +32,7 @@ import {
   ENCHANT_COLUMN_PREFIX,
   enchantFieldKey,
   enchantValueOf,
+  foodColumnKey,
   isExtraField,
   needsThingExtras,
   rawFieldKey,
@@ -54,12 +55,15 @@ interface DataGridThingTableProps {
   // The URL that the filters are written to, without the query. Defaults to
   // the list page.
   basePath?: string;
+  // The column presets selected at first.
+  defaultPresets?: ThingColumnPreset[];
 }
 
 export default function DataGridThingTable({
   data,
   version,
   basePath,
+  defaultPresets = ['basic'],
 }: DataGridThingTableProps) {
   const { t, language } = useTranslation();
   const searchParams = useSearchParams();
@@ -113,7 +117,7 @@ export default function DataGridThingTable({
   const handleClearAllFilters = () =>
     setState(searchStateFromParams(new URLSearchParams(), validity));
 
-  const [presets, setPresets] = useState<ThingColumnPreset[]>(['basic']);
+  const [presets, setPresets] = useState<ThingColumnPreset[]>(defaultPresets);
   // The differences from the visibility that the presets give, from the
   // column menu of the grid.
   const [manualVisibility, setManualVisibility] =
@@ -157,7 +161,6 @@ export default function DataGridThingTable({
     [data.enchantOptions]
   );
 
-  const showStats = rows.length > 0 && rows.every((row) => row.stats !== null);
   // Keyed by the text, so that typing a value does not rebuild the columns
   // and reset the widths the user dragged.
   const advancedFieldsKey = [...extractSelectedFields(state.advanced)]
@@ -262,34 +265,39 @@ export default function DataGridThingTable({
         width: 100,
       },
       {
+        field: 'slot',
+        headerName: t.thing.equipSlot,
+        width: 120,
+        valueGetter: (_value, row) => row.equipSlot ?? null,
+      },
+      {
+        field: 'skill',
+        headerName: t.thing.equipSkill,
+        width: 180,
+        valueGetter: (_value, row) => row.equipSkill ?? null,
+      },
+      {
         field: 'dmg',
         headerName: data.statLabels.dmg,
         type: 'number',
         width: 100,
-        valueGetter: (_value, row) => row.stats?.dmgAverage ?? 0,
+        valueGetter: valueOf('dmg'),
         renderCell: (params) => params.row.stats?.dmg,
       },
-      {
-        field: 'hit',
-        headerName: data.statLabels.hit,
-        type: 'number',
-        width: 80,
-        valueGetter: (_value, row) => row.stats?.hit ?? 0,
-      },
-      {
-        field: 'dv',
-        headerName: data.statLabels.dv,
-        type: 'number',
-        width: 80,
-        valueGetter: (_value, row) => row.stats?.dv ?? 0,
-      },
-      {
-        field: 'pv',
-        headerName: data.statLabels.pv,
-        type: 'number',
-        width: 80,
-        valueGetter: (_value, row) => row.stats?.pv ?? 0,
-      },
+      numberColumn('hit', data.statLabels.hit, 80),
+      numberColumn('dv', data.statLabels.dv, 80),
+      numberColumn('pv', data.statLabels.pv, 80),
+      numberColumn('penetration', data.statLabels.pen),
+      numberColumn('nutrition', data.nutritionName || 'nutrition'),
+      ...data.attributeNames.map(
+        ({ alias, name }): GridColDef<ThingGridRow> => ({
+          field: foodColumnKey(alias),
+          headerName: name,
+          type: 'number',
+          width: 90,
+          valueGetter: (_value, row) => row.attributes?.[alias] ?? null,
+        })
+      ),
       {
         field: 'enchants',
         headerName: t.thing.enchants,
@@ -298,8 +306,6 @@ export default function DataGridThingTable({
         flex: 1,
       },
       numberColumn('quality', t.thing.quality),
-      numberColumn('penetration', data.statLabels.pen),
-      numberColumn('nutrition', data.nutritionName || 'nutrition'),
       numberColumn('hardness', t.thing.hardness),
       numberColumn('electricity', t.thing.electricity),
       ...advancedEnchantColumns,
@@ -323,6 +329,7 @@ export default function DataGridThingTable({
     state.enchants,
     data.statLabels,
     data.nutritionName,
+    data.attributeNames,
     data.rawColumns,
   ]);
 
@@ -330,9 +337,9 @@ export default function DataGridThingTable({
     () =>
       thingColumnVisibility(
         columns.map((column) => column.field),
-        { presets, advancedFields, showStats }
+        { presets, advancedFields }
       ),
-    [columns, presets, advancedFields, showStats]
+    [columns, presets, advancedFields]
   );
   const visibilityModel = useMemo(
     () => ({ ...baseVisibility, ...manualVisibility }),
@@ -388,6 +395,10 @@ export default function DataGridThingTable({
           size="small"
         >
           <ToggleButton value="basic">{t.common.presetBasic}</ToggleButton>
+          <ToggleButton value="equipment">
+            {t.common.presetEquipment}
+          </ToggleButton>
+          <ToggleButton value="food">{t.common.presetFood}</ToggleButton>
           <ToggleButton value="raw">{t.common.presetRawData}</ToggleButton>
         </ToggleButtonGroup>
       </Box>

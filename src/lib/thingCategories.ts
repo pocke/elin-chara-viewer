@@ -140,3 +140,9 @@ export const categoryTreeHeader = (
   pathNames: string[]
 ): string =>
   pathNames.length > 0 ? `${label} - ${pathNames.join('/')}` : label;
+
+/** A category page under one of these starts with the equipment columns. */
+export const EQUIPMENT_CATEGORY_IDS = ['weapon', 'armor'];
+
+/** A category page under one of these starts with the food columns. */
+export const FOOD_CATEGORY_IDS = ['food', 'drink'];

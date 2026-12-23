@@ -11,6 +11,7 @@ import { toCsv } from './testing/csv';
 import { thingExtraOf, thingListData, ThingListData } from './thingPage';
 import {
   createThingMatcher,
+  defaultThingPresets,
   emptyThingSearchState,
   needsThingExtras,
   searchParamsOf,
@@ -87,7 +88,7 @@ beforeAll(() => {
           offense: '1,6,2,3',
           defense: '1,2',
           substats: '15',
-          elements: 'eleFire/20,critical/10',
+          elements: 'eleFire/20,critical/10,STR/2',
           defMat: 'iron',
           memo: 'a',
         },
@@ -106,7 +107,7 @@ beforeAll(() => {
           name_JP: 'りんご',
           name: 'apple',
           category: 'food',
-          elements: 'nutrition/30,eleFire',
+          elements: 'nutrition/30,eleFire,STR/4,END/-2',
           weight: '300',
           tag: 'noWish',
           defMat: 'fruit',
@@ -136,6 +137,7 @@ beforeAll(() => {
           name: 'Sword',
           _parent: 'weapon',
           slot: 'hand',
+          skill: 'weaponSword',
         },
         { id: 'food', name_JP: '食べ物', name: 'Food' },
         { id: 'misc', name_JP: '雑貨', name: 'Misc' },
@@ -156,6 +158,11 @@ beforeAll(() => {
         { id: '10', alias: 'nutrition', name_JP: '栄養', name: 'Nutrition' },
         { id: '50', alias: 'eleFire', name_JP: '火', name: 'Fire' },
         { id: '51', alias: 'critical', name_JP: '会心', name: 'Critical' },
+        { id: '11', alias: 'STR', name_JP: '筋力', name: 'Strength' },
+        { id: '12', alias: 'END', name_JP: '耐久', name: 'Endurance' },
+        { id: '132', alias: 'tactics', name_JP: '戦術', name: 'Tactics' },
+        { id: '200', alias: 'hand', name_JP: '手', name: 'Hand' },
+        { id: '201', alias: 'weaponSword', name_JP: '剣術', name: 'Sword' },
       ]),
     },
     {}
@@ -486,8 +493,13 @@ describe('thingColumnVisibility', () => {
   const columns = [
     'name',
     'category',
-    'dmg',
     'enchants',
+    'slot',
+    'skill',
+    'dmg',
+    'penetration',
+    'nutrition',
+    'food.STR',
     'quality',
     'ench.eleFire',
     'filter_ench_critical',
@@ -495,14 +507,12 @@ describe('thingColumnVisibility', () => {
   ];
   const visible = (
     presets: Parameters<typeof thingColumnVisibility>[1]['presets'],
-    advancedFields: string[] = [],
-    showStats = true
+    advancedFields: string[] = []
   ) =>
     Object.entries(
       thingColumnVisibility(columns, {
         presets,
         advancedFields: new Set(advancedFields),
-        showStats,
       })
     )
       .filter(([, shown]) => shown)
@@ -512,8 +522,27 @@ describe('thingColumnVisibility', () => {
     expect(visible(['basic'])).toEqual([
       'name',
       'category',
-      'dmg',
       'enchants',
+      'filter_ench_critical',
+    ]);
+  });
+
+  it('shows the equipment columns for the equipment preset', () => {
+    expect(visible(['equipment'])).toEqual([
+      'name',
+      'slot',
+      'skill',
+      'dmg',
+      'penetration',
+      'filter_ench_critical',
+    ]);
+  });
+
+  it('shows the food columns for the food preset', () => {
+    expect(visible(['food'])).toEqual([
+      'name',
+      'nutrition',
+      'food.STR',
       'filter_ench_critical',
     ]);
   });
@@ -526,32 +555,100 @@ describe('thingColumnVisibility', () => {
     ]);
   });
 
-  it('shows the basic and the raw columns when no preset is selected', () => {
+  it('adds the columns of every selected preset', () => {
+    expect(visible(['basic', 'equipment'])).toEqual([
+      'name',
+      'category',
+      'enchants',
+      'slot',
+      'skill',
+      'dmg',
+      'penetration',
+      'filter_ench_critical',
+    ]);
+  });
+
+  it('shows the columns of every preset when no preset is selected', () => {
     expect(visible([])).toEqual([
       'name',
       'category',
-      'dmg',
       'enchants',
+      'slot',
+      'skill',
+      'dmg',
+      'penetration',
+      'nutrition',
+      'food.STR',
       'filter_ench_critical',
       'raw.memo',
     ]);
   });
 
   it('adds the fields of the advanced search', () => {
-    expect(visible(['basic'], ['quality', 'ench.eleFire'])).toEqual([
+    expect(visible(['basic'], ['quality', 'ench.eleFire', 'dmg'])).toEqual([
       'name',
       'category',
-      'dmg',
       'enchants',
+      'dmg',
       'quality',
       'ench.eleFire',
       'filter_ench_critical',
     ]);
   });
+});
 
-  it('hides the stat columns unless every shown row is an equipment', () => {
-    expect(visible(['basic'], ['dmg'], false)).not.toContain('dmg');
-    expect(visible([], [], false)).not.toContain('dmg');
+describe('defaultThingPresets', () => {
+  it('is the basic and equipment presets under weapon or armor', () => {
+    expect(defaultThingPresets(['weapon', 'melee', 'dagger'])).toEqual([
+      'basic',
+      'equipment',
+    ]);
+    expect(defaultThingPresets(['armor'])).toEqual(['basic', 'equipment']);
+    expect(defaultThingPresets(['armor', 'shield'])).toEqual([
+      'basic',
+      'equipment',
+    ]);
+  });
+
+  it('is the basic and food presets under food or drink', () => {
+    expect(defaultThingPresets(['food', 'meal'])).toEqual(['basic', 'food']);
+    expect(defaultThingPresets(['drink'])).toEqual(['basic', 'food']);
+  });
+
+  it('is the basic preset alone for anything else', () => {
+    expect(defaultThingPresets(['furniture', 'weapon_rack'])).toEqual([
+      'basic',
+    ]);
+    expect(defaultThingPresets([])).toEqual(['basic']);
+  });
+});
+
+describe('the equipment and food values of a row', () => {
+  const row = (id: string) => plainRows.find((r) => r.id === id)!;
+
+  it('has the slot and the skill pair of an equipment, left out for others', () => {
+    expect(row('blade')).toMatchObject({
+      equipSlot: 'Hand',
+      equipSkill: 'Sword / Tactics',
+    });
+    expect(row('apple').equipSlot).toBeUndefined();
+    expect(row('apple').equipSkill).toBeUndefined();
+  });
+
+  it('has the values of the primary attributes of a food or a drink', () => {
+    expect(row('apple').attributes).toEqual({ STR: 4, END: -2 });
+  });
+
+  it('leaves the attributes of anything else out, such as a bonus on an equipment', () => {
+    expect(row('blade').enchantAliases).toContain('STR');
+    expect(row('blade').attributes).toBeUndefined();
+  });
+
+  it('names the primary attributes in the page language', () => {
+    expect(data.attributeNames).toEqual([
+      { alias: 'STR', name: 'Strength' },
+      { alias: 'END', name: 'Endurance' },
+    ]);
   });
 });
 

@@ -1,6 +1,10 @@
 import { FieldOption } from './advancedSearchTypes';
 import { all, GameVersion } from './db';
-import { elementByAlias, elementById } from './models/element';
+import {
+  elementByAlias,
+  elementById,
+  PRIMARY_ATTRIBUTE_ALIASES,
+} from './models/element';
 import {
   allThings,
   averageDamage,
@@ -37,6 +41,7 @@ import { disassemblyOf, formatDisassembleChance } from './thingDisassemble';
 import {
   ancestorIds,
   categoryTreeOf,
+  FOOD_CATEGORY_IDS,
   CategoryChild,
   childCategories,
   pageCategoryIds,
@@ -89,6 +94,12 @@ export interface ThingListRow {
   // The hardness of the standard material; null if the thing has none.
   hardness: number | null;
   enchants: string;
+  // The slot name and the pair of skills of an equipment, as in the detail's
+  // note.
+  equipSlot?: string;
+  equipSkill?: string;
+  // The primary attributes (STR, END, ...) of a food or a drink.
+  attributes?: Record<string, number>;
   // The aliases of the elements in the elements column.
   enchantAliases: string[];
   flags: ThingFlag[];
@@ -126,6 +137,8 @@ export interface ThingListData {
   // The columns of things.csv. Their values are not in the rows.
   rawColumns: ThingRawColumn[];
   nutritionName: string;
+  // The primary attributes that the version has, with their names.
+  attributeNames: { alias: string; name: string }[];
   statLabels: ThingStatLabels;
 }
 
@@ -172,6 +185,19 @@ export const thingListRow = (
     ? materialByAlias(version, row.defMat)
     : undefined;
   const enchantValues = enchantValuesOf(row.elements);
+  const isFood = chain.some((c) => FOOD_CATEGORY_IDS.includes(c.id));
+  const attributes = PRIMARY_ATTRIBUTE_ALIASES.flatMap((alias) => {
+    const value = enchantValues.get(alias);
+    return isFood && value !== undefined ? [[alias, value] as const] : [];
+  });
+  const category = categoryById(version, row.category);
+  const equipSkill = stats
+    ? skillPairOf(version, row, category, locale)?.join(' / ')
+    : undefined;
+  const slotElement =
+    stats && category && isRealAlias(category.slot)
+      ? elementByAlias(version, category.slot)
+      : null;
 
   return {
     id: row.id,
@@ -191,6 +217,11 @@ export const thingListRow = (
     nutrition: enchantValues.get('nutrition') ?? null,
     hardness: material?.hardness ?? null,
     enchants: enchantsOf(version, row, locale).map(formatEnchant).join(', '),
+    ...(slotElement && { equipSlot: slotElement.name(locale) }),
+    ...(equipSkill && { equipSkill }),
+    ...(attributes.length > 0 && {
+      attributes: Object.fromEntries(attributes),
+    }),
     enchantAliases: [...enchantValues.keys()],
     flags: thingFlagsOf(row),
     stats: stats && {
@@ -309,6 +340,10 @@ export const thingListData = (
     materialOptions,
     rawColumns: rawColumnsOf(allThingRows),
     nutritionName: elementByAlias(version, 'nutrition')?.name(locale) || '',
+    attributeNames: PRIMARY_ATTRIBUTE_ALIASES.flatMap((alias) => {
+      const element = elementByAlias(version, alias);
+      return element ? [{ alias, name: element.name(locale) }] : [];
+    }),
     statLabels: thingStatLabels(version, locale),
   };
 };

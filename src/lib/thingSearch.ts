@@ -12,6 +12,8 @@ import {
   evaluateAdvancedSearch,
   serializeAdvancedSearch,
 } from './advancedSearchUtils';
+import { PRIMARY_ATTRIBUTE_ALIASES } from './models/element';
+import { EQUIPMENT_CATEGORY_IDS, FOOD_CATEGORY_IDS } from './thingCategories';
 import { resources, toLanguage, Translations } from './i18n-resources';
 import { normalizeForSearch } from './searchUtils';
 import {
@@ -165,6 +167,8 @@ export const searchParamsOf = (state: ThingSearchState): URLSearchParams => {
 const ENCHANT_FIELD_PREFIX = 'ench.';
 const RAW_FIELD_PREFIX = 'raw.';
 
+export const foodColumnKey = (alias: string): string => `food.${alias}`;
+
 export const enchantFieldKey = (alias: string): string =>
   `${ENCHANT_FIELD_PREFIX}${alias}`;
 export const rawFieldKey = (column: string): string =>
@@ -174,7 +178,7 @@ export const rawFieldKey = (column: string): string =>
 export const isExtraField = (field: string): boolean =>
   field.startsWith(ENCHANT_FIELD_PREFIX) || field.startsWith(RAW_FIELD_PREFIX);
 
-export type ThingColumnPreset = 'basic' | 'raw';
+export type ThingColumnPreset = 'basic' | 'equipment' | 'food' | 'raw';
 
 /** Whether the grid needs the values that are not in the rows. */
 export const needsThingExtras = (
@@ -323,58 +327,61 @@ export const thingFieldInfoList = (
   ];
 };
 
-// The columns that the basic preset shows.
-const BASIC_COLUMNS: readonly string[] = [
-  'name',
-  'category',
-  'weight',
-  'materialName',
-  'value',
-  'level',
-  'chance',
-  'dmg',
-  'hit',
-  'dv',
-  'pv',
-  'enchants',
-];
-
-const STAT_COLUMNS: readonly string[] = ['dmg', 'hit', 'dv', 'pv'];
+const PRESET_COLUMNS: Record<Exclude<ThingColumnPreset, 'raw'>, string[]> = {
+  basic: [
+    'name',
+    'category',
+    'weight',
+    'materialName',
+    'value',
+    'level',
+    'chance',
+    'enchants',
+  ],
+  equipment: ['slot', 'skill', 'dmg', 'hit', 'dv', 'pv', 'penetration'],
+  food: ['nutrition', ...PRIMARY_ATTRIBUTE_ALIASES.map(foodColumnKey)],
+};
 
 export const ENCHANT_COLUMN_PREFIX = 'filter_ench_';
 
 /**
  * Which of the columns to show. With no preset selected every column of the
- * presets is shown. The stat columns need every shown row to be an equipment,
- * whatever the preset or the advanced search says.
+ * presets is shown.
  */
 export const thingColumnVisibility = (
   columns: string[],
   {
     presets,
     advancedFields,
-    showStats,
   }: {
     presets: ThingColumnPreset[];
     advancedFields: ReadonlySet<string>;
-    showStats: boolean;
   }
 ): Record<string, boolean> => {
   const model: Record<string, boolean> = {};
   for (const column of columns) {
-    const inBasic = BASIC_COLUMNS.includes(column);
-    const inRaw = column.startsWith(RAW_FIELD_PREFIX);
-    const inPreset =
-      presets.length === 0
-        ? inBasic || inRaw
-        : (presets.includes('basic') && inBasic) ||
-          (presets.includes('raw') && inRaw);
-    const wanted =
+    const inPreset = (preset: ThingColumnPreset) =>
+      preset === 'raw'
+        ? column.startsWith(RAW_FIELD_PREFIX)
+        : PRESET_COLUMNS[preset].includes(column);
+    const inAnyPreset = (['basic', 'equipment', 'food', 'raw'] as const).some(
+      inPreset
+    );
+    model[column] =
       column === 'name' ||
       column.startsWith(ENCHANT_COLUMN_PREFIX) ||
       advancedFields.has(column) ||
-      inPreset;
-    model[column] = wanted && (showStats || !STAT_COLUMNS.includes(column));
+      (presets.length === 0 ? inAnyPreset : presets.some(inPreset));
   }
   return model;
+};
+
+/** The presets a category page starts with; the ids are the category and its ancestors. */
+export const defaultThingPresets = (
+  categoryIds: string[]
+): ThingColumnPreset[] => {
+  const under = (ids: string[]) => categoryIds.some((id) => ids.includes(id));
+  if (under(EQUIPMENT_CATEGORY_IDS)) return ['basic', 'equipment'];
+  if (under(FOOD_CATEGORY_IDS)) return ['basic', 'food'];
+  return ['basic'];
 };

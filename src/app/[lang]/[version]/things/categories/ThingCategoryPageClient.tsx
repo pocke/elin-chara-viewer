@@ -10,6 +10,7 @@ import { GameVersion } from '@/lib/db';
 import { useTranslation } from '@/lib/simple-i18n';
 import { thingCategoryPath } from '@/lib/thingCategories';
 import { ThingCategoryPageData } from '@/lib/thingPage';
+import { defaultThingPresets } from '@/lib/thingSearch';
 import DataGridThingTable from '../DataGridThingTable';
 import ThingCategoryTree from '../ThingCategoryTree';
 
@@ -75,6 +76,10 @@ export default function ThingCategoryPageClient({
             data={data.list}
             version={version}
             basePath={thingCategoryPath(language, version, data.id)}
+            defaultPresets={defaultThingPresets([
+              ...data.ancestors.map((ancestor) => ancestor.id),
+              data.id,
+            ])}
           />
         </Suspense>
       </Box>
