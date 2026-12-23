@@ -17,7 +17,7 @@ import {
   ThingTablesError,
   useThingTablesStatus,
 } from '@/components/ThingTablesLoader';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import {
   AdvancedSearchState,
@@ -74,48 +74,44 @@ export default function DataGridThingTable({
   );
   const flagOptions = useMemo(() => thingFlagOptions(language), [language]);
 
-  const [state, setState] = useState(() =>
+  const [state, setState] = useState<ThingSearchState>(() =>
     searchStateFromParams(searchParams, validity)
   );
-  const [appliedQuery, setAppliedQuery] = useState(searchParams.toString());
 
-  // Follows the URL when it changes from outside, such as a link to this
-  // page without a query. The URL that this component wrote itself is
-  // skipped, because reading it back would give the conditions of the
-  // advanced search new ids and remount their inputs.
-  const [syncedParams, setSyncedParams] = useState(searchParams);
-  if (syncedParams !== searchParams) {
-    setSyncedParams(searchParams);
-    if (searchParams.toString() !== appliedQuery) {
-      setAppliedQuery(searchParams.toString());
-      setState(searchStateFromParams(searchParams, validity));
-    }
-  }
+  // The query this component last wrote with replaceState. A different
+  // searchParams means the URL was changed from outside (the header link to
+  // /things keeps this component mounted).
+  const writtenQuery = useRef(searchParams.toString());
 
-  const update = useCallback(
-    (next: ThingSearchState) => {
-      setState(next);
-      const query = searchParamsOf(next).toString();
-      setAppliedQuery(query);
-      const base = basePath ?? `/${language}/${version}/things`;
-      // history.replaceState instead of router.replace to avoid a page reload
-      window.history.replaceState(null, '', query ? `${base}?${query}` : base);
-    },
-    [language, version, basePath]
-  );
+  useEffect(() => {
+    if (searchParams.toString() === writtenQuery.current) return;
+    writtenQuery.current = searchParams.toString();
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- Synchronizing with external URL state
+    setState(searchStateFromParams(searchParams, validity));
+  }, [searchParams, validity]);
 
-  const handleSearchChange = (query: string) => update({ ...state, query });
+  useEffect(() => {
+    const query = searchParamsOf(state).toString();
+    if (query === writtenQuery.current) return;
+    writtenQuery.current = query;
+    const base = basePath ?? `/${language}/${version}/things`;
+    // history.replaceState instead of router.replace to avoid a page reload
+    window.history.replaceState(null, '', query ? `${base}?${query}` : base);
+  }, [state, basePath, language, version]);
+
+  const handleSearchChange = (query: string) => setState({ ...state, query });
   const handleCategoryChange = (categories: string[]) =>
-    update({ ...state, categories });
+    setState({ ...state, categories });
   const handleEnchantChange = (enchants: string[]) =>
-    update({ ...state, enchants });
+    setState({ ...state, enchants });
   const handleMaterialChange = (materials: string[]) =>
-    update({ ...state, materials });
-  const handleFlagChange = (flags: ThingFlag[]) => update({ ...state, flags });
+    setState({ ...state, materials });
+  const handleFlagChange = (flags: ThingFlag[]) =>
+    setState({ ...state, flags });
   const handleAdvancedChange = (advanced: AdvancedSearchState) =>
-    update({ ...state, advanced });
+    setState({ ...state, advanced });
   const handleClearAllFilters = () =>
-    update(searchStateFromParams(new URLSearchParams(), validity));
+    setState(searchStateFromParams(new URLSearchParams(), validity));
 
   const [presets, setPresets] = useState<ThingColumnPreset[]>(['basic']);
   // The differences from the visibility that the presets give, from the

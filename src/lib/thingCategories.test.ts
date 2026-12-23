@@ -1,22 +1,62 @@
 import { describe, expect, it } from 'vitest';
 import {
   ancestorIds,
+  canonicalThingCategoryVersion,
+  categoryChainOf,
   childCategories,
   pageCategoryIds,
   subtreeIds,
+  thingCategoryPath,
 } from './thingCategories';
 
 // Listed in the order of categories.csv, which is not the order of the tree.
 const nodes = [
-  { id: 'furniture', parent: '' },
-  { id: 'weapon', parent: '' },
-  { id: 'melee', parent: 'weapon' },
-  { id: 'sword', parent: 'melee' },
-  { id: 'dagger', parent: 'sword' },
-  { id: 'ranged', parent: 'weapon' },
-  { id: 'empty', parent: '' },
-  { id: 'furniture_sub', parent: 'furniture' },
+  { id: 'furniture', _parent: '' },
+  { id: 'weapon', _parent: '' },
+  { id: 'melee', _parent: 'weapon' },
+  { id: 'sword', _parent: 'melee' },
+  { id: 'dagger', _parent: 'sword' },
+  { id: 'ranged', _parent: 'weapon' },
+  { id: 'empty', _parent: '' },
+  { id: 'furniture_sub', _parent: 'furniture' },
 ];
+
+describe('categoryChainOf', () => {
+  const find = (id: string) => nodes.find((node) => node.id === id);
+
+  it('lists the category and its ancestors, nearest first', () => {
+    expect(categoryChainOf(find, 'dagger').map((c) => c.id)).toEqual([
+      'dagger',
+      'sword',
+      'melee',
+      'weapon',
+    ]);
+  });
+
+  it('is empty for an unknown id and stops at a cycle', () => {
+    expect(categoryChainOf(find, 'nope')).toEqual([]);
+    const cyclic = [
+      { id: 'a', _parent: 'b' },
+      { id: 'b', _parent: 'a' },
+    ];
+    expect(
+      categoryChainOf((id) => cyclic.find((n) => n.id === id), 'a').map(
+        (c) => c.id
+      )
+    ).toEqual(['a', 'b']);
+  });
+});
+
+describe('thingCategoryPath', () => {
+  it('encodes the id', () => {
+    expect(thingCategoryPath('ja', 'EA', 'weapon')).toBe(
+      '/ja/EA/things/categories/weapon'
+    );
+    expect(thingCategoryPath('en', 'EA-23.1', 'a b/c')).toBe(
+      '/en/EA-23.1/things/categories/a%20b%2Fc'
+    );
+  });
+});
 
 describe('pageCategoryIds', () => {
   it('has the categories of the things and their ancestors in the order of nodes', () => {
@@ -40,8 +80,8 @@ describe('pageCategoryIds', () => {
 
   it('stops at a parent that is a cycle', () => {
     const cyclic = [
-      { id: 'a', parent: 'b' },
-      { id: 'b', parent: 'a' },
+      { id: 'a', _parent: 'b' },
+      { id: 'b', _parent: 'a' },
     ];
     expect(pageCategoryIds(cyclic, ['a'])).toEqual(['a', 'b']);
   });
@@ -103,5 +143,22 @@ describe('childCategories', () => {
 
   it('is empty for a leaf', () => {
     expect(childCategories(nodes, pageIds, 'dagger', rows)).toEqual([]);
+  });
+});
+
+describe('canonicalThingCategoryVersion', () => {
+  const eaIds = new Set(['weapon']);
+
+  it('is EA for a category that EA has a page for', () => {
+    expect(canonicalThingCategoryVersion('Nightly', eaIds, 'weapon')).toBe(
+      'EA'
+    );
+    expect(canonicalThingCategoryVersion('EA', eaIds, 'weapon')).toBe('EA');
+  });
+
+  it('is the version itself for a category that only it has', () => {
+    expect(canonicalThingCategoryVersion('Nightly', eaIds, 'new_cat')).toBe(
+      'Nightly'
+    );
   });
 });

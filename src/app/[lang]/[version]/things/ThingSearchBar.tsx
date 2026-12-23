@@ -13,7 +13,8 @@ import { FieldOption } from '@/lib/advancedSearchTypes';
 import { normalizeForSearch } from '@/lib/searchUtils';
 import { useTranslation } from '@/lib/simple-i18n';
 import { ThingFlag, ThingListCategory } from '@/lib/thingPage';
-import { ThingSearchState } from '@/lib/thingSearch';
+import { isThingFlag, ThingSearchState } from '@/lib/thingSearch';
+import OptionAutocomplete from '@/components/OptionAutocomplete';
 
 interface ThingSearchBarProps {
   state: ThingSearchState;
@@ -27,78 +28,6 @@ interface ThingSearchBarProps {
   onMaterialChange: (materials: string[]) => void;
   onFlagChange: (flags: ThingFlag[]) => void;
   onClearAllFilters: () => void;
-}
-
-interface OptionAutocompleteProps<K extends string> {
-  options: FieldOption[];
-  value: K[];
-  placeholder: string;
-  onChange: (value: K[]) => void;
-}
-
-// Searches both Japanese and English names with hiragana/katakana
-// normalization, as the filters of the chara list do.
-function OptionAutocomplete<K extends string>({
-  options,
-  value,
-  placeholder,
-  onChange,
-}: OptionAutocompleteProps<K>) {
-  const optionByKey = useMemo(
-    () => new Map(options.map((option) => [option.key, option])),
-    [options]
-  );
-  const keys = useMemo(
-    () => options.map((option) => option.key as K),
-    [options]
-  );
-  const filter = useCallback(
-    (optionKeys: K[], { inputValue }: { inputValue: string }) => {
-      const normalizedInput = normalizeForSearch(inputValue);
-      if (!normalizedInput) return optionKeys;
-      return optionKeys.filter((key) => {
-        const option = optionByKey.get(key);
-        return (
-          option !== undefined &&
-          (normalizeForSearch(option.nameJa).includes(normalizedInput) ||
-            normalizeForSearch(option.nameEn).includes(normalizedInput))
-        );
-      });
-    },
-    [optionByKey]
-  );
-  const labelOf = (key: K) => optionByKey.get(key)?.displayName ?? key;
-
-  return (
-    <Autocomplete
-      multiple
-      value={value}
-      onChange={(_, newValue) => onChange(newValue)}
-      options={keys}
-      filterOptions={filter}
-      getOptionKey={(option) => option}
-      getOptionLabel={labelOf}
-      renderTags={(tags, getTagProps) =>
-        tags.map((option, index) => (
-          <Chip
-            variant="outlined"
-            label={labelOf(option)}
-            size="small"
-            {...getTagProps({ index })}
-            key={option}
-          />
-        ))
-      }
-      renderInput={(params) => (
-        <TextField
-          {...params}
-          variant="outlined"
-          placeholder={placeholder}
-          size="small"
-        />
-      )}
-    />
-  );
 }
 
 export default function ThingSearchBar({
@@ -230,7 +159,7 @@ export default function ThingSearchBar({
         <Box sx={{ flex: 1, minWidth: 200 }}>
           <OptionAutocomplete
             options={enchantOptions}
-            value={state.enchants}
+            selected={state.enchants}
             placeholder={t.thing.enchants}
             onChange={onEnchantChange}
           />
@@ -238,17 +167,17 @@ export default function ThingSearchBar({
         <Box sx={{ flex: 1, minWidth: 200 }}>
           <OptionAutocomplete
             options={materialOptions}
-            value={state.materials}
+            selected={state.materials}
             placeholder={t.thing.material}
             onChange={onMaterialChange}
           />
         </Box>
         <Box sx={{ flex: 1, minWidth: 200 }}>
-          <OptionAutocomplete<ThingFlag>
+          <OptionAutocomplete
             options={flagOptions}
-            value={state.flags}
+            selected={state.flags}
             placeholder={t.thing.flags}
-            onChange={onFlagChange}
+            onChange={(flags) => onFlagChange(flags.filter(isThingFlag))}
           />
         </Box>
       </Box>

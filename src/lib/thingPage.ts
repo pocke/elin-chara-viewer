@@ -36,7 +36,6 @@ import { normalizeForSearch } from './searchUtils';
 import {
   ancestorIds,
   CategoryChild,
-  CategoryNode,
   childCategories,
   pageCategoryIds,
   subtreeIds,
@@ -247,11 +246,8 @@ const rawColumnsOf = (rows: ThingRow[]): ThingRawColumn[] => {
 const isNumberText = (text: string): boolean =>
   text.trim() !== '' && Number.isFinite(Number(text));
 
-const categoryNodes = (version: GameVersion): CategoryNode[] =>
-  all(version, 'categories', CategorySchema).map((category) => ({
-    id: category.id,
-    parent: category._parent,
-  }));
+const categoryNodes = (version: GameVersion): CategoryRow[] =>
+  all(version, 'categories', CategorySchema);
 
 /**
  * With a category id, only the things of the category and its descendants,
@@ -262,11 +258,13 @@ export const thingListData = (
   locale: string,
   rootCategoryId?: string
 ): ThingListData => {
-  const things = allThings(version);
-  const allRows = things.map((row) => thingListRow(version, row, locale));
-  const rows = rootCategoryId
-    ? allRows.filter((row) => row.categoryPath.includes(rootCategoryId))
-    : allRows;
+  const allThingRows = allThings(version);
+  const things = rootCategoryId
+    ? allThingRows.filter((row) =>
+        isCategoryDescendantOf(version, row.category, rootCategoryId)
+      )
+    : allThingRows;
+  const rows = things.map((row) => thingListRow(version, row, locale));
   const usedCategories = new Set(rows.flatMap((row) => row.categoryPath));
   const optionCategories = rootCategoryId
     ? subtreeIds(categoryNodes(version), rootCategoryId)
@@ -307,7 +305,7 @@ export const thingListData = (
     categories,
     enchantOptions,
     materialOptions,
-    rawColumns: rawColumnsOf(things),
+    rawColumns: rawColumnsOf(allThingRows),
     nutritionName: elementByAlias(version, 'nutrition')?.name(locale) || '',
     statLabels: thingStatLabels(version, locale),
   };
@@ -328,7 +326,7 @@ export interface ThingCategoryLink {
 export interface ThingCategoryPageData {
   id: string;
   name: string;
-  // The names of the ancestors from the top, without the category itself.
+  // The ancestors from the top, without the category itself.
   ancestors: ThingCategoryLink[];
   children: (ThingCategoryLink & Pick<CategoryChild, 'count'>)[];
   list: ThingListData;

@@ -84,7 +84,7 @@ export default function ThingCategoryPageClient({
                   href={thingCategoryPath(language, version, child.id)}
                   clickable
                   variant="outlined"
-                  label={`${child.name} (${child.count.toLocaleString()})`}
+                  label={`${child.name} (${child.count.toLocaleString(language)})`}
                 />
               ))}
             </Box>

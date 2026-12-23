@@ -68,7 +68,6 @@ export default function ThingDetailView({ version, id }: ThingDetailViewProps) {
   }
 
   const { info } = detail;
-  // Each step of the category path links to its category page.
   const categoryValue: ReactNode =
     info.categoryPath.length > 0
       ? info.categoryPath.map((step, index) => (

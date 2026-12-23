@@ -1,8 +1,29 @@
 export interface CategoryNode {
   id: string;
   // The parent id; an empty string for a top category.
-  parent: string;
+  _parent: string;
 }
+
+/** The category followed by its ancestors, nearest first. Stops at a cycle. */
+export const categoryChainOf = <T extends CategoryNode>(
+  find: (id: string) => T | undefined,
+  id: string
+): T[] => {
+  const chain: T[] = [];
+  const seen = new Set<string>();
+  let current = find(id);
+  while (current && !seen.has(current.id)) {
+    chain.push(current);
+    seen.add(current.id);
+    current = current._parent ? find(current._parent) : undefined;
+  }
+  return chain;
+};
+
+const finderOf = <T extends CategoryNode>(nodes: T[]) => {
+  const byId = new Map(nodes.map((node) => [node.id, node]));
+  return (id: string) => byId.get(id);
+};
 
 /**
  * The categories that get a page: those that a thing belongs to and their
@@ -12,14 +33,10 @@ export const pageCategoryIds = (
   nodes: CategoryNode[],
   thingCategoryIds: Iterable<string>
 ): string[] => {
-  const parentOf = new Map(nodes.map((node) => [node.id, node.parent]));
+  const find = finderOf(nodes);
   const used = new Set<string>();
-  for (const start of thingCategoryIds) {
-    let id: string | undefined = start;
-    while (id && parentOf.has(id) && !used.has(id)) {
-      used.add(id);
-      id = parentOf.get(id);
-    }
+  for (const id of thingCategoryIds) {
+    for (const category of categoryChainOf(find, id)) used.add(category.id);
   }
   return nodes.filter((node) => used.has(node.id)).map((node) => node.id);
 };
@@ -29,33 +46,22 @@ export const subtreeIds = (
   nodes: CategoryNode[],
   rootId: string
 ): Set<string> => {
-  const ids = new Set([rootId]);
-  let added = true;
-  while (added) {
-    added = false;
-    for (const node of nodes) {
-      if (!ids.has(node.id) && ids.has(node.parent)) {
-        ids.add(node.id);
-        added = true;
-      }
-    }
-  }
-  return ids;
+  const find = finderOf(nodes);
+  return new Set(
+    nodes
+      .filter((node) =>
+        categoryChainOf(find, node.id).some((c) => c.id === rootId)
+      )
+      .map((node) => node.id)
+  );
 };
 
 /** The ancestors from the top down, without the category itself. */
-export const ancestorIds = (nodes: CategoryNode[], id: string): string[] => {
-  const parentOf = new Map(nodes.map((node) => [node.id, node.parent]));
-  const ancestors: string[] = [];
-  const seen = new Set([id]);
-  let parent = parentOf.get(id);
-  while (parent && parentOf.has(parent) && !seen.has(parent)) {
-    ancestors.unshift(parent);
-    seen.add(parent);
-    parent = parentOf.get(parent);
-  }
-  return ancestors;
-};
+export const ancestorIds = (nodes: CategoryNode[], id: string): string[] =>
+  categoryChainOf(finderOf(nodes), id)
+    .slice(1)
+    .map((category) => category.id)
+    .reverse();
 
 export interface CategoryChild {
   id: string;
@@ -75,7 +81,7 @@ export const childCategories = (
   rows: { categoryPath: string[] }[]
 ): CategoryChild[] =>
   nodes
-    .filter((node) => node.parent === rootId && pageIds.has(node.id))
+    .filter((node) => node._parent === rootId && pageIds.has(node.id))
     .map((node) => ({
       id: node.id,
       count: rows.filter((row) => row.categoryPath.includes(node.id)).length,
@@ -88,3 +94,10 @@ export const thingCategoryPath = (
   id: string
 ): string =>
   `/${language}/${version}/things/categories/${encodeURIComponent(id)}`;
+
+/** EA when EA has a page for the category, otherwise the version itself. */
+export const canonicalThingCategoryVersion = <V extends string>(
+  version: V,
+  eaPageIds: ReadonlySet<string>,
+  id: string
+): V | 'EA' => (eaPageIds.has(id) ? 'EA' : version);

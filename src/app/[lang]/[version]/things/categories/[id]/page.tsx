@@ -2,12 +2,23 @@ import { notFound } from 'next/navigation';
 import { Metadata } from 'next';
 import { CurrentVersion, GAME_VERSIONS } from '@/lib/db';
 import '@/lib/bundledThingData';
-import { generateAlternates } from '@/lib/metadata';
+import {
+  generateAlternates,
+  getCanonicalVersionForThingCategory,
+} from '@/lib/metadata';
 import { resources, toLanguage } from '@/lib/i18n-resources';
 import { categoryPathLabel } from '@/lib/models/thing';
 import { thingCategoryPageData, thingCategoryPageIds } from '@/lib/thingPage';
 import { thingCategoryPath } from '@/lib/thingCategories';
 import ThingCategoryPageClient from '../ThingCategoryPageClient';
+
+const safeDecode = (value: string): string => {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
+};
 
 interface PageProps {
   params: Promise<{ lang: string; version: CurrentVersion; id: string }>;
@@ -16,11 +27,9 @@ interface PageProps {
 export async function generateMetadata(props: PageProps): Promise<Metadata> {
   const { lang: langParam, version, id: rawId } = await props.params;
   const lang = toLanguage(langParam);
-  const id = decodeURIComponent(rawId);
+  const id = safeDecode(rawId);
   const label = categoryPathLabel(version, id, lang);
-  const canonicalVersion = thingCategoryPageIds('EA').includes(id)
-    ? 'EA'
-    : version;
+  const canonicalVersion = getCanonicalVersionForThingCategory(version, id);
   const { description } = resources[lang].pageMeta.thingCategory;
 
   return {
@@ -49,7 +58,7 @@ export default async function ThingCategoryPage({ params }: PageProps) {
   const { lang, version, id: rawId } = await params;
   const data = thingCategoryPageData(
     version,
-    decodeURIComponent(rawId),
+    safeDecode(rawId),
     toLanguage(lang)
   );
   if (!data) notFound();

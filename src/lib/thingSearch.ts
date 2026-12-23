@@ -10,7 +10,6 @@ import {
 import {
   deserializeAdvancedSearch,
   evaluateAdvancedSearch,
-  hasCompleteCondition,
   serializeAdvancedSearch,
 } from './advancedSearchUtils';
 import { resources, toLanguage, Translations } from './i18n-resources';
@@ -30,6 +29,9 @@ export const THING_FLAGS: readonly ThingFlag[] = [
   'godArtifact',
   'addedTraits',
 ];
+
+export const isThingFlag = (value: string): value is ThingFlag =>
+  THING_FLAGS.some((flag) => flag === value);
 
 const flagLabel = (flag: ThingFlag, language: string): string => {
   const t = resources[toLanguage(language)].thing;
@@ -154,8 +156,7 @@ export const searchParamsOf = (state: ThingSearchState): URLSearchParams => {
   if (state.enchants.length > 0) params.set('ench', state.enchants.join(','));
   if (state.materials.length > 0) params.set('mat', state.materials.join(','));
   if (state.flags.length > 0) params.set('flags', state.flags.join(','));
-  // The empty condition that the panel starts with is not worth a parameter.
-  if (hasCompleteCondition(state.advanced.conditions)) {
+  if (extractSelectedFields(state.advanced).size > 0) {
     params.set('adv', serializeAdvancedSearch(state.advanced));
   }
   return params;

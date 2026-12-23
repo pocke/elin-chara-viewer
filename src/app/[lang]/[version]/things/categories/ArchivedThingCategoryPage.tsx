@@ -2,7 +2,7 @@
 
 import { Alert, Box, Button } from '@mui/material';
 import { ArrowBack as ArrowBackIcon } from '@mui/icons-material';
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import ArchivedVersionProvider from '@/components/ArchivedVersionProvider';
 import { NoPrefetchLink as Link } from '@/components/NoPrefetchLink';
 import ThingTablesLoader from '@/components/ThingTablesLoader';
@@ -19,6 +19,11 @@ function Content({ version, id }: { version: string; id: string }) {
     () => thingCategoryPageData(version, id, language),
     [version, id, language]
   );
+
+  const name = data?.name;
+  useEffect(() => {
+    if (name) document.title = `${name} - ${t.common.title}`;
+  }, [name, t.common.title]);
 
   if (!data) {
     return (
@@ -37,7 +42,7 @@ function Content({ version, id }: { version: string; id: string }) {
     );
   }
 
-  return <ThingCategoryPageClient data={data} version={version} />;
+  return <ThingCategoryPageClient key={id} data={data} version={version} />;
 }
 
 export default function ArchivedThingCategoryPage({

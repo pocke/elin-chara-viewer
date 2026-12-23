@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { all, GameVersion, hasTable, onVersionForgotten } from '../db';
+import { categoryChainOf } from '../thingCategories';
 import { elementByAlias } from './element';
 
 const ThingColumnsSchema = z.object({
@@ -188,19 +189,8 @@ export const categoryById = (
 export const categoryChain = (
   version: GameVersion,
   id: string
-): CategoryRow[] => {
-  const chain: CategoryRow[] = [];
-  const seen = new Set<string>();
-  let current = categoryById(version, id);
-  while (current && !seen.has(current.id)) {
-    chain.push(current);
-    seen.add(current.id);
-    current = current._parent
-      ? categoryById(version, current._parent)
-      : undefined;
-  }
-  return chain;
-};
+): CategoryRow[] =>
+  categoryChainOf((categoryId) => categoryById(version, categoryId), id);
 
 /** The names from the top ancestor down to the category, joined with " > ". */
 export const categoryPathLabel = (
