@@ -1,3 +1,4 @@
+import { FieldOption } from './advancedSearchTypes';
 import { all, GameVersion } from './db';
 import { elementByAlias, elementById } from './models/element';
 import {
@@ -40,7 +41,21 @@ export interface ThingListStats {
   hit: number;
   dv: number;
   pv: number;
+  penetration: number;
 }
+
+// The traits of a thing that the detail shows as chips, in the order of the
+// chips.
+export type ThingChipFlag =
+  | 'noWish'
+  | 'noShop'
+  | 'soldExotic'
+  | 'soldDrug'
+  | 'godArtifact';
+
+// A chip flag, or "the thing has added traits (craft_bonus)", which the
+// detail shows as a section instead of a chip.
+export type ThingFlag = ThingChipFlag | 'addedTraits';
 
 export interface ThingListRow {
   id: string;
@@ -53,11 +68,21 @@ export interface ThingListRow {
   // The category and its ancestors.
   categoryPath: string[];
   weight: number;
+  materialAlias: string;
   materialName: string;
   value: number;
   level: number;
   chance: number;
+  quality: number;
+  electricity: number;
+  // The value of the nutrition element; null if the thing has none.
+  nutrition: number | null;
+  // The hardness of the standard material; null if the thing has none.
+  hardness: number | null;
   enchants: string;
+  // The aliases of the elements in the elements column.
+  enchantAliases: string[];
+  flags: ThingFlag[];
   stats: ThingListStats | null;
 }
 
@@ -68,6 +93,12 @@ export interface ThingListCategory {
   label: string;
   // The names of the category and its ancestors in both languages.
   searchNames: string[];
+}
+
+export interface ThingRawColumn {
+  name: string;
+  // Whether every non-empty cell of the column is a number.
+  numeric: boolean;
 }
 
 export interface ThingStatLabels {
@@ -81,6 +112,11 @@ export interface ThingStatLabels {
 export interface ThingListData {
   rows: ThingListRow[];
   categories: ThingListCategory[];
+  enchantOptions: FieldOption[];
+  materialOptions: FieldOption[];
+  // The columns of things.csv. Their values are not in the rows.
+  rawColumns: ThingRawColumn[];
+  nutritionName: string;
   statLabels: ThingStatLabels;
 }
 
@@ -99,7 +135,22 @@ const enchantsOf = (
   locale: string
 ): Enchant[] => parseEnchants(version, row.elements, locale);
 
-const listRow = (
+/**
+ * The elements column as alias -> value. The game reads an element written
+ * without a value as 1 (Core.ParseElements). When an alias appears twice, the
+ * last one wins.
+ */
+export const enchantValuesOf = (elements: string): Map<string, number> => {
+  const values = new Map<string, number>();
+  for (const part of listOf(elements)) {
+    const [alias, rawValue] = part.split('/');
+    const value = rawValue === undefined ? 1 : Number(rawValue);
+    values.set(alias, Number.isFinite(value) ? value : 1);
+  }
+  return values;
+};
+
+export const thingListRow = (
   version: GameVersion,
   row: ThingRow,
   locale: string
@@ -108,6 +159,10 @@ const listRow = (
   const stats = isEquipment(version, row)
     ? parseBaseStats(row.offense, row.defense)
     : null;
+  const material = row.defMat
+    ? materialByAlias(version, row.defMat)
+    : undefined;
+  const enchantValues = enchantValuesOf(row.elements);
 
   return {
     id: row.id,
@@ -117,17 +172,25 @@ const listRow = (
     categoryId: row.category,
     categoryPath: chain.map((category) => category.id),
     weight: row.weight,
-    materialName: materialNameOf(version, row.defMat, locale),
+    materialAlias: row.defMat,
+    materialName: material ? materialName(material, locale) : '',
     value: row.value,
     level: row.LV,
     chance: row.chance,
+    quality: row.quality,
+    electricity: row.electricity,
+    nutrition: enchantValues.get('nutrition') ?? null,
+    hardness: material?.hardness ?? null,
     enchants: enchantsOf(version, row, locale).map(formatEnchant).join(', '),
+    enchantAliases: [...enchantValues.keys()],
+    flags: thingFlagsOf(row),
     stats: stats && {
       dmg: formatDamage(stats),
       dmgAverage: averageDamage(stats),
       hit: stats.hit,
       dv: stats.dv,
       pv: stats.pv,
+      penetration: penetrationOf(row),
     },
   };
 };
@@ -146,11 +209,42 @@ export const thingStatLabels = (
   };
 };
 
+const optionOf = (
+  locale: string,
+  key: string,
+  names: (locale: string) => string
+): FieldOption => ({
+  key,
+  displayName: names(locale),
+  nameJa: names('ja'),
+  nameEn: names('en'),
+});
+
+const byDisplayName = (a: FieldOption, b: FieldOption): number =>
+  a.displayName.localeCompare(b.displayName);
+
+const rawColumnsOf = (rows: ThingRow[]): ThingRawColumn[] => {
+  const names = Object.keys(rows[0]?.raw ?? {}).filter(
+    (name) => name !== '***'
+  );
+  return names.map((name) => {
+    const cells = rows.map((row) => row.raw[name]).filter((cell) => cell);
+    return {
+      name,
+      numeric: cells.length > 0 && cells.every((cell) => isNumberText(cell)),
+    };
+  });
+};
+
+const isNumberText = (text: string): boolean =>
+  text.trim() !== '' && Number.isFinite(Number(text));
+
 export const thingListData = (
   version: GameVersion,
   locale: string
 ): ThingListData => {
-  const rows = allThings(version).map((row) => listRow(version, row, locale));
+  const things = allThings(version);
+  const rows = things.map((row) => thingListRow(version, row, locale));
   const usedCategories = new Set(rows.flatMap((row) => row.categoryPath));
   const categories = all(version, 'categories', CategorySchema)
     .filter((category) => usedCategories.has(category.id))
@@ -160,7 +254,69 @@ export const thingListData = (
       label: categoryPathLabel(version, category.id, locale),
       searchNames: categoryPathNames(version, category.id),
     }));
-  return { rows, categories, statLabels: thingStatLabels(version, locale) };
+
+  const enchantOptions = [...new Set(rows.flatMap((row) => row.enchantAliases))]
+    .map((alias) => {
+      const element = elementByAlias(version, alias);
+      return optionOf(locale, alias, (l) => element?.name(l) || alias);
+    })
+    .sort(byDisplayName);
+  const materialOptions = [
+    ...new Set(rows.map((row) => row.materialAlias).filter(Boolean)),
+  ]
+    .map((alias) => {
+      const material = materialByAlias(version, alias);
+      return optionOf(locale, alias, (l) =>
+        material ? materialName(material, l) : alias
+      );
+    })
+    .sort(byDisplayName);
+
+  return {
+    rows,
+    categories,
+    enchantOptions,
+    materialOptions,
+    rawColumns: rawColumnsOf(things),
+    nutritionName: elementByAlias(version, 'nutrition')?.name(locale) || '',
+    statLabels: thingStatLabels(version, locale),
+  };
+};
+
+export interface ThingExtra {
+  // The value of each element in the elements column, by alias.
+  enchantValues: Record<string, number>;
+  // The cells of things.csv by column name; a column that is numeric holds a
+  // number, or null for an empty cell.
+  raw: Record<string, string | number | null>;
+}
+
+/**
+ * The values that are left out of the list rows to keep the page small. The
+ * things table of the version must be registered.
+ */
+export const thingExtraOf = (
+  version: GameVersion,
+  id: string,
+  rawColumns: ThingRawColumn[]
+): ThingExtra | undefined => {
+  const row = thingById(version, id);
+  if (!row) return undefined;
+
+  return {
+    enchantValues: Object.fromEntries(enchantValuesOf(row.elements)),
+    raw: Object.fromEntries(
+      rawColumns.map(({ name, numeric }) => {
+        const cell = row.raw[name] ?? '';
+        const value = numeric
+          ? isNumberText(cell)
+            ? Number(cell)
+            : null
+          : cell;
+        return [name, value];
+      })
+    ),
+  };
 };
 
 export interface ThingDetailExtra {
@@ -338,8 +494,7 @@ const nonEquipmentExtras = (
 // https://github.com/Elin-Modding-Resources/Elin-Decompiled/blob/main/Elin/ActEffect.cs
 const ALWAYS_WISHABLE_IDS = ['medal', 'plat', 'money', 'money2'];
 
-const chipsOf = (row: ThingRow, locale: string): string[] => {
-  const t = resources[toLanguage(locale)].thing;
+const chipFlagsOf = (row: ThingRow): ThingChipFlag[] => {
   const tags = listOf(row.tag);
   // spawnLists.csv stocks shop_generalExotic with the tag "-noShop,exotic" and
   // shop_drug with "drug,-noShop".
@@ -353,13 +508,40 @@ const chipsOf = (row: ThingRow, locale: string): string[] => {
     !tags.includes('godArtifact') &&
     !ALWAYS_WISHABLE_IDS.includes(row.id) &&
     (tags.includes('noWish') || row.quality >= 4);
-  return [
-    ...(noWish ? [t.chipNoWish] : []),
-    ...(tags.includes('noShop') ? [t.chipNoShop] : []),
-    ...(sold('exotic') ? [t.chipSoldExotic] : []),
-    ...(sold('drug') ? [t.chipSoldDrug] : []),
-    ...(tags.includes('godArtifact') ? [t.chipGodArtifact] : []),
+  const flags: [ThingChipFlag, boolean][] = [
+    ['noWish', noWish],
+    ['noShop', tags.includes('noShop')],
+    ['soldExotic', sold('exotic')],
+    ['soldDrug', sold('drug')],
+    ['godArtifact', tags.includes('godArtifact')],
   ];
+  return flags.filter(([, on]) => on).map(([flag]) => flag);
+};
+
+const CRAFT_BONUS_PREFIX = 'craft_bonus/';
+
+/** The chip flags followed by addedTraits, if the thing has a craft_bonus. */
+export const thingFlagsOf = (row: ThingRow): ThingFlag[] => [
+  ...chipFlagsOf(row),
+  ...(listOf(row.tag).some(
+    (tag) =>
+      tag.startsWith(CRAFT_BONUS_PREFIX) &&
+      tag.length > CRAFT_BONUS_PREFIX.length
+  )
+    ? (['addedTraits'] as const)
+    : []),
+];
+
+const chipsOf = (row: ThingRow, locale: string): string[] => {
+  const t = resources[toLanguage(locale)].thing;
+  const labels: Record<ThingChipFlag, string> = {
+    noWish: t.chipNoWish,
+    noShop: t.chipNoShop,
+    soldExotic: t.chipSoldExotic,
+    soldDrug: t.chipSoldDrug,
+    godArtifact: t.chipGodArtifact,
+  };
+  return chipFlagsOf(row).map((flag) => labels[flag]);
 };
 
 export const thingDetail = (

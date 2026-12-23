@@ -2,7 +2,13 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { registerVersionData } from './db';
 import { toCsv } from './testing/csv';
 import { thingById } from './models/thing';
-import { thingDetail, thingListData, ThingListData } from './thingPage';
+import {
+  enchantValuesOf,
+  thingDetail,
+  thingExtraOf,
+  thingListData,
+  ThingListData,
+} from './thingPage';
 
 const VERSION = 'test-thing-page';
 
@@ -421,10 +427,72 @@ describe('thingListData', () => {
       hit: 3,
       dv: 0,
       pv: 0,
+      penetration: 20,
     });
     expect(byId('plain_sword').stats).not.toBeNull();
     expect(byId('kunai').stats).toBeNull();
     expect(byId('ore').stats).toBeNull();
+  });
+
+  it('has the flags of the chips, then addedTraits', () => {
+    expect(byId('kunai').flags).toEqual([]);
+    expect(byId('no_wish_tag').flags).toEqual(['noWish', 'noShop']);
+    expect(byId('god_q4').flags).toEqual(['godArtifact']);
+    expect(byId('exotic_x').flags).toEqual(['soldExotic']);
+    expect(byId('drug_x').flags).toEqual(['soldDrug']);
+    expect(byId('bonus_x').flags).toEqual(['addedTraits']);
+  });
+
+  it('has the same chips on the detail as the flags say', () => {
+    expect(thingDetail(VERSION, 'no_wish_tag', 'en')!.chips).toEqual([
+      'No wish',
+      'Not sold in shops',
+    ]);
+    expect(thingDetail(VERSION, 'bonus_x', 'en')!.chips).toEqual([]);
+  });
+
+  it('has the nutrition and the hardness, or null when the thing has none', () => {
+    expect(byId('ore')).toMatchObject({ nutrition: 20, hardness: 56 });
+    expect(byId('kunai')).toMatchObject({ nutrition: null, hardness: 56 });
+    expect(byId('spellbook')).toMatchObject({
+      nutrition: null,
+      hardness: null,
+    });
+  });
+
+  it('lists the enchantment aliases of the elements column', () => {
+    expect(byId('kunai').enchantAliases).toEqual(['eleImpact', 'critical']);
+    expect(byId('spellbook').enchantAliases).toEqual([]);
+    expect(byId('lightsaber').enchantAliases).toEqual(['force_weapon']);
+  });
+
+  it('offers the enchantments and the materials in both languages', () => {
+    const impact = data.enchantOptions.find((o) => o.key === 'eleImpact');
+    expect(impact).toEqual({
+      key: 'eleImpact',
+      displayName: 'Impact',
+      nameJa: '衝撃',
+      nameEn: 'Impact',
+    });
+    // An alias that is not an element is named by itself.
+    expect(
+      data.enchantOptions.find((o) => o.key === 'force_weapon')?.displayName
+    ).toBe('force_weapon');
+    expect(data.materialOptions).toEqual([
+      { key: 'iron', displayName: 'iron', nameJa: '鉄', nameEn: 'iron' },
+    ]);
+  });
+
+  it('lists the columns of things.csv with whether they are numeric', () => {
+    const column = (name: string) =>
+      data.rawColumns.find((c) => c.name === name);
+    expect(column('value')?.numeric).toBe(true);
+    expect(column('weight')?.numeric).toBe(true);
+    expect(column('name')?.numeric).toBe(false);
+    expect(column('elements')?.numeric).toBe(false);
+    expect(column('unusedColumn')).toBeDefined();
+    expect(column('***')).toBeUndefined();
+    expect(column('__meta')).toBeUndefined();
   });
 
   it('has the stat labels of langGeneral in the page language', () => {
@@ -705,5 +773,58 @@ describe('thingDetail', () => {
     const row = thingById(VERSION, 'kunai')!;
     expect(row.LV).toBe(11);
     expect(row.quality).toBe(0);
+  });
+});
+
+describe('enchantValuesOf', () => {
+  it('reads an element without a value as 1', () => {
+    expect([
+      ...enchantValuesOf('force_weapon,eleImpact/25,critical/-3'),
+    ]).toEqual([
+      ['force_weapon', 1],
+      ['eleImpact', 25],
+      ['critical', -3],
+    ]);
+  });
+
+  it('takes the last value of an alias that appears twice', () => {
+    expect(enchantValuesOf('rare/30,comfort/70,rare/80').get('rare')).toBe(80);
+  });
+
+  it('is empty for an empty column', () => {
+    expect(enchantValuesOf('').size).toBe(0);
+  });
+});
+
+describe('thingExtraOf', () => {
+  let rawColumns: ThingListData['rawColumns'];
+  beforeAll(() => {
+    rawColumns = thingListData(VERSION, 'en').rawColumns;
+  });
+
+  it('has the value of each element, 1 for one written without a value', () => {
+    expect(thingExtraOf(VERSION, 'kunai', rawColumns)?.enchantValues).toEqual({
+      eleImpact: 25,
+      critical: 30,
+    });
+    expect(
+      thingExtraOf(VERSION, 'lightsaber', rawColumns)?.enchantValues
+    ).toEqual({ force_weapon: 1 });
+  });
+
+  it('has the cells of things.csv, a number for a numeric column', () => {
+    const raw = thingExtraOf(VERSION, 'kunai', rawColumns)!.raw;
+    expect(raw.id).toBe('kunai');
+    expect(raw.elements).toBe('eleImpact/25,critical/30');
+    expect(raw.value).toBe(10);
+    expect(raw.weight).toBe(1500);
+  });
+
+  it('has null for an empty cell of a numeric column', () => {
+    expect(thingExtraOf(VERSION, 'kunai', rawColumns)!.raw.quality).toBeNull();
+  });
+
+  it('is undefined for an unknown id', () => {
+    expect(thingExtraOf(VERSION, 'nothing', rawColumns)).toBeUndefined();
   });
 });
