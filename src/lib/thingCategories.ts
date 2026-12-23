@@ -101,3 +101,42 @@ export const canonicalThingCategoryVersion = <V extends string>(
   eaPageIds: ReadonlySet<string>,
   id: string
 ): V | 'EA' => (eaPageIds.has(id) ? 'EA' : version);
+
+export interface CategoryTreeEntry {
+  id: string;
+  depth: number;
+}
+
+/**
+ * The categories with a page as a flat tree: each category is followed by
+ * its descendants, and siblings keep the order of nodes.
+ */
+export const categoryTreeOf = (
+  nodes: CategoryNode[],
+  pageIds: ReadonlySet<string>
+): CategoryTreeEntry[] => {
+  const known = new Set(nodes.map((node) => node.id));
+  const entries: CategoryTreeEntry[] = [];
+  const visit = (parentId: string, depth: number) => {
+    for (const node of nodes) {
+      if (node._parent === parentId && pageIds.has(node.id)) {
+        entries.push({ id: node.id, depth });
+        visit(node.id, depth + 1);
+      }
+    }
+  };
+  for (const node of nodes) {
+    if ((!node._parent || !known.has(node._parent)) && pageIds.has(node.id)) {
+      entries.push({ id: node.id, depth: 0 });
+      visit(node.id, 1);
+    }
+  }
+  return entries;
+};
+
+/** The header of the tree: the label, and on a category page its path. */
+export const categoryTreeHeader = (
+  label: string,
+  pathNames: string[]
+): string =>
+  pathNames.length > 0 ? `${label} - ${pathNames.join('/')}` : label;

@@ -1,6 +1,6 @@
 import { CurrentVersion, GAME_VERSIONS } from '@/lib/db';
 import '@/lib/bundledThingData';
-import { thingListData } from '@/lib/thingPage';
+import { thingCategoryTree, thingListData } from '@/lib/thingPage';
 import ThingPageClient from './ThingPageClient';
 import { Metadata } from 'next';
 import { generateAlternates } from '@/lib/metadata';
@@ -42,6 +42,7 @@ export default async function ThingPage({ params }: PageProps) {
   return (
     <ThingPageClient
       data={thingListData(version, toLanguage(lang))}
+      categoryTree={thingCategoryTree(version, toLanguage(lang))}
       version={version}
     />
   );

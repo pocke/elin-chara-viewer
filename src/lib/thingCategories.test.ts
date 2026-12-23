@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   ancestorIds,
+  categoryTreeHeader,
+  categoryTreeOf,
   canonicalThingCategoryVersion,
   categoryChainOf,
   childCategories,
@@ -160,5 +162,66 @@ describe('canonicalThingCategoryVersion', () => {
     expect(canonicalThingCategoryVersion('Nightly', eaIds, 'new_cat')).toBe(
       'Nightly'
     );
+  });
+});
+
+describe('categoryTreeOf', () => {
+  const pageIds = new Set([
+    'furniture',
+    'furniture_sub',
+    'weapon',
+    'melee',
+    'sword',
+    'dagger',
+    'ranged',
+  ]);
+
+  it('puts the children under the parent, in the order of nodes among siblings', () => {
+    expect(categoryTreeOf(nodes, pageIds)).toEqual([
+      { id: 'furniture', depth: 0 },
+      { id: 'furniture_sub', depth: 1 },
+      { id: 'weapon', depth: 0 },
+      { id: 'melee', depth: 1 },
+      { id: 'sword', depth: 2 },
+      { id: 'dagger', depth: 3 },
+      { id: 'ranged', depth: 1 },
+    ]);
+  });
+
+  it('leaves out a category without a page', () => {
+    const ids = categoryTreeOf(nodes, new Set(['weapon', 'sword'])).map(
+      (n) => n.id
+    );
+    expect(ids).toEqual(['weapon']);
+  });
+
+  it('follows the nodes order even when a child is listed before its parent', () => {
+    const reversed = [
+      { id: 'child_b', _parent: 'top' },
+      { id: 'child_a', _parent: 'top' },
+      { id: 'top', _parent: '' },
+    ];
+    expect(
+      categoryTreeOf(reversed, new Set(['top', 'child_a', 'child_b']))
+    ).toEqual([
+      { id: 'top', depth: 0 },
+      { id: 'child_b', depth: 1 },
+      { id: 'child_a', depth: 1 },
+    ]);
+  });
+});
+
+describe('categoryTreeHeader', () => {
+  it('is the label alone on the list', () => {
+    expect(categoryTreeHeader('アイテムカテゴリ', [])).toBe('アイテムカテゴリ');
+  });
+
+  it('adds the path joined with / on a category page', () => {
+    expect(
+      categoryTreeHeader('アイテムカテゴリ', ['武器', '近接武器', '短剣'])
+    ).toBe('アイテムカテゴリ - 武器/近接武器/短剣');
+    expect(
+      categoryTreeHeader('Item Category', ['Furniture', 'Furniture'])
+    ).toBe('Item Category - Furniture/Furniture');
   });
 });

@@ -5,7 +5,7 @@ import ArchivedVersionProvider from '@/components/ArchivedVersionProvider';
 import ThingTablesLoader from '@/components/ThingTablesLoader';
 import { ArchivedVersion } from '@/lib/archive';
 import { useTranslation } from '@/lib/simple-i18n';
-import { thingListData } from '@/lib/thingPage';
+import { thingCategoryTree, thingListData } from '@/lib/thingPage';
 import ThingPageClient from './ThingPageClient';
 
 // A child component, because props passed to children are evaluated before
@@ -16,7 +16,17 @@ function Content({ version }: { version: string }) {
     () => thingListData(version, language),
     [version, language]
   );
-  return <ThingPageClient data={data} version={version} />;
+  const categoryTree = useMemo(
+    () => thingCategoryTree(version, language),
+    [version, language]
+  );
+  return (
+    <ThingPageClient
+      data={data}
+      categoryTree={categoryTree}
+      version={version}
+    />
+  );
 }
 
 export default function ArchivedThingPage({

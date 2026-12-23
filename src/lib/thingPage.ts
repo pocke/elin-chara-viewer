@@ -36,6 +36,7 @@ import { normalizeForSearch } from './searchUtils';
 import { disassemblyOf, formatDisassembleChance } from './thingDisassemble';
 import {
   ancestorIds,
+  categoryTreeOf,
   CategoryChild,
   childCategories,
   pageCategoryIds,
@@ -319,6 +320,26 @@ export const thingCategoryPageIds = (version: GameVersion): string[] =>
     allThings(version).map((row) => row.category)
   );
 
+export interface ThingCategoryTreeNode {
+  id: string;
+  name: string;
+  depth: number;
+}
+
+/** Every category with a page as a flat tree, in the order of categories.csv. */
+export const thingCategoryTree = (
+  version: GameVersion,
+  locale: string
+): ThingCategoryTreeNode[] => {
+  const names = new Map(
+    categoryNodes(version).map((row) => [row.id, categoryName(row, locale)])
+  );
+  return categoryTreeOf(
+    categoryNodes(version),
+    new Set(thingCategoryPageIds(version))
+  ).map(({ id, depth }) => ({ id, name: names.get(id) ?? id, depth }));
+};
+
 export interface ThingCategoryLink {
   id: string;
   name: string;
@@ -330,6 +351,7 @@ export interface ThingCategoryPageData {
   // The ancestors from the top, without the category itself.
   ancestors: ThingCategoryLink[];
   children: (ThingCategoryLink & Pick<CategoryChild, 'count'>)[];
+  tree: ThingCategoryTreeNode[];
   list: ThingListData;
 }
 
@@ -360,6 +382,7 @@ export const thingCategoryPageData = (
       ...link(child.id),
       count: child.count,
     })),
+    tree: thingCategoryTree(version, locale),
     list,
   };
 };

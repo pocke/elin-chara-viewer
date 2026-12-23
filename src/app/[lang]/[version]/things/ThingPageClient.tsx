@@ -4,16 +4,19 @@ import { Inventory2 as InventoryIcon } from '@mui/icons-material';
 import { Suspense } from 'react';
 import { GameVersion } from '@/lib/db';
 import { useTranslation } from '@/lib/simple-i18n';
-import { ThingListData } from '@/lib/thingPage';
+import { ThingCategoryTreeNode, ThingListData } from '@/lib/thingPage';
 import DataGridThingTable from './DataGridThingTable';
+import ThingCategoryTree from './ThingCategoryTree';
 
 interface ThingPageClientProps {
   data: ThingListData;
+  categoryTree: ThingCategoryTreeNode[];
   version: GameVersion;
 }
 
 export default function ThingPageClient({
   data,
+  categoryTree,
   version,
 }: ThingPageClientProps) {
   const { t } = useTranslation();
@@ -41,6 +44,8 @@ export default function ThingPageClient({
             {t.pageMeta.things.description}
           </Typography>
         </Box>
+
+        <ThingCategoryTree tree={categoryTree} version={version} />
 
         <Suspense fallback={<div>{t.common.loading}...</div>}>
           <DataGridThingTable data={data} version={version} />

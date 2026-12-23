@@ -1,13 +1,5 @@
 'use client';
-import {
-  Box,
-  Breadcrumbs,
-  Button,
-  Chip,
-  Container,
-  Link as MuiLink,
-  Typography,
-} from '@mui/material';
+import { Box, Button, Chip, Container, Typography } from '@mui/material';
 import {
   ArrowBack as ArrowBackIcon,
   Category as CategoryIcon,
@@ -19,6 +11,7 @@ import { useTranslation } from '@/lib/simple-i18n';
 import { thingCategoryPath } from '@/lib/thingCategories';
 import { ThingCategoryPageData } from '@/lib/thingPage';
 import DataGridThingTable from '../DataGridThingTable';
+import ThingCategoryTree from '../ThingCategoryTree';
 
 interface ThingCategoryPageClientProps {
   data: ThingCategoryPageData;
@@ -44,32 +37,12 @@ export default function ThingCategoryPageClient({
           {t.common.backToThings}
         </Button>
 
-        <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', mb: 3 }}>
           <CategoryIcon sx={{ mr: 2, fontSize: 40 }} />
           <Typography variant="h3" component="h1">
             {data.name}
           </Typography>
         </Box>
-
-        <Breadcrumbs aria-label="breadcrumb" sx={{ mb: 3 }}>
-          <MuiLink
-            component={Link}
-            href={`/${language}/${version}/things`}
-            underline="hover"
-          >
-            {t.common.things}
-          </MuiLink>
-          {data.ancestors.map((ancestor) => (
-            <MuiLink
-              key={ancestor.id}
-              component={Link}
-              href={thingCategoryPath(language, version, ancestor.id)}
-              underline="hover"
-            >
-              {ancestor.name}
-            </MuiLink>
-          ))}
-        </Breadcrumbs>
 
         {data.children.length > 0 && (
           <Box sx={{ mb: 3 }}>
@@ -90,6 +63,12 @@ export default function ThingCategoryPageClient({
             </Box>
           </Box>
         )}
+
+        <ThingCategoryTree
+          tree={data.tree}
+          version={version}
+          current={[...data.ancestors, { id: data.id, name: data.name }]}
+        />
 
         <Suspense fallback={<div>{t.common.loading}...</div>}>
           <DataGridThingTable
