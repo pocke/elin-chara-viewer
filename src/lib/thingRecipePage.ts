@@ -139,7 +139,7 @@ const recipeBuilder = (
     }));
 
   const quantityText = ({ count, atLeast }: RecipeQuantity): string => {
-    if (atLeast) return locale === 'ja' ? `×${count}〜` : `×${count}+`;
+    if (atLeast) return t.recipeAtLeast.replace('{{count}}', `${count}`);
     return count === 1 ? '' : `×${count}`;
   };
 
