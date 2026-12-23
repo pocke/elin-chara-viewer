@@ -33,6 +33,7 @@ import {
   traitName,
 } from './models/thing';
 import { normalizeForSearch } from './searchUtils';
+import { disassemblyOf, formatDisassembleChance } from './thingDisassemble';
 import {
   ancestorIds,
   CategoryChild,
@@ -404,6 +405,20 @@ export interface ThingDetailExtra {
   value: string;
 }
 
+// What the detail shows for the disassembly. A chance is the text of the
+// percent, such as "90.9%".
+export type ThingDisassemblyInfo =
+  | { kind: 'impossible' }
+  | { kind: 'none' }
+  | { kind: 'base' }
+  | { kind: 'thing'; id: string; name: string; chance: string }
+  | {
+      kind: 'cookieOrCake';
+      chance: string;
+      // Linked only when the version has a page for the category.
+      categories: { id: string; name: string; linked: boolean }[];
+    };
+
 export interface ThingDetailInfo {
   categoryLabel: string;
   // The category and its ancestors from the top, each with a page.
@@ -415,6 +430,7 @@ export interface ThingDetailInfo {
   chance: number;
   // The nutrition and the hardness of a non-equipment.
   extras: ThingDetailExtra[];
+  disassembly: ThingDisassemblyInfo;
   statLabels: ThingStatLabels;
   // The base stats of an equipment; null for anything else.
   stats: {
@@ -626,6 +642,59 @@ const chipsOf = (row: ThingRow, locale: string): string[] => {
   return chipFlagsOf(row).map((flag) => labels[flag]);
 };
 
+const COOKIE_OR_CAKE_CATEGORY_IDS = ['meal_cookie', 'meal_cake'];
+
+const disassemblyInfoOf = (
+  version: GameVersion,
+  row: ThingRow,
+  locale: string
+): ThingDisassemblyInfo => {
+  const disassembly = disassemblyOf(
+    {
+      id: row.id,
+      trait: row.trait,
+      quality: row.quality,
+      components: row.components,
+      elements: row.elements,
+      defMat: row.defMat,
+      equipment: isEquipment(version, row),
+    },
+    {
+      thingExists: (id) => thingById(version, id) !== undefined,
+      materialCategory: (alias) => materialByAlias(version, alias)?.category,
+    }
+  );
+
+  switch (disassembly.kind) {
+    case 'thing': {
+      const dest = thingById(version, disassembly.id)!;
+      return {
+        kind: 'thing',
+        id: disassembly.id,
+        name: thingDisplayName(version, dest, locale),
+        chance: formatDisassembleChance(disassembly.chance),
+      };
+    }
+    case 'cookieOrCake': {
+      const pageIds = new Set(thingCategoryPageIds(version));
+      return {
+        kind: 'cookieOrCake',
+        chance: formatDisassembleChance(disassembly.chance),
+        categories: COOKIE_OR_CAKE_CATEGORY_IDS.map((id) => {
+          const category = categoryById(version, id);
+          return {
+            id,
+            name: category ? categoryName(category, locale) : id,
+            linked: pageIds.has(id),
+          };
+        }),
+      };
+    }
+    default:
+      return disassembly;
+  }
+};
+
 export const thingDetail = (
   version: GameVersion,
   id: string,
@@ -655,6 +724,7 @@ export const thingDetail = (
       level: row.LV,
       chance: row.chance,
       extras: equipment ? [] : nonEquipmentExtras(version, row, locale),
+      disassembly: disassemblyInfoOf(version, row, locale),
       statLabels: thingStatLabels(version, locale),
       stats: equipment
         ? {

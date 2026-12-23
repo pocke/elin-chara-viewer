@@ -544,6 +544,7 @@ describe('thingDetail', () => {
         { id: 'ranged', name: 'Ranged' },
         { id: 'throw', name: 'Throwing' },
       ],
+      disassembly: { kind: 'none' },
       weightText: '1.5s',
       materialName: 'iron',
       value: 10,

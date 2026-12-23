@@ -57,6 +57,7 @@ export const MaterialSchema = z.object({
   alias: z.string(),
   name_JP: z.string().default(''),
   name: z.string().default(''),
+  category: z.string().default(''),
   hardness: z.coerce.number().default(0),
 });
 
@@ -248,7 +249,7 @@ const RANGED_WEAPON_TRAITS = new Set([
   'ToolRangeGunEnergy',
 ]);
 
-const AMMO_TRAITS = new Set([
+export const AMMO_TRAITS = new Set([
   'Ammo',
   'AmmoRocket',
   'AmmoTalisman',

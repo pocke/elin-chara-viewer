@@ -83,6 +83,52 @@ export default function ThingDetailView({ version, id }: ThingDetailViewProps) {
           </Fragment>
         ))
       : info.categoryLabel;
+  const { disassembly } = info;
+  const disassemblyValue: ReactNode = (() => {
+    switch (disassembly.kind) {
+      case 'impossible':
+        return t.thing.disassemblyImpossible;
+      case 'none':
+        return t.thing.disassemblyNone;
+      case 'base':
+        return t.thing.disassemblyBase;
+      case 'thing':
+        return (
+          <>
+            <MuiLink
+              component={Link}
+              href={`/${language}/${version}/things/${encodeURIComponent(disassembly.id)}`}
+              underline="hover"
+            >
+              {disassembly.name}
+            </MuiLink>
+            {` (${disassembly.chance})`}
+          </>
+        );
+      case 'cookieOrCake':
+        return (
+          <>
+            {disassembly.categories.map((category, index) => (
+              <Fragment key={category.id}>
+                {index > 0 && ' / '}
+                {category.linked ? (
+                  <MuiLink
+                    component={Link}
+                    href={thingCategoryPath(language, version, category.id)}
+                    underline="hover"
+                  >
+                    {category.name}
+                  </MuiLink>
+                ) : (
+                  category.name
+                )}
+              </Fragment>
+            ))}
+            {` (${disassembly.chance})`}
+          </>
+        );
+    }
+  })();
   const infoItems: [string, ReactNode][] = [
     [t.thing.category, categoryValue],
     [t.thing.weight, info.weightText],
@@ -103,6 +149,7 @@ export default function ThingDetailView({ version, id }: ThingDetailViewProps) {
           [info.statLabels.pen, `${info.stats.penetration}%`],
         ] satisfies [string, ReactNode][])
       : []),
+    [t.thing.disassembly, disassemblyValue],
   ];
 
   return (
