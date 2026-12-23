@@ -26,7 +26,11 @@ import { useTranslation } from '@/lib/simple-i18n';
 import { thingCategoryPath } from '@/lib/thingCategories';
 import { thingDetail } from '@/lib/thingPage';
 import { ByRecipeKind, ThingRecipe } from '@/lib/thingRecipePage';
-import { ThingCraftableSection, ThingRecipeSection } from './ThingRecipes';
+import {
+  ThingCraftableSection,
+  ThingRecipeSection,
+  ThingUsesSection,
+} from './ThingRecipes';
 
 interface ThingDetailViewProps {
   version: GameVersion;
@@ -149,7 +153,10 @@ export default function ThingDetailView({ version, id }: ThingDetailViewProps) {
     [
       'uses',
       countOf(uses) > 0 && (
-        <ThingRecipeSection
+        // The page is not remounted on moving to another thing, so the key
+        // resets the expanded state.
+        <ThingUsesSection
+          key={detail.id}
           {...thing}
           heading={`${recipeHeadings.uses} (${countOf(uses)})`}
           recipes={uses}

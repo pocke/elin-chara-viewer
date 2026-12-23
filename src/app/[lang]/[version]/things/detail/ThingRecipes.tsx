@@ -1,6 +1,9 @@
 'use client';
 
 import {
+  Accordion,
+  AccordionDetails,
+  AccordionSummary,
   Box,
   Chip,
   Link as MuiLink,
@@ -14,6 +17,7 @@ import {
   Theme,
   Typography,
 } from '@mui/material';
+import { ExpandMore as ExpandMoreIcon } from '@mui/icons-material';
 import { ReactNode } from 'react';
 import { NoPrefetchLink as Link } from '@/components/NoPrefetchLink';
 import { GameVersion } from '@/lib/db';
@@ -358,12 +362,11 @@ function Section({
   );
 }
 
-export function ThingRecipeSection({
+function RecipeTablesByKind({
   version,
   selfId,
-  heading,
   recipes,
-}: PageThing & { heading: string; recipes: ByRecipeKind<ThingRecipe> }) {
+}: PageThing & { recipes: ByRecipeKind<ThingRecipe> }) {
   const { t } = useTranslation();
   const kinds: [string, ThingRecipe[]][] = [
     [t.thing.recipeCrafting, recipes.crafting],
@@ -371,30 +374,62 @@ export function ThingRecipeSection({
   ];
 
   return (
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+      {kinds.map(
+        ([subheading, ofKind]) =>
+          ofKind.length > 0 && (
+            <Box key={subheading}>
+              <Typography
+                variant="subtitle1"
+                component="h3"
+                sx={{ fontWeight: 'bold' }}
+              >
+                {subheading}
+              </Typography>
+              <RecipeTable
+                version={version}
+                selfId={selfId}
+                recipes={ofKind}
+                showsFacilities
+              />
+            </Box>
+          )
+      )}
+    </Box>
+  );
+}
+
+export function ThingRecipeSection({
+  heading,
+  ...tables
+}: PageThing & { heading: string; recipes: ByRecipeKind<ThingRecipe> }) {
+  return (
     <Section heading={heading}>
-      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-        {kinds.map(
-          ([subheading, ofKind]) =>
-            ofKind.length > 0 && (
-              <Box key={subheading}>
-                <Typography
-                  variant="subtitle1"
-                  component="h3"
-                  sx={{ fontWeight: 'bold' }}
-                >
-                  {subheading}
-                </Typography>
-                <RecipeTable
-                  version={version}
-                  selfId={selfId}
-                  recipes={ofKind}
-                  showsFacilities
-                />
-              </Box>
-            )
-        )}
-      </Box>
+      <RecipeTablesByKind {...tables} />
     </Section>
+  );
+}
+
+export function ThingUsesSection({
+  heading,
+  ...tables
+}: PageThing & { heading: string; recipes: ByRecipeKind<ThingRecipe> }) {
+  return (
+    <Accordion
+      slotProps={{
+        heading: { component: 'h2' },
+        transition: { unmountOnExit: true },
+      }}
+    >
+      <AccordionSummary expandIcon={<ExpandMoreIcon />}>
+        <Typography variant="h6" component="span" color="text.secondary">
+          {heading}
+        </Typography>
+      </AccordionSummary>
+      <AccordionDetails>
+        <RecipeTablesByKind {...tables} />
+      </AccordionDetails>
+    </Accordion>
   );
 }
 
