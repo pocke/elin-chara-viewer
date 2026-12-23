@@ -35,7 +35,7 @@ import { skillSortKey, calcBasePotential, totalPower } from '@/lib/elementable';
 import { getResistanceDisplayValueCompact } from '@/lib/resistanceUtils';
 import CharaSearchBar from './CharaSearchBar';
 import { normalizeForSearch } from '@/lib/searchUtils';
-import { AdvancedSearchPanel } from './AdvancedSearch';
+import { AdvancedSearchPanel } from '@/components/AdvancedSearch';
 import {
   AdvancedSearchState,
   createEmptyAdvancedSearchState,
