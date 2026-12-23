@@ -142,6 +142,8 @@ export interface ThingStatLabels {
 export interface ThingListData {
   rows: ThingListRow[];
   categories: ThingListCategory[];
+  // The category of a category page, which is not one of the categories above.
+  rootCategory?: ThingCategoryLink;
   enchantOptions: FieldOption[];
   materialOptions: FieldOption[];
   // The columns of things.csv. Their values are not in the rows.
@@ -371,6 +373,10 @@ export const thingListData = (
       searchNames: categoryPathNames(version, category.id),
     }));
 
+  const root = rootCategoryId
+    ? categoryById(version, rootCategoryId)
+    : undefined;
+
   const enchantOptions = [...new Set(rows.flatMap((row) => row.enchantAliases))]
     .map((alias) => {
       const element = elementByAlias(version, alias);
@@ -391,6 +397,9 @@ export const thingListData = (
   return {
     rows,
     categories,
+    ...(root && {
+      rootCategory: { id: root.id, name: categoryName(root, locale) },
+    }),
     enchantOptions,
     materialOptions,
     rawColumns: rawColumnsOf([
@@ -405,6 +414,17 @@ export const thingListData = (
     statLabels: thingStatLabels(version, locale),
   };
 };
+
+/** The names of the categories that the rows are in, by id. */
+export const thingCategoryNames = ({
+  categories,
+  rootCategory,
+}: Pick<ThingListData, 'categories' | 'rootCategory'>): Map<string, string> =>
+  new Map(
+    [...categories, ...(rootCategory ? [rootCategory] : [])].map(
+      ({ id, name }) => [id, name]
+    )
+  );
 
 /** The ids of the categories that get a page, in the order of categories.csv. */
 export const thingCategoryPageIds = (version: GameVersion): string[] =>

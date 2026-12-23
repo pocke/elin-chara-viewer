@@ -8,6 +8,7 @@ import {
   thingGridRow,
 } from './thingSearch';
 import {
+  thingCategoryNames,
   thingCategoryPageData,
   thingCategoryPageIds,
   thingCategoryTree,
@@ -597,6 +598,13 @@ describe('categories of tiles', () => {
 
     expect(data.list.rows.map((row) => row.id)).toEqual(['b1', 'b2']);
     expect(data.children).toEqual([{ id: 'wall', name: '壁類', count: 2 }]);
+  });
+
+  it('names the category of the page itself on its rows', () => {
+    const { list } = thingCategoryPageData(VERSION, 'wall', 'ja')!;
+
+    expect(thingCategoryNames(list).get('wall')).toBe('壁類');
+    expect(list.categories.map(({ id }) => id)).not.toContain('wall');
   });
 });
 
