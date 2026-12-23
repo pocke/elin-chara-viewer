@@ -6,6 +6,7 @@ import {
   factoriesMadeBy,
   factoryOf,
   parseComponents,
+  parseTileComponents,
   parseCrafterIngredients,
   parseRecipeNum,
   resolveIngredients,
@@ -37,6 +38,12 @@ describe('factoryOf', () => {
     for (const factory of ['', 'x', 'none', 'None']) {
       expect(factoryOf(factory)).toBeNull();
     }
+  });
+});
+
+describe('parseTileComponents', () => {
+  it.each(['', '-'])('takes one log for "%s"', (components) => {
+    expect(parseTileComponents(components)).toEqual(parseComponents('log'));
   });
 });
 

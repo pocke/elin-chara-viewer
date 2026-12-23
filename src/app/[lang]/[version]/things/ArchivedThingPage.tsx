@@ -40,7 +40,7 @@ export default function ArchivedThingPage({
       hasFeatModifier={entry.featModifier}
       tables={entry.tables}
     >
-      <ThingTablesLoader version={entry.slug}>
+      <ThingTablesLoader version={entry.slug} tables={entry.tables}>
         <Content version={entry.slug} />
       </ThingTablesLoader>
     </ArchivedVersionProvider>

@@ -8,6 +8,8 @@ import { loadThingTables, thingTablesLoaded } from '@/lib/thingTables';
 
 interface ThingTablesLoaderProps {
   version: GameVersion;
+  // The tables that an archived version has.
+  tables?: readonly string[];
   children: ReactNode;
 }
 
@@ -76,6 +78,7 @@ export function useThingTablesStatus(
 /** Renders the children once the thing tables of the version are registered. */
 export default function ThingTablesLoader({
   version,
+  tables,
   children,
 }: ThingTablesLoaderProps) {
   const [loadedVersion, setLoadedVersion] = useState<GameVersion | null>(null);
@@ -84,7 +87,7 @@ export default function ThingTablesLoader({
   useEffect(() => {
     let cancelled = false;
 
-    loadThingTables(version)
+    loadThingTables(version, tables)
       .then(() => {
         if (!cancelled) setLoadedVersion(version);
       })
@@ -96,7 +99,7 @@ export default function ThingTablesLoader({
     return () => {
       cancelled = true;
     };
-  }, [version]);
+  }, [version, tables]);
 
   if (failedVersion === version) {
     return <ThingTablesError />;

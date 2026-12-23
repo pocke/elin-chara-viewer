@@ -67,6 +67,15 @@ export const parseComponents = (
 };
 
 /**
+ * The components of a block, a floor, a floor decoration or a map object. The
+ * game takes one log for an empty column or "-" (RecipeSource.GetIngredients).
+ * https://github.com/Elin-Modding-Resources/Elin-Decompiled/blob/main/Elin/RecipeSource.cs
+ */
+export const parseTileComponents = (components: string): RecipeIngredient[] =>
+  parseComponents(components === '' ? 'log' : components) ??
+  parseComponents('log')!;
+
+/**
  * Drops the candidates that do not exist. null when a required ingredient has
  * none left, as in the recipe of window, whose component is a missing id.
  */

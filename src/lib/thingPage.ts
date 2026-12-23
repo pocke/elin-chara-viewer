@@ -37,6 +37,7 @@ import {
   ThingRow,
   traitName,
 } from './models/thing';
+import { allTiles, Tile, tileById, tileName } from './models/tile';
 import { normalizeForSearch } from './searchUtils';
 import { disassemblyOf, formatDisassembleChance } from './thingDisassemble';
 import {
@@ -48,7 +49,12 @@ import {
   pageCategoryIds,
   subtreeIds,
 } from './thingCategories';
-import { ByRecipeKind, ThingRecipe, thingRecipesOf } from './thingRecipePage';
+import {
+  ByRecipeKind,
+  ThingRecipe,
+  thingRecipesOf,
+  tileRecipesOf,
+} from './thingRecipePage';
 import { resources, toLanguage } from './i18n-resources';
 
 export interface ThingListStats {
@@ -83,14 +89,16 @@ export interface ThingListRow {
   categoryId: string;
   // The category and its ancestors.
   categoryPath: string[];
-  weight: number;
+  // A tile takes these from the thing that it is made as, and has none in a
+  // version without that thing.
+  weight?: number;
   materialAlias: string;
   materialName: string;
-  value: number;
+  value?: number;
   level: number;
-  chance: number;
-  quality: number;
-  electricity: number;
+  chance?: number;
+  quality?: number;
+  electricity?: number;
   // The value of the nutrition element; null if the thing has none.
   nutrition: number | null;
   // The hardness of the standard material; null if the thing has none.
@@ -134,6 +142,8 @@ export interface ThingStatLabels {
 export interface ThingListData {
   rows: ThingListRow[];
   categories: ThingListCategory[];
+  // The category of a category page, which is not one of the categories above.
+  rootCategory?: ThingCategoryLink;
   enchantOptions: FieldOption[];
   materialOptions: FieldOption[];
   // The columns of things.csv. Their values are not in the rows.
@@ -205,7 +215,7 @@ export const thingListRow = (
     id: row.id,
     name: thingDisplayName(version, row, locale),
     sortName: thingName(row, locale),
-    search: `${normalizeForSearch(thingName(row, 'ja'))}\n${normalizeForSearch(thingName(row, 'en'))}`,
+    search: searchTextOf((l) => thingName(row, l)),
     categoryId: row.category,
     categoryPath: chain.map((category) => category.id),
     weight: row.weight,
@@ -237,6 +247,45 @@ export const thingListRow = (
   };
 };
 
+const searchTextOf = (nameOf: (locale: string) => string): string =>
+  `${normalizeForSearch(nameOf('ja'))}\n${normalizeForSearch(nameOf('en'))}`;
+
+const tileListRow = (
+  version: GameVersion,
+  tile: Tile,
+  locale: string
+): ThingListRow => {
+  const { row } = tile;
+  const thing = thingById(version, tile.thingId);
+  const material = row.defMat
+    ? materialByAlias(version, row.defMat)
+    : undefined;
+  const name = tileName(version, tile, locale);
+
+  return {
+    id: tile.id,
+    name,
+    sortName: name,
+    search: searchTextOf((l) => tileName(version, tile, l)),
+    categoryId: row.category,
+    categoryPath: categoryChain(version, row.category).map(({ id }) => id),
+    weight: thing?.weight,
+    materialAlias: row.defMat,
+    materialName: material ? materialName(material, locale) : '',
+    value: thing?.value,
+    level: row.LV,
+    chance: thing?.chance,
+    quality: thing?.quality,
+    electricity: thing?.electricity,
+    nutrition: null,
+    hardness: material?.hardness ?? null,
+    enchants: '',
+    enchantAliases: [],
+    flags: thing ? thingFlagsOf(thing) : [],
+    stats: null,
+  };
+};
+
 export const thingStatLabels = (
   version: GameVersion,
   locale: string
@@ -265,12 +314,11 @@ const optionOf = (
 const byDisplayName = (a: FieldOption, b: FieldOption): number =>
   a.displayName.localeCompare(b.displayName);
 
-const rawColumnsOf = (rows: ThingRow[]): ThingRawColumn[] => {
-  const names = Object.keys(rows[0]?.raw ?? {}).filter(
-    (name) => name !== '***'
-  );
+// The columns are those of the first record, which is of things.csv.
+const rawColumnsOf = (records: Record<string, string>[]): ThingRawColumn[] => {
+  const names = Object.keys(records[0] ?? {}).filter((name) => name !== '***');
   return names.map((name) => {
-    const cells = rows.map((row) => row.raw[name]).filter((cell) => cell);
+    const cells = records.map((record) => record[name]).filter((cell) => cell);
     return {
       name,
       numeric: cells.length > 0 && cells.every((cell) => isNumberText(cell)),
@@ -285,8 +333,9 @@ const categoryNodes = (version: GameVersion): CategoryRow[] =>
   all(version, 'categories', CategorySchema);
 
 /**
- * With a category id, only the things of the category and its descendants,
- * and only the descendants as the category filter's options.
+ * The things followed by the tiles. With a category id, only those of the
+ * category and its descendants, and only the descendants as the category
+ * filter's options.
  */
 export const thingListData = (
   version: GameVersion,
@@ -294,12 +343,18 @@ export const thingListData = (
   rootCategoryId?: string
 ): ThingListData => {
   const allThingRows = allThings(version);
-  const things = rootCategoryId
-    ? allThingRows.filter((row) =>
-        isCategoryDescendantOf(version, row.category, rootCategoryId)
-      )
-    : allThingRows;
-  const rows = things.map((row) => thingListRow(version, row, locale));
+  const tiles = allTiles(version);
+  const isListed = (categoryId: string): boolean =>
+    !rootCategoryId ||
+    isCategoryDescendantOf(version, categoryId, rootCategoryId);
+  const rows = [
+    ...allThingRows
+      .filter((row) => isListed(row.category))
+      .map((row) => thingListRow(version, row, locale)),
+    ...tiles
+      .filter(({ row }) => isListed(row.category))
+      .map((tile) => tileListRow(version, tile, locale)),
+  ];
   const usedCategories = new Set(rows.flatMap((row) => row.categoryPath));
   const optionCategories = rootCategoryId
     ? subtreeIds(categoryNodes(version), rootCategoryId)
@@ -317,6 +372,10 @@ export const thingListData = (
       label: categoryPathLabel(version, category.id, locale),
       searchNames: categoryPathNames(version, category.id),
     }));
+
+  const root = rootCategoryId
+    ? categoryById(version, rootCategoryId)
+    : undefined;
 
   const enchantOptions = [...new Set(rows.flatMap((row) => row.enchantAliases))]
     .map((alias) => {
@@ -338,9 +397,15 @@ export const thingListData = (
   return {
     rows,
     categories,
+    ...(root && {
+      rootCategory: { id: root.id, name: categoryName(root, locale) },
+    }),
     enchantOptions,
     materialOptions,
-    rawColumns: rawColumnsOf(allThingRows),
+    rawColumns: rawColumnsOf([
+      ...allThingRows.map((row) => row.raw),
+      ...tiles.map(({ row }) => row.raw),
+    ]),
     nutritionName: elementByAlias(version, 'nutrition')?.name(locale) || '',
     attributeNames: PRIMARY_ATTRIBUTE_ALIASES.flatMap((alias) => {
       const element = elementByAlias(version, alias);
@@ -350,12 +415,23 @@ export const thingListData = (
   };
 };
 
+/** The names of the categories that the rows are in, by id. */
+export const thingCategoryNames = ({
+  categories,
+  rootCategory,
+}: Pick<ThingListData, 'categories' | 'rootCategory'>): Map<string, string> =>
+  new Map(
+    [...categories, ...(rootCategory ? [rootCategory] : [])].map(
+      ({ id, name }) => [id, name]
+    )
+  );
+
 /** The ids of the categories that get a page, in the order of categories.csv. */
 export const thingCategoryPageIds = (version: GameVersion): string[] =>
-  pageCategoryIds(
-    categoryNodes(version),
-    allThings(version).map((row) => row.category)
-  );
+  pageCategoryIds(categoryNodes(version), [
+    ...allThings(version).map((row) => row.category),
+    ...allTiles(version).map(({ row }) => row.category),
+  ]);
 
 export interface ThingCategoryTreeNode {
   id: string;
@@ -427,8 +503,8 @@ export const thingCategoryPageData = (
 export interface ThingExtra {
   // The value of each element in the elements column, by alias.
   enchantValues: Record<string, number>;
-  // The cells of things.csv by column name; a column that is numeric holds a
-  // number, or null for an empty cell.
+  // The cells of the row by the column names of things.csv; a tile has those of
+  // its own table. A numeric column holds a number, or null for an empty cell.
   raw: Record<string, string | number | null>;
 }
 
@@ -441,11 +517,13 @@ export const thingExtraOf = (
   id: string,
   rawColumns: ThingRawColumn[]
 ): ThingExtra | undefined => {
-  const row = thingById(version, id);
+  const row = thingById(version, id) ?? tileById(version, id)?.row;
   if (!row) return undefined;
 
   return {
-    enchantValues: Object.fromEntries(enchantValuesOf(row.elements)),
+    enchantValues: Object.fromEntries(
+      enchantValuesOf('elements' in row ? row.elements : '')
+    ),
     raw: Object.fromEntries(
       rawColumns.map(({ name, numeric }) => {
         const cell = row.raw[name] ?? '';
@@ -479,18 +557,19 @@ export type ThingDisassemblyInfo =
       categories: { id: string; name: string; linked: boolean }[];
     };
 
+// The values that a tile does not have are left out of its detail.
 export interface ThingDetailInfo {
   categoryLabel: string;
   // The category and its ancestors from the top, each with a page.
   categoryPath: ThingCategoryLink[];
-  weightText: string;
+  weightText?: string;
   materialName: string;
-  value: number;
+  value?: number;
   level: number;
-  chance: number;
+  chance?: number;
   // The nutrition and the hardness of a non-equipment.
   extras: ThingDetailExtra[];
-  disassembly: ThingDisassemblyInfo;
+  disassembly?: ThingDisassemblyInfo;
   statLabels: ThingStatLabels;
   craftSkill?: string;
   // The base stats of an equipment; null for anything else.
@@ -785,13 +864,71 @@ const recipeHeadingsOf = (
   };
 };
 
+const categoryLinksOf = (
+  version: GameVersion,
+  categoryId: string,
+  locale: string
+): ThingCategoryLink[] =>
+  categoryChain(version, categoryId)
+    .map((category) => ({
+      id: category.id,
+      name: categoryName(category, locale),
+    }))
+    .reverse();
+
+const tileDetail = (
+  version: GameVersion,
+  tile: Tile,
+  locale: string
+): ThingDetail => {
+  const { row } = tile;
+  const thing = thingById(version, tile.thingId);
+  const pageIds = new Set(thingCategoryPageIds(version));
+  const name = tileName(version, tile, locale);
+  const none = { crafting: [], processing: [] };
+
+  return {
+    id: tile.id,
+    name,
+    chips: thing ? chipsOf(thing, locale) : [],
+    info: {
+      categoryLabel: categoryPathLabel(version, row.category, locale) || '-',
+      categoryPath: categoryLinksOf(version, row.category, locale),
+      weightText: thing && formatWeight(thing.weight),
+      materialName: materialNameOf(version, row.defMat, locale) || '-',
+      value: thing?.value,
+      level: row.LV,
+      chance: thing?.chance,
+      extras: [],
+      statLabels: thingStatLabels(version, locale),
+      stats: null,
+    },
+    flavor: thingDetailText(row, locale),
+    lines: [],
+    enchants: [],
+    addedTraitsHeading: '',
+    addedTraits: [],
+    raw: row.raw,
+    variations: [],
+    variationsHeading: '',
+    recipes: tileRecipesOf(version, tile.id, locale, pageIds),
+    uses: none,
+    craftables: none,
+    recipeHeadings: recipeHeadingsOf(name, locale),
+  };
+};
+
+/** The id is that of a thing, or else the recipe id of a tile. */
 export const thingDetail = (
   version: GameVersion,
   id: string,
   locale: string
 ): ThingDetail | undefined => {
   const row = thingById(version, id);
-  if (!row) return undefined;
+  if (!row) {
+    const tile = tileById(version, id);
+    return tile && tileDetail(version, tile, locale);
+  }
 
   const equipment = isEquipment(version, row);
   const stats = parseBaseStats(row.offense, row.defense);
@@ -809,12 +946,7 @@ export const thingDetail = (
     chips: chipsOf(row, locale),
     info: {
       categoryLabel: categoryPathLabel(version, row.category, locale) || '-',
-      categoryPath: categoryChain(version, row.category)
-        .map((category) => ({
-          id: category.id,
-          name: categoryName(category, locale),
-        }))
-        .reverse(),
+      categoryPath: categoryLinksOf(version, row.category, locale),
       weightText: formatWeight(row.weight),
       materialName: materialNameOf(version, row.defMat, locale) || '-',
       value: row.value,
@@ -845,10 +977,18 @@ export const thingDetail = (
       resources[toLanguage(locale)].thing.addedTraits,
     addedTraits: parseCraftBonuses(version, row.tag, locale).map(formatEnchant),
     raw: row.raw,
-    variations: derivedThingsOf(version, row.id).map((derived) => ({
-      id: derived.id,
-      name: thingDisplayName(version, derived, locale),
-    })),
+    variations: [
+      ...derivedThingsOf(version, row.id).map((derived) => ({
+        id: derived.id,
+        name: thingDisplayName(version, derived, locale),
+      })),
+      ...allTiles(version)
+        .filter((tile) => tile.thingId === row.id)
+        .map((tile) => ({
+          id: tile.id,
+          name: tileName(version, tile, locale),
+        })),
+    ],
     variationsHeading: headingOf(
       resources[toLanguage(locale)].thing.variationsHeading,
       thingDisplayName(version, row, locale)

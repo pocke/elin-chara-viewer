@@ -18,7 +18,7 @@ export default function ArchivedThingDetailPage({
       hasFeatModifier={entry.featModifier}
       tables={entry.tables}
     >
-      <ThingTablesLoader version={entry.slug}>
+      <ThingTablesLoader version={entry.slug} tables={entry.tables}>
         <ThingDetailView version={entry.slug} id={id} />
       </ThingTablesLoader>
     </ArchivedVersionProvider>

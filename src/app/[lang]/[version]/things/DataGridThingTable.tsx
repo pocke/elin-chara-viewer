@@ -26,7 +26,12 @@ import {
 import { GameVersion } from '@/lib/db';
 import { formatWeight } from '@/lib/models/thing';
 import { useTranslation } from '@/lib/simple-i18n';
-import { ThingFlag, ThingListData, thingExtraOf } from '@/lib/thingPage';
+import {
+  ThingFlag,
+  ThingListData,
+  thingCategoryNames,
+  thingExtraOf,
+} from '@/lib/thingPage';
 import {
   createThingMatcher,
   ENCHANT_COLUMN_PREFIX,
@@ -148,11 +153,7 @@ export default function DataGridThingTable({
     [gridRows, state]
   );
 
-  const categoryNames = useMemo(
-    () =>
-      new Map(data.categories.map((category) => [category.id, category.name])),
-    [data.categories]
-  );
+  const categoryNames = useMemo(() => thingCategoryNames(data), [data]);
   const enchantNames = useMemo(
     () =>
       new Map(
@@ -239,7 +240,8 @@ export default function DataGridThingTable({
         headerName: t.thing.weight,
         type: 'number',
         width: 100,
-        renderCell: (params) => formatWeight(params.row.weight),
+        renderCell: ({ row }) =>
+          row.weight === undefined ? '' : formatWeight(row.weight),
       },
       {
         field: 'materialName',
