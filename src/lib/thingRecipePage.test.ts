@@ -1,10 +1,12 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { registerVersionData } from './db';
+import { allThings } from './models/thing';
 import { toCsv } from './testing/csv';
 import { thingDetail } from './thingPage';
 
 const VERSION = 'test-thing-recipe';
 const NO_RECIPES_VERSION = 'test-thing-recipe-none';
+const NO_BODY_PARTS_VERSION = 'test-thing-recipe-no-parts';
 
 const THING_COLUMNS = [
   'id',
@@ -14,6 +16,7 @@ const THING_COLUMNS = [
   'trait',
   'factory',
   'components',
+  'chance',
 ] as const;
 const CATEGORY_COLUMNS = ['id', 'name_JP', 'name', '_parent', 'tag'] as const;
 const RECIPE_COLUMNS = [
@@ -147,7 +150,42 @@ const things = toCsv(THING_COLUMNS, [
     name_JP: '牙',
     name: 'fang',
     category: 'bodyparts',
+    chance: '100',
   },
+  {
+    id: 'heart',
+    name_JP: '心臓',
+    name: 'heart',
+    category: 'bodyparts',
+    chance: '300',
+  },
+  // Never drawn: no chance, or in a descendant of bodyparts.
+  { id: 'horn', name_JP: '角', name: 'horn', category: 'bodyparts' },
+  {
+    id: 'eye',
+    name_JP: '目',
+    name: 'eye',
+    category: 'organ',
+    chance: '500',
+  },
+  {
+    id: 'smithy',
+    name_JP: '鍛冶台',
+    name: 'smithy',
+    category: 'wood',
+    trait: 'Workbench',
+  },
+  {
+    id: 'weapon_wood',
+    name_JP: '木の武器',
+    name: 'wooden weapon',
+    category: 'wood',
+    factory: 'smithy',
+    components: 'plank',
+  },
+  { id: 'dagger', name_JP: '短剣', name: 'dagger', category: 'wood' },
+  // The version has only two of the six weapons.
+  { id: 'sword', name_JP: '長剣', name: 'sword', category: 'wood' },
   {
     id: 'orphan',
     name_JP: '孤児',
@@ -184,6 +222,7 @@ const categories = toCsv(CATEGORY_COLUMNS, [
   { id: 'wood', name_JP: '木材', name: 'Wood', tag: 'dye' },
   { id: 'empty', name_JP: '空', name: 'Empty' },
   { id: 'bodyparts', name_JP: '部位', name: 'Body parts' },
+  { id: 'organ', name_JP: '器官', name: 'Organ', _parent: 'bodyparts' },
   { id: 'meal', name_JP: '食事', name: 'Meal' },
   { id: 'dish', name_JP: '料理', name: 'Dish', _parent: 'meal' },
 ]);
@@ -297,6 +336,19 @@ beforeAll(() => {
     {}
   );
   registerVersionData(NO_RECIPES_VERSION, tables, {});
+  registerVersionData(
+    NO_BODY_PARTS_VERSION,
+    {
+      ...tables,
+      things: toCsv(THING_COLUMNS, [
+        { id: 'knife', category: 'wood', trait: 'Butcher' },
+      ]),
+      recipes: toCsv(RECIPE_COLUMNS, [
+        { id: '3', factory: 'Butcher', type: 'Butcher', ing1: '#wood' },
+      ]),
+    },
+    {}
+  );
 });
 
 const detail = (id: string, locale = 'ja', version = VERSION) =>
@@ -316,6 +368,7 @@ describe('the recipes of a thing detail', () => {
         {
           facilities: [{ kind: 'text', id: 'self', name: '簡易製作' }],
           variant: null,
+          outcomes: [],
           quantity: '',
           ingredients: [
             {
@@ -342,6 +395,7 @@ describe('the recipes of a thing detail', () => {
       {
         facilities: [link('bench', '作業台')],
         variant: null,
+        outcomes: [],
         quantity: '×40',
         ingredients: [
           {
@@ -368,11 +422,13 @@ describe('the recipes of a thing detail', () => {
         {
           facilities: [link('kiln', 'かまど')],
           variant: '丸太(炭)',
-          quantity: '×2〜',
+          quantity: '×2〜(ランダム)',
         },
       ],
     });
-    expect(detail('log', 'en').recipes.processing[0].quantity).toBe('×2+');
+    expect(detail('log', 'en').recipes.processing[0].quantity).toBe(
+      '×2+ (random)'
+    );
     expect(detail('plank').recipes.processing).toEqual([]);
   });
 
@@ -440,7 +496,7 @@ describe('the craftables of a thing detail', () => {
   it('lists a thing for each facility that the thing names', () => {
     for (const id of ['camppot', 'cauldron', 'stove']) {
       expect(
-        detail(id).craftables.crafting.map(({ product }) => product.id)
+        detail(id).craftables.crafting.map(({ product }) => product?.id)
       ).toEqual(['stew']);
     }
   });
@@ -451,27 +507,21 @@ describe('the craftables of a thing detail', () => {
       processing: [
         {
           product: link('log', '丸太(炭)'),
-          quantity: '×2〜',
+          outcomes: [],
+          quantity: '×2〜(ランダム)',
           ingredients: [
             { optional: false, count: 1, candidates: [link('log', '丸太')] },
           ],
         },
         {
           product: link('rope', '縄'),
+          outcomes: [],
           quantity: '',
           ingredients: [
             { optional: false, count: 1, candidates: [link('plank', '板')] },
           ],
         },
       ],
-    });
-  });
-
-  it('links the page of the category that the butchering gives', () => {
-    expect(detail('knife').craftables.processing[0].product).toEqual({
-      kind: 'category',
-      id: 'bodyparts',
-      name: '部位(カテゴリ)',
     });
   });
 
@@ -508,5 +558,82 @@ describe('the craft skill of a facility', () => {
 
   it('is absent for a thing that is not a facility', () => {
     expect(detail('plank').info).not.toHaveProperty('craftSkill');
+  });
+});
+
+describe('the recipes whose product is random', () => {
+  const bodyParts = [
+    { target: link('fang', '牙'), chance: '25.0%' },
+    { target: link('heart', '心臓'), chance: '75.0%' },
+  ];
+  const weapons = [
+    { target: link('dagger', '短剣'), chance: '16.7%' },
+    { target: link('sword', '長剣'), chance: '16.7%' },
+  ];
+
+  it('gives one of the body parts by their chances on the tool', () => {
+    expect(detail('knife').craftables.processing).toMatchObject([
+      { product: null, outcomes: bodyParts, quantity: '' },
+    ]);
+  });
+
+  it('shows the butchering on the page of each body part', () => {
+    for (const id of ['fang', 'heart']) {
+      expect(detail(id).recipes.processing).toMatchObject([
+        { facilities: [link('knife', '解体道具')], outcomes: bodyParts },
+      ]);
+    }
+    for (const id of ['horn', 'eye']) {
+      expect(detail(id).recipes.processing).toEqual([]);
+    }
+  });
+
+  it('gives one of the weapons for a weapon recipe', () => {
+    expect(detail('smithy').craftables.crafting).toMatchObject([
+      { product: link('weapon_wood', '木の武器'), outcomes: weapons },
+    ]);
+    expect(detail('weapon_wood').recipes.crafting).toMatchObject([
+      { outcomes: weapons },
+    ]);
+  });
+
+  it('shows the weapon recipe on the page of each weapon', () => {
+    for (const id of ['dagger', 'sword']) {
+      expect(detail(id).recipes.crafting).toMatchObject([
+        { facilities: [link('smithy', '鍛冶台')], outcomes: weapons },
+      ]);
+    }
+  });
+});
+
+describe('the two sides of the recipes', () => {
+  it('has no butchering without anything to draw', () => {
+    expect(
+      detail('knife', 'ja', NO_BODY_PARTS_VERSION).craftables.processing
+    ).toEqual([]);
+  });
+
+  it('list a thing on a facility exactly when its page lists the facility', () => {
+    const itemSide = new Set<string>();
+    const facilitySide = new Set<string>();
+    for (const { id } of allThings(VERSION)) {
+      const { recipes, craftables } = detail(id);
+      for (const kind of ['crafting', 'processing'] as const) {
+        for (const { facilities } of recipes[kind]) {
+          for (const facility of facilities) {
+            if (facility.kind === 'thing') {
+              itemSide.add(`${kind} ${id} ${facility.id}`);
+            }
+          }
+        }
+        for (const { product, outcomes } of craftables[kind]) {
+          const targets = [product, ...outcomes.map(({ target }) => target)];
+          for (const made of targets) {
+            if (made) facilitySide.add(`${kind} ${made.id} ${id}`);
+          }
+        }
+      }
+    }
+    expect([...itemSide].sort()).toEqual([...facilitySide].sort());
   });
 });

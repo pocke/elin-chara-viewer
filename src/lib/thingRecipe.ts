@@ -216,15 +216,35 @@ export const crafterProductOf = (
 
 export interface RecipeQuantity {
   count: number;
-  atLeast: boolean;
+  // "atLeast" and "random" have count as the minimum; a random number is
+  // drawn each time.
+  kind: 'fixed' | 'atLeast' | 'random';
 }
 
 // The range of r(n) is not in the decompiled code, so only the minimum of
 // "k+r(n)" is read.
 export const parseRecipeNum = (num: string): RecipeQuantity => ({
   count: Number.parseInt(num, 10) || 1,
-  atLeast: num.includes('+'),
+  kind: num.includes('r(') ? 'random' : 'fixed',
 });
+
+// RecipeCard.Craft makes one of the weapons, each as likely as the others,
+// instead of these things.
+// https://github.com/Elin-Modding-Resources/Elin-Decompiled/blob/main/Elin/RecipeCard.cs
+export const WEAPON_RECIPE_IDS = [
+  'weapon_wood',
+  'weapon_stone',
+  'weapon_anvil',
+];
+
+export const RANDOM_WEAPON_IDS = [
+  'dagger',
+  'sword',
+  'axe_hand',
+  'blunt_club',
+  'spear',
+  'staff_long',
+];
 
 // TraitCrafter and its subclasses, by the first element of the trait column.
 const CRAFTER_TRAITS = new Set([

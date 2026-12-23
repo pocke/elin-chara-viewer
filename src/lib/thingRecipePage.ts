@@ -19,7 +19,7 @@ import {
   thingDisplayName,
   ThingRow,
 } from './models/thing';
-import { craftNumOf } from './thingDisassemble';
+import { craftNumOf, formatDisassembleChance } from './thingDisassemble';
 import {
   crafterOf,
   crafterProductOf,
@@ -29,11 +29,13 @@ import {
   parseComponents,
   parseCrafterIngredients,
   parseRecipeNum,
+  RANDOM_WEAPON_IDS,
   RecipeCandidate,
   RecipeIngredient,
   RecipeQuantity,
   resolveIngredients,
   SELF_FACTORY,
+  WEAPON_RECIPE_IDS,
 } from './thingRecipe';
 
 // A link to a thing or to a category page, or a text without a link.
@@ -50,18 +52,29 @@ export interface ThingRecipeIngredient {
   candidates: ThingRecipeTarget[];
 }
 
+// One of the things that a recipe with a random product can give.
+export interface ThingRecipeOutcome {
+  target: ThingRecipeTarget;
+  // Such as "20.0%".
+  chance: string;
+}
+
 export interface ThingRecipe {
   // Any one of them.
   facilities: ThingRecipeTarget[];
   // The name of the product when the recipe fixes its material.
   variant: string | null;
+  // Empty unless the product is random.
+  outcomes: ThingRecipeOutcome[];
   // Such as "×40" or "×2+"; empty for a single one.
   quantity: string;
   ingredients: ThingRecipeIngredient[];
 }
 
 export interface ThingCraftable {
-  product: ThingRecipeTarget;
+  // null when the recipe only names what it is drawn from.
+  product: ThingRecipeTarget | null;
+  outcomes: ThingRecipeOutcome[];
   quantity: string;
   ingredients: ThingRecipeIngredient[];
 }
@@ -138,9 +151,36 @@ const recipeBuilder = (
       candidates: ingredient.candidates.map(target),
     }));
 
-  const quantityText = ({ count, atLeast }: RecipeQuantity): string => {
-    if (atLeast) return t.recipeAtLeast.replace('{{count}}', `${count}`);
-    return count === 1 ? '' : `×${count}`;
+  const quantityText = ({ count, kind }: RecipeQuantity): string => {
+    if (kind === 'fixed') return count === 1 ? '' : `×${count}`;
+    const template =
+      kind === 'random' ? t.recipeRandomAtLeast : t.recipeAtLeast;
+    return template.replace('{{count}}', `${count}`);
+  };
+
+  const outcome = (id: string, chance: number): ThingRecipeOutcome => ({
+    target: target({ id, category: false }),
+    chance: formatDisassembleChance(chance),
+  });
+
+  // A weapon that the version does not have keeps its share of the chance.
+  const weaponOutcomes = (): ThingRecipeOutcome[] =>
+    RANDOM_WEAPON_IDS.filter((id) => thingById(version, id) !== undefined).map(
+      (id) => outcome(id, 1 / RANDOM_WEAPON_IDS.length)
+    );
+
+  // SpawnList draws by the chance among the things of the category itself,
+  // without its descendants, leaving out those with no chance.
+  // https://github.com/Elin-Modding-Resources/Elin-Decompiled/blob/main/Elin/SpawnList.cs
+  const isDrawnFrom = (row: ThingRow, categoryId: string): boolean =>
+    row.category === categoryId && row.chance > 0;
+
+  const categoryOutcomes = (categoryId: string): ThingRecipeOutcome[] => {
+    const drawn = allThings(version).filter((row) =>
+      isDrawnFrom(row, categoryId)
+    );
+    const total = drawn.reduce((sum, row) => sum + row.chance, 0);
+    return drawn.map((row) => outcome(row.id, row.chance / total));
   };
 
   const thingRecipe = (row: ThingRow) => {
@@ -151,7 +191,8 @@ const recipeBuilder = (
 
     return {
       factory,
-      quantity: quantityText({ count: craftNumOf(row), atLeast: false }),
+      outcomes: WEAPON_RECIPE_IDS.includes(row.id) ? weaponOutcomes() : [],
+      quantity: quantityText({ count: craftNumOf(row), kind: 'fixed' }),
       ingredients: ingredientsOf(ingredients),
     };
   };
@@ -169,22 +210,32 @@ const recipeBuilder = (
       ),
       exists
     );
-    if (!product || !exists(product) || !ingredients) return null;
+    if (!product || !ingredients) return null;
 
-    const productTarget = target(product);
-    const variant = product.material
-      ? withMaterial(productTarget.name, product.material)
-      : null;
+    // A category as the product means that one of its things is drawn.
+    const outcomes = product.category ? categoryOutcomes(product.id) : [];
+    if (product.category ? outcomes.length === 0 : !exists(product)) {
+      return null;
+    }
+
+    const productTarget = product.category ? null : target(product);
+    const variant =
+      productTarget && product.material
+        ? withMaterial(productTarget.name, product.material)
+        : null;
 
     return {
-      product,
-      target: { ...productTarget, name: variant ?? productTarget.name },
+      product:
+        productTarget && variant
+          ? { ...productTarget, name: variant }
+          : productTarget,
       variant,
+      outcomes,
       // The number of talismans follows the charges of the spellbook, and is
       // at least 1 (TraitCrafter.Craft).
       quantity: quantityText(
         row.type === 'Talisman'
-          ? { count: 1, atLeast: true }
+          ? { count: 1, kind: 'atLeast' }
           : parseRecipeNum(row.num)
       ),
       ingredients: ingredientsOf(ingredients),
@@ -216,26 +267,42 @@ const recipeBuilder = (
       t.recipeSelf,
   });
 
-  const recipesOf = (row: ThingRow): ByRecipeKind<ThingRecipe> => {
-    const own = thingRecipe(row);
-    const facilities = own ? craftingFacilities(own.factory) : [];
+  const craftingRecipeOf = (row: ThingRow): ThingRecipe[] => {
+    const recipe = thingRecipe(row);
+    if (!recipe) return [];
+
+    const facilities = craftingFacilities(recipe.factory);
     // The game does not list a recipe whose facility it does not have.
     // https://github.com/Elin-Modding-Resources/Elin-Decompiled/blob/main/Elin/RecipeManager.cs
-    const crafting: ThingRecipe[] =
-      own && facilities.length > 0
-        ? [
-            {
-              facilities,
-              variant: null,
-              quantity: own.quantity,
-              ingredients: own.ingredients,
-            },
-          ]
-        : [];
+    return facilities.length > 0
+      ? [
+          {
+            facilities,
+            variant: null,
+            outcomes: recipe.outcomes,
+            quantity: recipe.quantity,
+            ingredients: recipe.ingredients,
+          },
+        ]
+      : [];
+  };
+
+  const recipesOf = (row: ThingRow): ByRecipeKind<ThingRecipe> => {
+    const weaponRecipes = RANDOM_WEAPON_IDS.includes(row.id)
+      ? allThings(version).filter((thing) =>
+          WEAPON_RECIPE_IDS.includes(thing.id)
+        )
+      : [];
+    const crafting = [row, ...weaponRecipes].flatMap(craftingRecipeOf);
 
     const processing = recipeRows.flatMap((recipeRow) => {
       const product = crafterProductOf(recipeRow.type, recipeRow.thing);
-      if (!product || product.category || product.id !== row.id) return [];
+      const gives =
+        product &&
+        (product.category
+          ? isDrawnFrom(row, product.id)
+          : product.id === row.id);
+      if (!gives) return [];
 
       const crafters = allThings(version).filter(
         (thing) => crafterOf(thing.trait)?.factory === recipeRow.factory
@@ -249,6 +316,7 @@ const recipeBuilder = (
             {
               facilities: crafters.map(thingTarget),
               variant: recipe.variant,
+              outcomes: recipe.outcomes,
               quantity: recipe.quantity,
               ingredients: recipe.ingredients,
             },
@@ -270,6 +338,7 @@ const recipeBuilder = (
         ? [
             {
               product: thingTarget(row),
+              outcomes: recipe.outcomes,
               quantity: recipe.quantity,
               ingredients: recipe.ingredients,
             },
@@ -286,7 +355,8 @@ const recipeBuilder = (
           return recipe
             ? [
                 {
-                  product: recipe.target,
+                  product: recipe.product,
+                  outcomes: recipe.outcomes,
                   quantity: recipe.quantity,
                   ingredients: recipe.ingredients,
                 },
@@ -305,7 +375,7 @@ const recipeBuilder = (
     const dishes = crafting.map(({ product }) =>
       isCategoryDescendantOf(
         version,
-        thingById(version, product.id)?.category ?? '',
+        (product && thingById(version, product.id)?.category) || '',
         'meal'
       )
     );

@@ -21,6 +21,7 @@ import {
   ThingCraftable,
   ThingRecipe,
   ThingRecipeIngredient,
+  ThingRecipeOutcome,
   ThingRecipeTarget,
 } from '@/lib/thingRecipePage';
 
@@ -62,6 +63,29 @@ function Alternatives({
       <Target version={version} target={target} />
     </Fragment>
   ));
+}
+
+function Outcomes({
+  version,
+  outcomes,
+}: {
+  version: GameVersion;
+  outcomes: ThingRecipeOutcome[];
+}) {
+  const { t } = useTranslation();
+
+  return (
+    <>
+      {t.thing.recipeRandomOne}
+      {outcomes.map(({ target, chance }, index) => (
+        <Fragment key={target.id}>
+          {index > 0 && ' / '}
+          <Target version={version} target={target} />
+          {` (${chance})`}
+        </Fragment>
+      ))}
+    </>
+  );
 }
 
 function Ingredients({
@@ -119,10 +143,16 @@ function Recipe({
       <Typography component="dd">
         <Alternatives version={version} targets={recipe.facilities} />
       </Typography>
-      {recipe.variant && (
+      {(recipe.variant || recipe.outcomes.length > 0) && (
         <>
           <Typography component="dt">{t.thing.recipeProduct}</Typography>
-          <Typography component="dd">{recipe.variant}</Typography>
+          <Typography component="dd">
+            {recipe.outcomes.length > 0 ? (
+              <Outcomes version={version} outcomes={recipe.outcomes} />
+            ) : (
+              recipe.variant
+            )}
+          </Typography>
         </>
       )}
       {recipe.quantity && (
@@ -223,8 +253,18 @@ export function ThingCraftableSection({
             {craftables.map((craftable, index) => (
               <TableRow key={index}>
                 <TableCell sx={{ overflowWrap: 'anywhere' }}>
-                  <Target version={version} target={craftable.product} />
+                  {craftable.product && (
+                    <Target version={version} target={craftable.product} />
+                  )}
                   {craftable.quantity && ` ${craftable.quantity}`}
+                  {craftable.outcomes.length > 0 && (
+                    <Box>
+                      <Outcomes
+                        version={version}
+                        outcomes={craftable.outcomes}
+                      />
+                    </Box>
+                  )}
                 </TableCell>
                 <TableCell sx={{ overflowWrap: 'anywhere' }}>
                   <Ingredients

@@ -202,8 +202,13 @@ describe('crafterProductOf', () => {
 
 describe('parseRecipeNum', () => {
   it('reads a fixed number and the minimum of a random one', () => {
-    expect(parseRecipeNum('20')).toEqual({ count: 20, atLeast: false });
-    expect(parseRecipeNum('4+r(2)')).toEqual({ count: 4, atLeast: true });
+    expect(parseRecipeNum('20')).toEqual({ count: 20, kind: 'fixed' });
+    expect(parseRecipeNum('4+r(2)')).toEqual({ count: 4, kind: 'random' });
+  });
+
+  it('is random only with r()', () => {
+    expect(parseRecipeNum('r(3)')).toEqual({ count: 1, kind: 'random' });
+    expect(parseRecipeNum('2+1')).toEqual({ count: 2, kind: 'fixed' });
   });
 });
 
