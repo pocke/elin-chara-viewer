@@ -34,14 +34,17 @@ const ThingColumnsSchema = z.object({
   raw: z.record(z.string(), z.string()),
 });
 
-// The typed columns above coerce numbers and drop the others, so the row is
-// kept as it was read beside them.
-export const ThingSchema = z.preprocess((input) => {
-  if (typeof input !== 'object' || input === null) return input;
-  const columns: Record<string, unknown> = { ...input };
-  delete columns.__meta;
-  return { ...input, raw: columns };
-}, ThingColumnsSchema);
+// The typed columns of a schema coerce numbers and drop the others, so the row
+// is kept as it was read beside them.
+export const withRawColumns = <T extends z.ZodType>(columns: T) =>
+  z.preprocess((input) => {
+    if (typeof input !== 'object' || input === null) return input;
+    const raw: Record<string, unknown> = { ...input };
+    delete raw.__meta;
+    return { ...input, raw };
+  }, columns);
+
+export const ThingSchema = withRawColumns(ThingColumnsSchema);
 
 export type ThingRow = z.infer<typeof ThingSchema>;
 
@@ -89,7 +92,7 @@ export const LangGeneralSchema = z.object({
 
 type LangGeneralRow = z.infer<typeof LangGeneralSchema>;
 
-const byVersion = <T>(build: (version: GameVersion) => T) => {
+export const byVersion = <T>(build: (version: GameVersion) => T) => {
   const cache = new Map<GameVersion, T>();
   onVersionForgotten((version) => cache.delete(version));
   return (version: GameVersion): T => {
@@ -207,7 +210,10 @@ export const thingDisplayName = (
     locale
   );
 
-export const thingDetailText = (row: ThingRow, locale: string): string =>
+export const thingDetailText = (
+  row: Pick<ThingRow, 'detail' | 'detail_JP'>,
+  locale: string
+): string =>
   locale === 'ja' ? row.detail_JP || row.detail : row.detail || row.detail_JP;
 
 // https://github.com/Elin-Modding-Resources/Elin-Decompiled/blob/main/Elin/Thing.cs

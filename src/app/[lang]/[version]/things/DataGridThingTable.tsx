@@ -239,7 +239,8 @@ export default function DataGridThingTable({
         headerName: t.thing.weight,
         type: 'number',
         width: 100,
-        renderCell: (params) => formatWeight(params.row.weight),
+        renderCell: ({ row }) =>
+          row.weight === undefined ? '' : formatWeight(row.weight),
       },
       {
         field: 'materialName',

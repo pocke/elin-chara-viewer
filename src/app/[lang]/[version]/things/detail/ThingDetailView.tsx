@@ -91,7 +91,7 @@ export default function ThingDetailView({ version, id }: ThingDetailViewProps) {
       : info.categoryLabel;
   const { disassembly } = info;
   const disassemblyValue: ReactNode = (() => {
-    switch (disassembly.kind) {
+    switch (disassembly?.kind) {
       case 'impossible':
         return t.thing.disassemblyImpossible;
       case 'none':
@@ -213,34 +213,37 @@ export default function ThingDetailView({ version, id }: ThingDetailViewProps) {
       ]
     ),
   ];
-  const infoItems: [string, ReactNode][] = [
-    [t.thing.category, categoryValue],
-    [t.thing.weight, info.weightText],
-    [t.thing.material, info.materialName],
-    [t.thing.value, info.value.toLocaleString()],
-    [t.common.level, `${info.level}`],
-    [t.thing.chance, info.chance.toLocaleString()],
-    ...info.extras.map(({ label, value }): [string, ReactNode] => [
-      label,
-      value,
-    ]),
-    ...(info.stats
-      ? ([
-          [info.statLabels.dmg, info.stats.dmg],
-          [info.statLabels.hit, `${info.stats.hit}`],
-          [info.statLabels.dv, `${info.stats.dv}`],
-          [info.statLabels.pv, `${info.stats.pv}`],
-          [info.statLabels.pen, `${info.stats.penetration}%`],
-        ] satisfies [string, ReactNode][])
-      : []),
-    [t.thing.disassembly, disassemblyValue],
-    ...(info.craftSkill
-      ? ([[t.thing.craftSkill, info.craftSkill]] satisfies [
-          string,
-          ReactNode,
-        ][])
-      : []),
-  ];
+  const hasDescription = [
+    detail.flavor,
+    detail.lines,
+    detail.enchants,
+    detail.addedTraits,
+  ].some(({ length }) => length > 0);
+  const infoItems = (
+    [
+      [t.thing.category, categoryValue],
+      [t.thing.weight, info.weightText],
+      [t.thing.material, info.materialName],
+      [t.thing.value, info.value?.toLocaleString()],
+      [t.common.level, `${info.level}`],
+      [t.thing.chance, info.chance?.toLocaleString()],
+      ...info.extras.map(({ label, value }): [string, ReactNode] => [
+        label,
+        value,
+      ]),
+      ...(info.stats
+        ? ([
+            [info.statLabels.dmg, info.stats.dmg],
+            [info.statLabels.hit, `${info.stats.hit}`],
+            [info.statLabels.dv, `${info.stats.dv}`],
+            [info.statLabels.pv, `${info.stats.pv}`],
+            [info.statLabels.pen, `${info.stats.penetration}%`],
+          ] satisfies [string, ReactNode][])
+        : []),
+      [t.thing.disassembly, disassemblyValue],
+      [t.thing.craftSkill, info.craftSkill],
+    ] satisfies [string, ReactNode][]
+  ).filter(([, value]) => value !== undefined);
 
   return (
     <Container maxWidth="md">
@@ -263,7 +266,7 @@ export default function ThingDetailView({ version, id }: ThingDetailViewProps) {
             </Box>
           )}
 
-          <Divider sx={{ my: 3 }} />
+          {hasDescription && <Divider sx={{ my: 3 }} />}
 
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             {detail.flavor && (

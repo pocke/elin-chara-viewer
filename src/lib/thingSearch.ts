@@ -202,10 +202,10 @@ export const thingGridRow = (
 ): ThingGridRow => {
   const values: ThingGridRow['values'] = {
     level: row.level,
-    value: row.value,
-    weight: row.weight,
-    chance: row.chance,
-    quality: row.quality,
+    value: row.value ?? null,
+    weight: row.weight ?? null,
+    chance: row.chance ?? null,
+    quality: row.quality ?? null,
     dmg: row.stats?.dmgAverage ?? null,
     hit: row.stats?.hit ?? null,
     dv: row.stats?.dv ?? null,
@@ -213,7 +213,7 @@ export const thingGridRow = (
     penetration: row.stats?.penetration ?? null,
     nutrition: row.nutrition,
     hardness: row.hardness,
-    electricity: row.electricity,
+    electricity: row.electricity ?? null,
   };
   if (extra) {
     for (const [alias, value] of Object.entries(extra.enchantValues)) {

@@ -10,7 +10,6 @@ import {
   categoryChain,
   categoryName,
   CategorySchema,
-  derivedThingsOf,
   isCategoryDescendantOf,
   langGeneralText,
   materialByAlias,
@@ -22,12 +21,18 @@ import {
   ThingRow,
   traitName,
 } from './models/thing';
+import {
+  Crafting,
+  craftingOf,
+  ingredientExists,
+  realThings,
+} from './models/crafting';
+import { allTiles, tileById, tileName } from './models/tile';
 import { craftNumOf, formatDisassembleChance } from './thingDisassemble';
 import {
   crafterOf,
   crafterProductOf,
   craftSkillsOf,
-  factoriesMadeBy,
   factoryOf,
   parseComponents,
   parseCrafterIngredients,
@@ -41,7 +46,8 @@ import {
   WEAPON_RECIPE_IDS,
 } from './thingRecipe';
 
-// A link to a thing or to a category page, or a text without a link.
+// A link to a thing, a tile or a category page, or a text without a link. A
+// tile is linked as a thing.
 export interface ThingRecipeTarget {
   kind: 'thing' | 'category' | 'text';
   id: string;
@@ -78,8 +84,8 @@ export interface ThingRecipe {
   ingredients: ThingRecipeIngredient[];
 }
 
-// Crafting is from the components column of things.csv, processing from
-// recipes.csv.
+// Crafting is from the components column of things.csv and the tile tables,
+// processing from recipes.csv.
 export interface ByRecipeKind<T> {
   crafting: T[];
   processing: T[];
@@ -100,6 +106,8 @@ interface RecipeEntry {
   rejectsFishSlices?: true;
 }
 
+type CraftingEntry = RecipeEntry & { level: number };
+
 // The element of hand crafting (ActQuickCraft).
 const QUICK_CRAFT_ELEMENT_ID = '6012';
 
@@ -109,16 +117,13 @@ const recipeBuilder = (
   pageIds: ReadonlySet<string>
 ) => {
   const t = resources[toLanguage(locale)].thing;
+  const exists = (candidate: RecipeCandidate): boolean =>
+    ingredientExists(version, candidate);
   const recipeRows = hasTable(version, 'recipes')
     ? all(version, 'recipes', RecipeSchema).filter(
         (row) => !row.tag.split(',').includes('debug')
       )
     : [];
-
-  const exists = ({ id, category }: RecipeCandidate): boolean =>
-    category
-      ? categoryById(version, id) !== undefined
-      : thingById(version, id) !== undefined;
 
   // As the game writes a material: "丸太(炭)".
   const withMaterial = (name: string, tag: string): string => {
@@ -148,8 +153,11 @@ const recipeBuilder = (
       if (pageIds.has(id)) kind = 'category';
     } else {
       const row = thingById(version, id);
-      if (row) {
-        name = thingDisplayName(version, row, locale);
+      const tile = row ? undefined : tileById(version, id);
+      if (row || tile) {
+        name = row
+          ? thingDisplayName(version, row, locale)
+          : tileName(version, tile!, locale);
         kind = 'thing';
       }
     }
@@ -184,66 +192,49 @@ const recipeBuilder = (
     return drawn.map((row) => ({ id: row.id, chance: row.chance / total }));
   };
 
-  // Those that others are derived from are left out of what can be crafted and
-  // of what crafts.
-  // https://github.com/Elin-Modding-Resources/Elin-Decompiled/blob/main/Elin/RecipeManager.cs
-  const realThings = allThings(version).filter(
-    ({ id }) => derivedThingsOf(version, id).length === 0
-  );
+  const craftingEntry = (
+    id: string,
+    level: number,
+    { facilityIds, ingredients }: Crafting,
+    quantity: number
+  ): CraftingEntry => ({
+    product: { id, category: false },
+    level,
+    // Crafting takes an artifact without the tag allowIngredient only as an
+    // ingredient that names its own id (Card.IsExcludeFromCraft).
+    // https://github.com/Elin-Modding-Resources/Elin-Decompiled/blob/main/Elin/Card.cs
+    takesArtifactsOnlyByName: true,
+    facilityIds,
+    outcomes: WEAPON_RECIPE_IDS.includes(id) ? weaponOutcomes() : [],
+    quantity: { count: quantity, kind: 'fixed' },
+    ingredients,
+  });
 
-  // The things that can craft each factory, the one with the factory's own id
-  // first.
-  const facilityIdsByFactory = new Map<string, string[]>();
-  for (const { id, _origin, trait } of realThings) {
-    // https://github.com/Elin-Modding-Resources/Elin-Decompiled/blob/main/Elin/Trait.cs
-    for (const factory of factoriesMadeBy(_origin || id, trait)) {
-      const ids = facilityIdsByFactory.get(factory) ?? [];
-      facilityIdsByFactory.set(
-        factory,
-        id === factory ? [id, ...ids] : [...ids, id]
-      );
-    }
-  }
-
-  const craftingEntries = (): RecipeEntry[] => {
-    // The game sorts by the required skill before the level, but a facility
-    // needs a single one. Its sort is not stable, so the things of the same
-    // level are put in the order of things.csv, which the game sorts them from.
-    // https://github.com/Elin-Modding-Resources/Elin-Decompiled/blob/main/Elin/LayerCraft.cs
-    // https://github.com/Elin-Modding-Resources/Elin-Decompiled/blob/main/Elin/Recipe.cs
-    const byLevel = [...realThings].sort(
-      (a, b) => a.LV - b.LV || a.__meta.defaultSortKey - b.__meta.defaultSortKey
+  // In the order of the tile tables.
+  const tileEntries = (): CraftingEntry[] =>
+    allTiles(version).map((tile) =>
+      craftingEntry(tile.id, tile.row.LV, tile, 1)
     );
-    return byLevel.flatMap((row) => {
-      const factory = factoryOf(row.factory);
-      const parsed = factory && parseComponents(row.components);
-      const ingredients = parsed && resolveIngredients(parsed, exists);
-      if (!factory || !ingredients) return [];
 
-      const facilityIds =
-        factory === SELF_FACTORY
-          ? [SELF_FACTORY]
-          : (facilityIdsByFactory.get(factory) ?? []);
-      // The game does not list a recipe whose facility it does not have.
-      // https://github.com/Elin-Modding-Resources/Elin-Decompiled/blob/main/Elin/RecipeManager.cs
-      if (facilityIds.length === 0) return [];
-
-      return [
-        {
-          product: { id: row.id, category: false },
-          level: row.LV,
-          // Crafting takes an artifact without the tag allowIngredient only as
-          // an ingredient that names its own id (Card.IsExcludeFromCraft).
-          // https://github.com/Elin-Modding-Resources/Elin-Decompiled/blob/main/Elin/Card.cs
-          takesArtifactsOnlyByName: true,
-          facilityIds,
-          outcomes: WEAPON_RECIPE_IDS.includes(row.id) ? weaponOutcomes() : [],
-          quantity: { count: craftNumOf(row), kind: 'fixed' },
-          ingredients,
-        },
-      ];
+  const thingEntries = (): CraftingEntry[] =>
+    realThings(version).flatMap((row) => {
+      const crafting = craftingOf(
+        version,
+        factoryOf(row.factory),
+        parseComponents(row.components)
+      );
+      return crafting
+        ? [craftingEntry(row.id, row.LV, crafting, craftNumOf(row))]
+        : [];
     });
-  };
+
+  // The game sorts by the required skill before the level, but a facility needs
+  // a single one. Its sort is not stable, so the recipes of the same level are
+  // left in the order that the game registers and then sorts them from.
+  // https://github.com/Elin-Modding-Resources/Elin-Decompiled/blob/main/Elin/LayerCraft.cs
+  // https://github.com/Elin-Modding-Resources/Elin-Decompiled/blob/main/Elin/Recipe.cs
+  const craftingEntries = (tiles: CraftingEntry[]): CraftingEntry[] =>
+    [...thingEntries(), ...tiles].sort((a, b) => a.level - b.level);
 
   const dyeCategoryIds = all(version, 'categories', CategorySchema)
     .filter((category) => category.tag.split(',').includes('dye'))
@@ -252,7 +243,7 @@ const recipeBuilder = (
   // The crafting tools of each factory. The number of ingredients is that of
   // the first one.
   const craftersByFactory = new Map<string, { id: string; numIng: number }[]>();
-  for (const { id, trait } of realThings) {
+  for (const { id, trait } of realThings(version)) {
     const crafter = crafterOf(trait);
     if (!crafter) continue;
     craftersByFactory.set(crafter.factory, [
@@ -360,9 +351,9 @@ const recipeBuilder = (
     return names.join(t.craftSkillSeparator) || undefined;
   };
 
-  const thingRecipes = (row: ThingRow) => {
+  const recipeLists = () => {
     const entries: ByRecipeKind<RecipeEntry> = {
-      crafting: craftingEntries(),
+      crafting: craftingEntries(tileEntries()),
       processing: recipeRows.flatMap(processingEntry),
     };
     const listed = (
@@ -376,9 +367,16 @@ const recipeBuilder = (
         .filter(includes)
         .map((entry) => recipeOf(entry, matches)),
     });
+    const makes = (id: string): ByRecipeKind<ThingRecipe> =>
+      listed(
+        ({ product, outcomes }) =>
+          product?.id === id || outcomes.some((outcome) => outcome.id === id)
+      );
+    return { listed, makes };
+  };
 
-    const makes = ({ product, outcomes }: RecipeEntry): boolean =>
-      product?.id === row.id || outcomes.some(({ id }) => id === row.id);
+  const thingRecipes = (row: ThingRow) => {
+    const { listed, makes } = recipeLists();
 
     const categoryIds = new Set(
       categoryChain(version, row.category).map(({ id }) => id)
@@ -413,14 +411,14 @@ const recipeBuilder = (
     );
     const craftSkill = craftSkillOf(row, craftables.crafting);
     return {
-      recipes: listed(makes),
+      recipes: makes(row.id),
       uses: listed(takes, countsAs),
       craftables,
       ...(craftSkill && { craftSkill }),
     };
   };
 
-  return thingRecipes;
+  return { thingRecipes, makes: (id: string) => recipeLists().makes(id) };
 };
 
 /** pageIds are the ids of the categories that have a page. */
@@ -434,4 +432,13 @@ export const thingRecipesOf = (
   uses: ByRecipeKind<ThingRecipe>;
   craftables: ByRecipeKind<ThingRecipe>;
   craftSkill?: string;
-} => recipeBuilder(version, locale, pageIds)(row);
+} => recipeBuilder(version, locale, pageIds).thingRecipes(row);
+
+/** The recipes that make the tile. */
+export const tileRecipesOf = (
+  version: GameVersion,
+  id: string,
+  locale: string,
+  pageIds: ReadonlySet<string>
+): ByRecipeKind<ThingRecipe> =>
+  recipeBuilder(version, locale, pageIds).makes(id);
