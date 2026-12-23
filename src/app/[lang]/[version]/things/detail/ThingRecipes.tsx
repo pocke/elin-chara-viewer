@@ -228,6 +228,7 @@ export function ThingCraftableSection({
   craftables: ThingCraftable[];
 }) {
   const { t } = useTranslation();
+  const showsLevel = craftables.some(({ level }) => level !== null);
 
   return (
     <Box>
@@ -246,6 +247,11 @@ export function ThingCraftableSection({
               <TableCell sx={{ width: '40%' }}>
                 {t.thing.craftableItem}
               </TableCell>
+              {showsLevel && (
+                <TableCell sx={{ whiteSpace: 'nowrap' }}>
+                  {t.common.level}
+                </TableCell>
+              )}
               <TableCell>{t.thing.recipeIngredients}</TableCell>
             </TableRow>
           </TableHead>
@@ -266,6 +272,7 @@ export function ThingCraftableSection({
                     </Box>
                   )}
                 </TableCell>
+                {showsLevel && <TableCell>{craftable.level}</TableCell>}
                 <TableCell sx={{ overflowWrap: 'anywhere' }}>
                   <Ingredients
                     version={version}

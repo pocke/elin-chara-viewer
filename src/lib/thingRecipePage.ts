@@ -74,6 +74,9 @@ export interface ThingRecipe {
 export interface ThingCraftable {
   // null when the recipe only names what it is drawn from.
   product: ThingRecipeTarget | null;
+  // The level of a crafted thing, which the list is sorted by; null for a
+  // processing recipe.
+  level: number | null;
   outcomes: ThingRecipeOutcome[];
   quantity: string;
   ingredients: ThingRecipeIngredient[];
@@ -329,7 +332,15 @@ const recipeBuilder = (
 
   const craftablesOf = (facility: ThingRow): ByRecipeKind<ThingCraftable> => {
     const factories = new Set(factoriesMadeBy(facility.id, facility.trait));
-    const crafting = allThings(version).flatMap((row) => {
+    // The game sorts by the required skill before the level, but a facility
+    // needs a single one. Its sort is not stable, so the things of the same
+    // level are put in the order of things.csv, which the game sorts them from.
+    // https://github.com/Elin-Modding-Resources/Elin-Decompiled/blob/main/Elin/LayerCraft.cs
+    // https://github.com/Elin-Modding-Resources/Elin-Decompiled/blob/main/Elin/Recipe.cs
+    const byLevel = [...allThings(version)].sort(
+      (a, b) => a.LV - b.LV || a.__meta.defaultSortKey - b.__meta.defaultSortKey
+    );
+    const crafting = byLevel.flatMap((row) => {
       const factory = factoryOf(row.factory);
       if (!factory || !factories.has(factory)) return [];
 
@@ -338,6 +349,7 @@ const recipeBuilder = (
         ? [
             {
               product: thingTarget(row),
+              level: row.LV,
               outcomes: recipe.outcomes,
               quantity: recipe.quantity,
               ingredients: recipe.ingredients,
@@ -356,6 +368,7 @@ const recipeBuilder = (
             ? [
                 {
                   product: recipe.product,
+                  level: null,
                   outcomes: recipe.outcomes,
                   quantity: recipe.quantity,
                   ingredients: recipe.ingredients,

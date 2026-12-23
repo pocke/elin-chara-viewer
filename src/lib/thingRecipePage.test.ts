@@ -17,6 +17,7 @@ const THING_COLUMNS = [
   'factory',
   'components',
   'chance',
+  'LV',
 ] as const;
 const CATEGORY_COLUMNS = ['id', 'name_JP', 'name', '_parent', 'tag'] as const;
 const RECIPE_COLUMNS = [
@@ -56,6 +57,7 @@ const things = toCsv(THING_COLUMNS, [
     category: 'wood',
     trait: 'AmmoArrow',
     factory: 'bench',
+    LV: '5',
     components: 'plank@carbone',
   },
   {
@@ -200,7 +202,26 @@ const things = toCsv(THING_COLUMNS, [
     name: 'gel',
     category: 'wood',
     factory: 'bench',
+    LV: '5',
     components: 'plank@gelatin',
+  },
+  {
+    id: 'abacus',
+    name_JP: 'そろばん',
+    name: 'abacus',
+    category: 'wood',
+    factory: 'bench',
+    LV: '5',
+    components: 'plank',
+  },
+  {
+    id: 'stool',
+    name_JP: '椅子',
+    name: 'stool',
+    category: 'wood',
+    factory: 'bench',
+    LV: '2',
+    components: 'plank',
   },
   {
     id: 'writer',
@@ -483,13 +504,16 @@ describe('the recipes of a thing detail', () => {
 });
 
 describe('the craftables of a thing detail', () => {
-  it('lists the things of the facility in the order of things.csv', () => {
+  it('lists the crafting by level, then by the row of things.csv', () => {
     const { crafting, processing } = detail('bench').craftables;
     expect(crafting.map(({ product }) => product)).toEqual([
+      link('stool', '椅子'),
       link('arrow', '矢'),
       link('gel', 'ゲル'),
+      link('abacus', 'そろばん'),
     ]);
-    expect(crafting[0].quantity).toBe('×40');
+    expect(crafting.map(({ level }) => level)).toEqual([2, 5, 5, 5]);
+    expect(crafting[1].quantity).toBe('×40');
     expect(processing).toEqual([]);
   });
 
@@ -507,6 +531,7 @@ describe('the craftables of a thing detail', () => {
       processing: [
         {
           product: link('log', '丸太(炭)'),
+          level: null,
           outcomes: [],
           quantity: '×2〜(ランダム)',
           ingredients: [
@@ -515,6 +540,7 @@ describe('the craftables of a thing detail', () => {
         },
         {
           product: link('rope', '縄'),
+          level: null,
           outcomes: [],
           quantity: '',
           ingredients: [
