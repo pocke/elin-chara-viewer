@@ -28,6 +28,9 @@ const ThingColumnsSchema = z.object({
   factory: z.string().default(''),
   detail_JP: z.string().default(''),
   detail: z.string().default(''),
+  // The id of the thing that this one is derived from. The older versions do not
+  // have the column.
+  _origin: z.string().default(''),
   raw: z.record(z.string(), z.string()),
 });
 
@@ -102,6 +105,17 @@ const thingMap = byVersion(
     new Map(all(version, 'things', ThingSchema).map((row) => [row.id, row]))
 );
 
+const derivedMap = byVersion((version) => {
+  const derived = new Map<string, ThingRow[]>();
+  for (const row of all(version, 'things', ThingSchema)) {
+    if (!row._origin) continue;
+    const rows = derived.get(row._origin) ?? [];
+    rows.push(row);
+    derived.set(row._origin, rows);
+  }
+  return derived;
+});
+
 const categoryMap = byVersion(
   (version) =>
     new Map(
@@ -135,6 +149,15 @@ export const thingById = (
   version: GameVersion,
   id: string
 ): ThingRow | undefined => thingMap(version).get(id);
+
+/**
+ * The things derived from the thing, in the order of things.csv. A thing with
+ * any is never in the game itself: one of them is made in its place
+ * (ThingGen._Create).
+ * https://github.com/Elin-Modding-Resources/Elin-Decompiled/blob/main/Elin/ThingGen.cs
+ */
+export const derivedThingsOf = (version: GameVersion, id: string): ThingRow[] =>
+  derivedMap(version).get(id) ?? [];
 
 const capitalize = (text: string): string =>
   text.charAt(0).toUpperCase() + text.slice(1);

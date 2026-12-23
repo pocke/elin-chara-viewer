@@ -10,6 +10,7 @@ import {
   categoryChain,
   categoryName,
   CategorySchema,
+  derivedThingsOf,
   isCategoryDescendantOf,
   langGeneralText,
   materialByAlias,
@@ -19,6 +20,7 @@ import {
   thingById,
   thingDisplayName,
   ThingRow,
+  traitName,
 } from './models/thing';
 import { craftNumOf, formatDisassembleChance } from './thingDisassemble';
 import {
@@ -94,7 +96,8 @@ interface RecipeEntry {
   quantity: RecipeQuantity;
   ingredients: RecipeIngredient[];
   rejectsArtifacts?: true;
-  rejectsArtifactsByCategory?: true;
+  takesArtifactsOnlyByName?: true;
+  rejectsFishSlices?: true;
 }
 
 // The element of hand crafting (ActQuickCraft).
@@ -181,11 +184,19 @@ const recipeBuilder = (
     return drawn.map((row) => ({ id: row.id, chance: row.chance / total }));
   };
 
+  // Those that others are derived from are left out of what can be crafted and
+  // of what crafts.
+  // https://github.com/Elin-Modding-Resources/Elin-Decompiled/blob/main/Elin/RecipeManager.cs
+  const realThings = allThings(version).filter(
+    ({ id }) => derivedThingsOf(version, id).length === 0
+  );
+
   // The things that can craft each factory, the one with the factory's own id
   // first.
   const facilityIdsByFactory = new Map<string, string[]>();
-  for (const { id, trait } of allThings(version)) {
-    for (const factory of factoriesMadeBy(id, trait)) {
+  for (const { id, _origin, trait } of realThings) {
+    // https://github.com/Elin-Modding-Resources/Elin-Decompiled/blob/main/Elin/Trait.cs
+    for (const factory of factoriesMadeBy(_origin || id, trait)) {
       const ids = facilityIdsByFactory.get(factory) ?? [];
       facilityIdsByFactory.set(
         factory,
@@ -200,7 +211,7 @@ const recipeBuilder = (
     // level are put in the order of things.csv, which the game sorts them from.
     // https://github.com/Elin-Modding-Resources/Elin-Decompiled/blob/main/Elin/LayerCraft.cs
     // https://github.com/Elin-Modding-Resources/Elin-Decompiled/blob/main/Elin/Recipe.cs
-    const byLevel = [...allThings(version)].sort(
+    const byLevel = [...realThings].sort(
       (a, b) => a.LV - b.LV || a.__meta.defaultSortKey - b.__meta.defaultSortKey
     );
     return byLevel.flatMap((row) => {
@@ -222,9 +233,9 @@ const recipeBuilder = (
           product: { id: row.id, category: false },
           level: row.LV,
           // Crafting takes an artifact without the tag allowIngredient only as
-          // an ingredient that names it (Card.IsExcludeFromCraft).
+          // an ingredient that names its own id (Card.IsExcludeFromCraft).
           // https://github.com/Elin-Modding-Resources/Elin-Decompiled/blob/main/Elin/Card.cs
-          rejectsArtifactsByCategory: true,
+          takesArtifactsOnlyByName: true,
           facilityIds,
           outcomes: WEAPON_RECIPE_IDS.includes(row.id) ? weaponOutcomes() : [],
           quantity: { count: craftNumOf(row), kind: 'fixed' },
@@ -241,7 +252,7 @@ const recipeBuilder = (
   // The crafting tools of each factory. The number of ingredients is that of
   // the first one.
   const craftersByFactory = new Map<string, { id: string; numIng: number }[]>();
-  for (const { id, trait } of allThings(version)) {
+  for (const { id, trait } of realThings) {
     const crafter = crafterOf(trait);
     if (!crafter) continue;
     craftersByFactory.set(crafter.factory, [
@@ -278,6 +289,9 @@ const recipeBuilder = (
               ...(product.material && { tag: product.material }),
             },
         level: null,
+        // No crafting tool takes a slice of fish (TraitCrafter.IsIngredient).
+        // https://github.com/Elin-Modding-Resources/Elin-Decompiled/blob/main/Elin/TraitCrafter.cs
+        rejectsFishSlices: true,
         // No rune mold takes an artifact (TraitRuneMold.IsIngredient).
         // https://github.com/Elin-Modding-Resources/Elin-Decompiled/blob/main/Elin/TraitRuneMold.cs
         ...(row.factory === 'RuneMold' && { rejectsArtifacts: true as const }),
@@ -366,9 +380,6 @@ const recipeBuilder = (
     const makes = ({ product, outcomes }: RecipeEntry): boolean =>
       product?.id === row.id || outcomes.some(({ id }) => id === row.id);
 
-    // The game also takes the things whose _origin is the ingredient, which
-    // things.csv does not have.
-    // https://github.com/Elin-Modding-Resources/Elin-Decompiled/blob/main/Elin/TraitCrafter.cs
     const categoryIds = new Set(
       categoryChain(version, row.category).map(({ id }) => id)
     );
@@ -377,17 +388,22 @@ const recipeBuilder = (
     const allowed = row.tag.split(',').includes('allowIngredient');
     const countsAs = (
       { id, category, any }: RecipeCandidate,
-      { rejectsArtifactsByCategory }: RecipeEntry
+      { takesArtifactsOnlyByName }: RecipeEntry
     ): boolean => {
       // "any" of the dye maker leaves out the dye itself and artifacts
       // (TraitCrafter.IsIngredient).
       if (any && (artifact || row.id === 'dye')) return false;
-      if (!category) return id === row.id;
-      if (artifact && !allowed && rejectsArtifactsByCategory) return false;
-      return categoryIds.has(id);
+      // An ingredient also takes the things whose _origin it is.
+      // https://github.com/Elin-Modding-Resources/Elin-Decompiled/blob/main/Elin/Props.cs
+      // https://github.com/Elin-Modding-Resources/Elin-Decompiled/blob/main/Elin/TraitCrafter.cs
+      if (!category && id === row.id) return true;
+      if (artifact && !allowed && takesArtifactsOnlyByName) return false;
+      return category ? categoryIds.has(id) : id === row._origin;
     };
+    const fishSlice = traitName(row) === 'FoodFishSlice';
     const takes = (entry: RecipeEntry): boolean =>
       !(artifact && entry.rejectsArtifacts) &&
+      !(fishSlice && entry.rejectsFishSlices) &&
       entry.ingredients.some(({ candidates }) =>
         candidates.some((candidate) => countsAs(candidate, entry))
       );
