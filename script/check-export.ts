@@ -30,9 +30,9 @@ const MIN_ROWS_FOR_RATIO = 10;
 
 // Tables that ElinMiscMod builds itself instead of reading a source sheet. It
 // writes their header as a literal, so none of the IL walk's damage applies.
-const FIXED_HEADERS: Record<string, string[]> = {
-  zoneCharas: ['zone', 'lv', 'file', 'festival', 'chara', 'x', 'z'],
-};
+const FIXED_HEADERS = new Map<string, string[]>([
+  ['zoneCharas', ['zone', 'lv', 'file', 'festival', 'chara', 'x', 'z']],
+]);
 
 const readCsv = (file: string): string[][] =>
   parse(fs.readFileSync(file, 'utf8'), {
@@ -176,7 +176,7 @@ function checkTable(
     findings.push({ level: 'error', table, message: 'no data rows' });
   }
 
-  const fixedHeader = FIXED_HEADERS[table];
+  const fixedHeader = FIXED_HEADERS.get(table);
   if (fixedHeader !== undefined) {
     if (header.join(',') !== fixedHeader.join(',')) {
       findings.push({
@@ -271,6 +271,15 @@ function checkExport(dir: string, baselineDir: string | null): Finding[] {
           level: 'warn',
           table: '-',
           message: `tables changed: -[${missing.join(', ')}] +[${added.join(', ')}]`,
+        });
+      }
+      // CsvExport.Run catches and only logs ZoneCharaExport.Run's exceptions,
+      // so one thrown before it opens the file leaves no file behind.
+      for (const table of missing.filter((table) => FIXED_HEADERS.has(table))) {
+        findings.push({
+          level: 'error',
+          table,
+          message: 'missing, though the baseline has it',
         });
       }
     } catch (error) {
