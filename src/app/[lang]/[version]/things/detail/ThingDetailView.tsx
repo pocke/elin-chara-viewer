@@ -25,7 +25,7 @@ import { GameVersion } from '@/lib/db';
 import { useTranslation } from '@/lib/simple-i18n';
 import { thingCategoryPath } from '@/lib/thingCategories';
 import { thingDetail } from '@/lib/thingPage';
-import { ThingCraftable } from '@/lib/thingRecipePage';
+import { ByRecipeKind, ThingRecipe } from '@/lib/thingRecipePage';
 import { ThingCraftableSection, ThingRecipeSection } from './ThingRecipes';
 
 interface ThingDetailViewProps {
@@ -131,9 +131,43 @@ export default function ThingDetailView({ version, id }: ThingDetailViewProps) {
         );
     }
   })();
-  const craftableSections: [string, ThingCraftable[]][] = [
-    [t.thing.craftingItemsHeading, detail.craftables.crafting],
-    [t.thing.processingItemsHeading, detail.craftables.processing],
+  const countOf = (recipes: ByRecipeKind<ThingRecipe>) =>
+    recipes.crafting.length + recipes.processing.length;
+  const { recipes, uses, craftables, recipeHeadings } = detail;
+  const thing = { version, selfId: detail.id };
+  const recipeSections: [string, ReactNode][] = [
+    [
+      'makes',
+      countOf(recipes) > 0 && (
+        <ThingRecipeSection
+          {...thing}
+          heading={recipeHeadings.makes}
+          recipes={recipes}
+        />
+      ),
+    ],
+    [
+      'uses',
+      countOf(uses) > 0 && (
+        <ThingRecipeSection
+          {...thing}
+          heading={`${recipeHeadings.uses} (${countOf(uses)})`}
+          recipes={uses}
+        />
+      ),
+    ],
+    ...(['crafting', 'processing'] as const).map(
+      (kind): [string, ReactNode] => [
+        kind,
+        craftables[kind].length > 0 && (
+          <ThingCraftableSection
+            {...thing}
+            heading={`${recipeHeadings[kind]} (${craftables[kind].length})`}
+            recipes={craftables[kind]}
+          />
+        ),
+      ]
+    ),
   ];
   const infoItems: [string, ReactNode][] = [
     [t.thing.category, categoryValue],
@@ -271,27 +305,12 @@ export default function ThingDetailView({ version, id }: ThingDetailViewProps) {
               </Box>
             </Box>
 
-            {(detail.recipes.crafting.length > 0 ||
-              detail.recipes.processing.length > 0) && (
-              <>
-                <Divider sx={{ my: 3 }} />
-                <ThingRecipeSection
-                  version={version}
-                  recipes={detail.recipes}
-                />
-              </>
-            )}
-
-            {craftableSections.map(
-              ([heading, craftables]) =>
-                craftables.length > 0 && (
-                  <Fragment key={heading}>
+            {recipeSections.map(
+              ([key, section]) =>
+                section && (
+                  <Fragment key={key}>
                     <Divider sx={{ my: 3 }} />
-                    <ThingCraftableSection
-                      version={version}
-                      heading={heading}
-                      craftables={craftables}
-                    />
+                    {section}
                   </Fragment>
                 )
             )}

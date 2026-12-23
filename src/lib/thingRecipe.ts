@@ -9,6 +9,9 @@ export interface RecipeCandidate {
   category: boolean;
   // The material or the race tag that the ingredient has to have.
   tag?: string;
+  // Set on the categories that "any" expands to, which do not take every thing
+  // in them.
+  any?: true;
 }
 
 export interface RecipeIngredient {
@@ -181,7 +184,10 @@ export const parseCrafterIngredients = (
       count: 1,
       candidates: column.split(',').flatMap((text) => {
         if (text === ANY_DYE) {
-          return dyeCategoryIds.map((id) => candidateOf(id, true, undefined));
+          return dyeCategoryIds.map((id) => ({
+            ...candidateOf(id, true, undefined),
+            any: true as const,
+          }));
         }
         const [id, tag] = text.replace(/^#/, '').split('@');
         return [candidateOf(id, text.startsWith('#'), tag)];

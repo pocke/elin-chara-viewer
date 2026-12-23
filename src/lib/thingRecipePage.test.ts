@@ -18,6 +18,8 @@ const THING_COLUMNS = [
   'components',
   'chance',
   'LV',
+  'quality',
+  'tag',
 ] as const;
 const CATEGORY_COLUMNS = ['id', 'name_JP', 'name', '_parent', 'tag'] as const;
 const RECIPE_COLUMNS = [
@@ -177,6 +179,16 @@ const things = toCsv(THING_COLUMNS, [
     category: 'wood',
     trait: 'Workbench',
   },
+  // Listed before the wooden one, which is of a lower level.
+  {
+    id: 'weapon_anvil',
+    name_JP: '古の武器',
+    name: 'ancient weapon',
+    category: 'wood',
+    factory: 'smithy',
+    components: 'plank',
+    LV: '20',
+  },
   {
     id: 'weapon_wood',
     name_JP: '木の武器',
@@ -238,9 +250,39 @@ const things = toCsv(THING_COLUMNS, [
     category: 'wood',
     trait: 'DyeMaker',
   },
+  // Its category is a descendant of wood.
+  { id: 'oak', name_JP: '樫', name: 'oak', category: 'timber' },
+  // A fixed artifact.
+  {
+    id: 'relic',
+    name_JP: '遺物',
+    name: 'relic',
+    category: 'wood',
+    quality: '4',
+  },
+  { id: 'dye', name_JP: '染料', name: 'dye', category: 'wood' },
+  // An artifact that crafting takes by its category too.
+  {
+    id: 'blessed',
+    name_JP: '聖遺物',
+    name: 'blessed relic',
+    category: 'wood',
+    quality: '4',
+    tag: 'allowIngredient',
+  },
+  // Names the artifact itself.
+  {
+    id: 'shrine',
+    name_JP: '祠',
+    name: 'shrine',
+    category: 'wood',
+    factory: 'self',
+    components: 'relic',
+  },
 ]);
 const categories = toCsv(CATEGORY_COLUMNS, [
   { id: 'wood', name_JP: '木材', name: 'Wood', tag: 'dye' },
+  { id: 'timber', name_JP: '材木', name: 'Timber', _parent: 'wood' },
   { id: 'empty', name_JP: '空', name: 'Empty' },
   { id: 'bodyparts', name_JP: '部位', name: 'Body parts' },
   { id: 'organ', name_JP: '器官', name: 'Organ', _parent: 'bodyparts' },
@@ -352,6 +394,14 @@ beforeAll(() => {
           ing1: 'plank',
           ing2: 'rope',
         },
+        {
+          id: '8',
+          factory: 'RuneMold',
+          type: 'RuneMold',
+          num: '1',
+          ing1: '#wood',
+          ing2: 'notImplemented',
+        },
       ]),
     },
     {}
@@ -387,8 +437,9 @@ describe('the recipes of a thing detail', () => {
     expect(detail('bench').recipes).toEqual({
       crafting: [
         {
+          product: link('bench', '作業台'),
+          level: 0,
           facilities: [{ kind: 'text', id: 'self', name: '簡易製作' }],
-          variant: null,
           outcomes: [],
           quantity: '',
           ingredients: [
@@ -414,8 +465,9 @@ describe('the recipes of a thing detail', () => {
   it('links the facility and shows the yield and the material tag', () => {
     expect(detail('arrow').recipes.crafting).toEqual([
       {
+        product: link('arrow', '矢'),
+        level: 5,
         facilities: [link('bench', '作業台')],
-        variant: null,
         outcomes: [],
         quantity: '×40',
         ingredients: [
@@ -442,7 +494,8 @@ describe('the recipes of a thing detail', () => {
       processing: [
         {
           facilities: [link('kiln', 'かまど')],
-          variant: '丸太(炭)',
+          product: link('log', '丸太(炭)'),
+          level: null,
           quantity: '×2〜(ランダム)',
         },
       ],
@@ -454,7 +507,7 @@ describe('the recipes of a thing detail', () => {
   });
 
   it('names a material the same way for a product and an ingredient', () => {
-    expect(detail('log', 'en').recipes.processing[0].variant).toBe(
+    expect(detail('log', 'en').recipes.processing[0].product?.name).toBe(
       'log(Carbon)'
     );
     expect(
@@ -530,6 +583,7 @@ describe('the craftables of a thing detail', () => {
       crafting: [],
       processing: [
         {
+          facilities: [link('kiln', 'かまど')],
           product: link('log', '丸太(炭)'),
           level: null,
           outcomes: [],
@@ -539,6 +593,7 @@ describe('the craftables of a thing detail', () => {
           ],
         },
         {
+          facilities: [link('kiln', 'かまど')],
           product: link('rope', '縄'),
           level: null,
           outcomes: [],
@@ -564,6 +619,125 @@ describe('the craftables of a thing detail', () => {
   });
 });
 
+describe('the recipes that use a thing', () => {
+  const products = (id: string) => {
+    const { crafting, processing } = detail(id).uses;
+    return {
+      crafting: crafting.map(({ product }) => product?.id ?? null),
+      processing: processing.map(({ product }) => product?.id ?? null),
+    };
+  };
+
+  it('lists crafting by level then row, processing as in recipes.csv', () => {
+    // bench takes plank in two ingredients and is listed once. window and
+    // orphan cannot be crafted, and the recipe of the debug tag is skipped.
+    expect(products('plank')).toEqual({
+      crafting: [
+        'bench',
+        'stew',
+        'weapon_wood',
+        'stool',
+        'arrow',
+        'gel',
+        'abacus',
+        'weapon_anvil',
+      ],
+      processing: ['rune', null, 'rope', 'mold', 'talisman', 'rune'],
+    });
+  });
+
+  it('includes the recipes of its category and of an ancestor of it', () => {
+    // #wood of the workbench and of butchering, and any of the dye maker.
+    expect(products('oak')).toEqual({
+      crafting: ['bench'],
+      processing: [null, 'mold', 'rune'],
+    });
+  });
+
+  it('leaves out what a rune mold and any do not take from an artifact', () => {
+    expect(products('relic').processing).toEqual([null]);
+  });
+
+  it('takes an artifact for crafting only by its id', () => {
+    expect(products('relic').crafting).toEqual(['shrine']);
+  });
+
+  it('takes an artifact of allowIngredient by its category too', () => {
+    expect(products('blessed').crafting).toEqual(['bench']);
+  });
+
+  it('leaves out the dye from any of the dye maker', () => {
+    expect(products('dye').processing).toEqual([null, 'rune']);
+  });
+
+  it('matches a thing to an ingredient with a material tag', () => {
+    const arrow = detail('plank').uses.crafting.find(
+      ({ product }) => product?.id === 'arrow'
+    );
+    expect(arrow?.ingredients[0].candidates).toEqual([
+      { ...link('plank', '板(炭)'), matched: true },
+    ]);
+  });
+
+  it('marks the alternatives that the thing matches', () => {
+    expect(detail('rope').uses.crafting[0].ingredients).toEqual([
+      {
+        optional: false,
+        count: 4,
+        candidates: [
+          link('plank', '板'),
+          { ...link('rope', '縄'), matched: true },
+        ],
+      },
+      {
+        optional: true,
+        count: 1,
+        candidates: [{ ...woodCategory, matched: true }],
+      },
+      {
+        optional: false,
+        count: 1,
+        candidates: [{ kind: 'text', id: 'empty', name: '空(カテゴリ)' }],
+      },
+    ]);
+  });
+
+  it('marks no alternative in the other lists', () => {
+    const { recipes, craftables } = detail('bench');
+    for (const { ingredients } of [
+      ...recipes.crafting,
+      ...craftables.crafting,
+    ]) {
+      for (const { candidates } of ingredients) {
+        for (const candidate of candidates) {
+          expect(candidate).not.toHaveProperty('matched');
+        }
+      }
+    }
+  });
+
+  it('is empty for a thing that nothing takes', () => {
+    expect(detail('stew').uses).toEqual({ crafting: [], processing: [] });
+  });
+});
+
+describe('the headings of the recipes', () => {
+  it('name the thing', () => {
+    expect(detail('bench').recipeHeadings).toEqual({
+      makes: '作業台を作るレシピ',
+      uses: '作業台を使うレシピ',
+      crafting: '作業台でクラフトできるアイテム',
+      processing: '作業台で加工して作れるアイテム',
+    });
+    expect(detail('bench', 'en').recipeHeadings).toEqual({
+      makes: 'Recipes to make workbench',
+      uses: 'Recipes using workbench',
+      crafting: 'Items craftable at workbench',
+      processing: 'Items made by processing at workbench',
+    });
+  });
+});
+
 describe('the craft skill of a facility', () => {
   const skill = (id: string, locale = 'ja') =>
     detail(id, locale).info.craftSkill;
@@ -584,6 +758,14 @@ describe('the craft skill of a facility', () => {
 
   it('is absent for a thing that is not a facility', () => {
     expect(detail('plank').info).not.toHaveProperty('craftSkill');
+  });
+});
+
+describe('the recipes of a weapon', () => {
+  it('lists them by level, as the other lists', () => {
+    expect(
+      detail('dagger').recipes.crafting.map(({ product }) => product?.id)
+    ).toEqual(['weapon_wood', 'weapon_anvil']);
   });
 });
 
@@ -617,6 +799,7 @@ describe('the recipes whose product is random', () => {
   it('gives one of the weapons for a weapon recipe', () => {
     expect(detail('smithy').craftables.crafting).toMatchObject([
       { product: link('weapon_wood', '木の武器'), outcomes: weapons },
+      { product: link('weapon_anvil', '古の武器'), outcomes: weapons },
     ]);
     expect(detail('weapon_wood').recipes.crafting).toMatchObject([
       { outcomes: weapons },
@@ -626,6 +809,7 @@ describe('the recipes whose product is random', () => {
   it('shows the weapon recipe on the page of each weapon', () => {
     for (const id of ['dagger', 'sword']) {
       expect(detail(id).recipes.crafting).toMatchObject([
+        { facilities: [link('smithy', '鍛冶台')], outcomes: weapons },
         { facilities: [link('smithy', '鍛冶台')], outcomes: weapons },
       ]);
     }

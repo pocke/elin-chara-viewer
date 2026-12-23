@@ -47,12 +47,7 @@ import {
   pageCategoryIds,
   subtreeIds,
 } from './thingCategories';
-import {
-  ByRecipeKind,
-  ThingCraftable,
-  ThingRecipe,
-  thingRecipesOf,
-} from './thingRecipePage';
+import { ByRecipeKind, ThingRecipe, thingRecipesOf } from './thingRecipePage';
 import { resources, toLanguage } from './i18n-resources';
 
 export interface ThingListStats {
@@ -520,8 +515,15 @@ export interface ThingDetail {
   addedTraits: string[];
   raw: Record<string, string>;
   recipes: ByRecipeKind<ThingRecipe>;
+  uses: ByRecipeKind<ThingRecipe>;
   // What the thing makes as a facility or a crafting tool.
-  craftables: ByRecipeKind<ThingCraftable>;
+  craftables: ByRecipeKind<ThingRecipe>;
+  recipeHeadings: {
+    makes: string;
+    uses: string;
+    crafting: string;
+    processing: string;
+  };
 }
 
 const TACTICS_ELEMENT_ID = '132';
@@ -763,6 +765,21 @@ const disassemblyInfoOf = (
   }
 };
 
+const recipeHeadingsOf = (
+  name: string,
+  locale: string
+): ThingDetail['recipeHeadings'] => {
+  const t = resources[toLanguage(locale)].thing;
+  const withName = (template: string) =>
+    template.replace('{{name}}', () => name);
+  return {
+    makes: withName(t.recipeMakesHeading),
+    uses: withName(t.recipeUsesHeading),
+    crafting: withName(t.craftingItemsHeading),
+    processing: withName(t.processingItemsHeading),
+  };
+};
+
 export const thingDetail = (
   version: GameVersion,
   id: string,
@@ -774,7 +791,7 @@ export const thingDetail = (
   const equipment = isEquipment(version, row);
   const stats = parseBaseStats(row.offense, row.defense);
   const pageIds = new Set(thingCategoryPageIds(version));
-  const { recipes, craftables, craftSkill } = thingRecipesOf(
+  const { recipes, uses, craftables, craftSkill } = thingRecipesOf(
     version,
     row,
     locale,
@@ -824,6 +841,11 @@ export const thingDetail = (
     addedTraits: parseCraftBonuses(version, row.tag, locale).map(formatEnchant),
     raw: row.raw,
     recipes,
+    uses,
     craftables,
+    recipeHeadings: recipeHeadingsOf(
+      thingDisplayName(version, row, locale),
+      locale
+    ),
   };
 };

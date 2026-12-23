@@ -20,6 +20,7 @@ const category = (id: string, tag?: string) => ({
   ...thing(id, tag),
   category: true,
 });
+const anyOf = (id: string) => ({ ...category(id), any: true });
 const ingredient = (
   candidates: ReturnType<typeof thing>[],
   count = 1,
@@ -177,7 +178,7 @@ describe('parseCrafterIngredients', () => {
 
   it('expands any to the categories of the dye', () => {
     expect(parseCrafterIngredients(['any'], ['resource', 'junk'])).toEqual([
-      ingredient([category('resource'), category('junk')]),
+      ingredient([anyOf('resource'), anyOf('junk')]),
     ]);
   });
 });
