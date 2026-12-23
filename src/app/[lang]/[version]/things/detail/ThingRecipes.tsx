@@ -1,6 +1,16 @@
 'use client';
 
-import { Box, Link as MuiLink, Typography } from '@mui/material';
+import {
+  Box,
+  Link as MuiLink,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
+  Typography,
+} from '@mui/material';
 import { Fragment } from 'react';
 import { NoPrefetchLink as Link } from '@/components/NoPrefetchLink';
 import { GameVersion } from '@/lib/db';
@@ -8,6 +18,7 @@ import { useTranslation } from '@/lib/simple-i18n';
 import { thingCategoryPath } from '@/lib/thingCategories';
 import {
   ByRecipeKind,
+  ThingCraftable,
   ThingRecipe,
   ThingRecipeIngredient,
   ThingRecipeTarget,
@@ -173,6 +184,59 @@ export function ThingRecipeSection({
             )
         )}
       </Box>
+    </Box>
+  );
+}
+
+export function ThingCraftableSection({
+  version,
+  heading,
+  craftables,
+}: {
+  version: GameVersion;
+  heading: string;
+  craftables: ThingCraftable[];
+}) {
+  const { t } = useTranslation();
+
+  return (
+    <Box>
+      <Typography
+        variant="h6"
+        component="h2"
+        color="text.secondary"
+        gutterBottom
+      >
+        {`${heading} (${craftables.length})`}
+      </Typography>
+      <TableContainer>
+        <Table size="small" sx={{ '& .MuiTableCell-root': { px: 1 } }}>
+          <TableHead>
+            <TableRow>
+              <TableCell sx={{ width: '40%' }}>
+                {t.thing.craftableItem}
+              </TableCell>
+              <TableCell>{t.thing.recipeIngredients}</TableCell>
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {craftables.map((craftable, index) => (
+              <TableRow key={index}>
+                <TableCell sx={{ overflowWrap: 'anywhere' }}>
+                  <Target version={version} target={craftable.product} />
+                  {craftable.quantity && ` ${craftable.quantity}`}
+                </TableCell>
+                <TableCell sx={{ overflowWrap: 'anywhere' }}>
+                  <Ingredients
+                    version={version}
+                    ingredients={craftable.ingredients}
+                  />
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </TableContainer>
     </Box>
   );
 }

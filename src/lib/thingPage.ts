@@ -47,7 +47,12 @@ import {
   pageCategoryIds,
   subtreeIds,
 } from './thingCategories';
-import { ByRecipeKind, ThingRecipe, thingRecipesOf } from './thingRecipePage';
+import {
+  ByRecipeKind,
+  ThingCraftable,
+  ThingRecipe,
+  thingRecipesOf,
+} from './thingRecipePage';
 import { resources, toLanguage } from './i18n-resources';
 
 export interface ThingListStats {
@@ -491,6 +496,7 @@ export interface ThingDetailInfo {
   extras: ThingDetailExtra[];
   disassembly: ThingDisassemblyInfo;
   statLabels: ThingStatLabels;
+  craftSkill?: string;
   // The base stats of an equipment; null for anything else.
   stats: {
     dmg: string;
@@ -514,6 +520,8 @@ export interface ThingDetail {
   addedTraits: string[];
   raw: Record<string, string>;
   recipes: ByRecipeKind<ThingRecipe>;
+  // What the thing makes as a facility or a crafting tool.
+  craftables: ByRecipeKind<ThingCraftable>;
 }
 
 const TACTICS_ELEMENT_ID = '132';
@@ -766,6 +774,13 @@ export const thingDetail = (
   const equipment = isEquipment(version, row);
   const stats = parseBaseStats(row.offense, row.defense);
   const pageIds = new Set(thingCategoryPageIds(version));
+  const { recipes, craftables, craftSkill } = thingRecipesOf(
+    version,
+    row,
+    locale,
+    pageIds
+  );
+
   return {
     id: row.id,
     name: thingDisplayName(version, row, locale),
@@ -786,6 +801,7 @@ export const thingDetail = (
       extras: equipment ? [] : nonEquipmentExtras(version, row, locale),
       disassembly: disassemblyInfoOf(version, row, locale, pageIds),
       statLabels: thingStatLabels(version, locale),
+      ...(craftSkill && { craftSkill }),
       stats: equipment
         ? {
             dmg: formatDamage(stats),
@@ -807,6 +823,7 @@ export const thingDetail = (
       resources[toLanguage(locale)].thing.addedTraits,
     addedTraits: parseCraftBonuses(version, row.tag, locale).map(formatEnchant),
     raw: row.raw,
-    recipes: thingRecipesOf(version, row, locale, pageIds),
+    recipes,
+    craftables,
   };
 };

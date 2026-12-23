@@ -25,7 +25,8 @@ import { GameVersion } from '@/lib/db';
 import { useTranslation } from '@/lib/simple-i18n';
 import { thingCategoryPath } from '@/lib/thingCategories';
 import { thingDetail } from '@/lib/thingPage';
-import { ThingRecipeSection } from './ThingRecipes';
+import { ThingCraftable } from '@/lib/thingRecipePage';
+import { ThingCraftableSection, ThingRecipeSection } from './ThingRecipes';
 
 interface ThingDetailViewProps {
   version: GameVersion;
@@ -130,6 +131,10 @@ export default function ThingDetailView({ version, id }: ThingDetailViewProps) {
         );
     }
   })();
+  const craftableSections: [string, ThingCraftable[]][] = [
+    [t.thing.craftingItemsHeading, detail.craftables.crafting],
+    [t.thing.processingItemsHeading, detail.craftables.processing],
+  ];
   const infoItems: [string, ReactNode][] = [
     [t.thing.category, categoryValue],
     [t.thing.weight, info.weightText],
@@ -151,6 +156,12 @@ export default function ThingDetailView({ version, id }: ThingDetailViewProps) {
         ] satisfies [string, ReactNode][])
       : []),
     [t.thing.disassembly, disassemblyValue],
+    ...(info.craftSkill
+      ? ([[t.thing.craftSkill, info.craftSkill]] satisfies [
+          string,
+          ReactNode,
+        ][])
+      : []),
   ];
 
   return (
@@ -269,6 +280,20 @@ export default function ThingDetailView({ version, id }: ThingDetailViewProps) {
                   recipes={detail.recipes}
                 />
               </>
+            )}
+
+            {craftableSections.map(
+              ([heading, craftables]) =>
+                craftables.length > 0 && (
+                  <Fragment key={heading}>
+                    <Divider sx={{ my: 3 }} />
+                    <ThingCraftableSection
+                      version={version}
+                      heading={heading}
+                      craftables={craftables}
+                    />
+                  </Fragment>
+                )
             )}
 
             <Divider sx={{ my: 3 }} />

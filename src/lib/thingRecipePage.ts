@@ -1,13 +1,15 @@
-// The recipes of a thing detail.
+// The recipes of a thing detail, from the side of the product and of the
+// facility that crafts it.
 
 import { all, GameVersion, hasTable } from './db';
 import { resources, toLanguage } from './i18n-resources';
-import { elementById } from './models/element';
+import { elementByAlias, elementById } from './models/element';
 import {
   allThings,
   categoryById,
   categoryName,
   CategorySchema,
+  isCategoryDescendantOf,
   langGeneralText,
   materialByAlias,
   materialName,
@@ -21,6 +23,7 @@ import { craftNumOf } from './thingDisassemble';
 import {
   crafterOf,
   crafterProductOf,
+  craftSkillsOf,
   factoriesMadeBy,
   factoryOf,
   parseComponents,
@@ -53,6 +56,12 @@ export interface ThingRecipe {
   // The name of the product when the recipe fixes its material.
   variant: string | null;
   // Such as "×40" or "×2+"; empty for a single one.
+  quantity: string;
+  ingredients: ThingRecipeIngredient[];
+}
+
+export interface ThingCraftable {
+  product: ThingRecipeTarget;
   quantity: string;
   ingredients: ThingRecipeIngredient[];
 }
@@ -250,7 +259,63 @@ const recipeBuilder = (
     return { crafting, processing };
   };
 
-  return { recipesOf };
+  const craftablesOf = (facility: ThingRow): ByRecipeKind<ThingCraftable> => {
+    const factories = new Set(factoriesMadeBy(facility.id, facility.trait));
+    const crafting = allThings(version).flatMap((row) => {
+      const factory = factoryOf(row.factory);
+      if (!factory || !factories.has(factory)) return [];
+
+      const recipe = thingRecipe(row);
+      return recipe
+        ? [
+            {
+              product: thingTarget(row),
+              quantity: recipe.quantity,
+              ingredients: recipe.ingredients,
+            },
+          ]
+        : [];
+    });
+
+    const crafter = crafterOf(facility.trait);
+    const processing = crafter
+      ? recipeRows.flatMap((row) => {
+          if (row.factory !== crafter.factory) return [];
+
+          const recipe = crafterRecipe(row, crafter.numIng);
+          return recipe
+            ? [
+                {
+                  product: recipe.target,
+                  quantity: recipe.quantity,
+                  ingredients: recipe.ingredients,
+                },
+              ]
+            : [];
+        })
+      : [];
+
+    return { crafting, processing };
+  };
+
+  const craftSkillOf = (
+    facility: ThingRow,
+    { crafting }: ByRecipeKind<ThingCraftable>
+  ): string | undefined => {
+    const dishes = crafting.map(({ product }) =>
+      isCategoryDescendantOf(
+        version,
+        thingById(version, product.id)?.category ?? '',
+        'meal'
+      )
+    );
+    const names = craftSkillsOf(facility.trait, dishes).map(
+      (alias) => elementByAlias(version, alias)?.name(locale) || alias
+    );
+    return names.join(t.recipeSeparator) || undefined;
+  };
+
+  return { recipesOf, craftablesOf, craftSkillOf };
 };
 
 /** pageIds are the ids of the categories that have a page. */
@@ -259,5 +324,21 @@ export const thingRecipesOf = (
   row: ThingRow,
   locale: string,
   pageIds: ReadonlySet<string>
-): ByRecipeKind<ThingRecipe> =>
-  recipeBuilder(version, locale, pageIds).recipesOf(row);
+): {
+  recipes: ByRecipeKind<ThingRecipe>;
+  craftables: ByRecipeKind<ThingCraftable>;
+  craftSkill?: string;
+} => {
+  const { recipesOf, craftablesOf, craftSkillOf } = recipeBuilder(
+    version,
+    locale,
+    pageIds
+  );
+  const craftables = craftablesOf(row);
+  const craftSkill = craftSkillOf(row, craftables);
+  return {
+    recipes: recipesOf(row),
+    craftables,
+    ...(craftSkill && { craftSkill }),
+  };
+};

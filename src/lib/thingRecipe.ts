@@ -225,3 +225,63 @@ export const parseRecipeNum = (num: string): RecipeQuantity => ({
   count: Number.parseInt(num, 10) || 1,
   atLeast: num.includes('+'),
 });
+
+// TraitCrafter and its subclasses, by the first element of the trait column.
+const CRAFTER_TRAITS = new Set([
+  'AlchemyBench',
+  'Anvil',
+  'BBQ',
+  'BarrelMaker',
+  'Butcher',
+  'Cauldron',
+  'Chopper',
+  'CookerMicrowave',
+  'CookingPot',
+  'CookingStove',
+  'DyeMaker',
+  'EspressoMachine',
+  'GemCutter',
+  'Grindstone',
+  'Hearth',
+  'Incubator',
+  'Kiln',
+  'Loom',
+  'Mill',
+  'Mixer',
+  'Oven',
+  'RationMaker',
+  'RollingFortune',
+  'RuneMold',
+  'RuneMoldEarth',
+  'RuneMoldMana',
+  'RuneMoldSun',
+  'SawMill',
+  'ScratchMachine',
+  'Sculpture',
+  'Smelter',
+  'Spinner',
+  'StoneCutter',
+  'Stove',
+  'ToolAlchemy',
+  'ToolSculpture',
+  'ToolTalisman',
+  'ToolWrite',
+  'WoodMill',
+  'Workbench',
+  'WorkbenchFuel',
+]);
+
+/**
+ * The element aliases of the skills that a facility or a crafting tool uses
+ * (TraitCrafter.IDReqEle); empty for anything else. dishes tells whether each
+ * thing that it crafts is a dish, which only TraitCauldron looks at.
+ * https://github.com/Elin-Modding-Resources/Elin-Decompiled/blob/main/Elin/TraitCrafter.cs
+ * https://github.com/Elin-Modding-Resources/Elin-Decompiled/blob/main/Elin/TraitCauldron.cs
+ */
+export const craftSkillsOf = (trait: string, dishes: boolean[]): string[] => {
+  const [name, param = 'handicraft'] = trait.split(',');
+  if (!CRAFTER_TRAITS.has(name)) return [];
+  if (name === 'DyeMaker') return ['alchemy'];
+  if (name !== 'Cauldron' || dishes.length === 0) return [param];
+  return [...new Set(dishes.map((dish) => (dish ? 'cooking' : param)))];
+};

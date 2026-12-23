@@ -425,3 +425,88 @@ describe('the recipes of a thing detail', () => {
     ]);
   });
 });
+
+describe('the craftables of a thing detail', () => {
+  it('lists the things of the facility in the order of things.csv', () => {
+    const { crafting, processing } = detail('bench').craftables;
+    expect(crafting.map(({ product }) => product)).toEqual([
+      link('arrow', '矢'),
+      link('gel', 'ゲル'),
+    ]);
+    expect(crafting[0].quantity).toBe('×40');
+    expect(processing).toEqual([]);
+  });
+
+  it('lists a thing for each facility that the thing names', () => {
+    for (const id of ['camppot', 'cauldron', 'stove']) {
+      expect(
+        detail(id).craftables.crafting.map(({ product }) => product.id)
+      ).toEqual(['stew']);
+    }
+  });
+
+  it('lists the recipes of a crafter as processing', () => {
+    expect(detail('kiln').craftables).toEqual({
+      crafting: [],
+      processing: [
+        {
+          product: link('log', '丸太(炭)'),
+          quantity: '×2〜',
+          ingredients: [
+            { optional: false, count: 1, candidates: [link('log', '丸太')] },
+          ],
+        },
+        {
+          product: link('rope', '縄'),
+          quantity: '',
+          ingredients: [
+            { optional: false, count: 1, candidates: [link('plank', '板')] },
+          ],
+        },
+      ],
+    });
+  });
+
+  it('links the page of the category that the butchering gives', () => {
+    expect(detail('knife').craftables.processing[0].product).toEqual({
+      kind: 'category',
+      id: 'bodyparts',
+      name: '部位(カテゴリ)',
+    });
+  });
+
+  it('expands any to the categories tagged dye', () => {
+    expect(
+      detail('dyer').craftables.processing[0].ingredients[1].candidates
+    ).toEqual([woodCategory]);
+  });
+
+  it('has no recipes of crafters without recipes.csv', () => {
+    const none = { crafting: [], processing: [] };
+    expect(detail('kiln', 'ja', NO_RECIPES_VERSION).craftables).toEqual(none);
+    expect(detail('log', 'ja', NO_RECIPES_VERSION).recipes).toEqual(none);
+  });
+});
+
+describe('the craft skill of a facility', () => {
+  const skill = (id: string, locale = 'ja') =>
+    detail(id, locale).info.craftSkill;
+
+  it('is the parameter of the trait, or handicraft without it', () => {
+    expect(skill('bench2')).toBe('木工');
+    expect(skill('bench2', 'en')).toBe('Carpentry');
+    expect(skill('factory_floor')).toBe('製作');
+  });
+
+  it('is alchemy for the dye maker', () => {
+    expect(skill('dyer')).toBe('錬金');
+  });
+
+  it('is cooking for a cauldron that makes only dishes', () => {
+    expect(skill('cauldron')).toBe('料理');
+  });
+
+  it('is absent for a thing that is not a facility', () => {
+    expect(detail('plank').info).not.toHaveProperty('craftSkill');
+  });
+});

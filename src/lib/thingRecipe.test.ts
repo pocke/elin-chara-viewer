@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   crafterOf,
   crafterProductOf,
+  craftSkillsOf,
   factoriesMadeBy,
   factoryOf,
   parseComponents,
@@ -203,5 +204,33 @@ describe('parseRecipeNum', () => {
   it('reads a fixed number and the minimum of a random one', () => {
     expect(parseRecipeNum('20')).toEqual({ count: 20, atLeast: false });
     expect(parseRecipeNum('4+r(2)')).toEqual({ count: 4, atLeast: true });
+  });
+});
+
+describe('craftSkillsOf', () => {
+  it('is the parameter of the trait of a crafter', () => {
+    expect(craftSkillsOf('Workbench,carpentry', [])).toEqual(['carpentry']);
+    expect(craftSkillsOf('Workbench', [])).toEqual(['handicraft']);
+    expect(craftSkillsOf('ToolWrite,reading', [])).toEqual(['reading']);
+  });
+
+  it('is alchemy for the dye maker', () => {
+    expect(craftSkillsOf('DyeMaker', [])).toEqual(['alchemy']);
+  });
+
+  it('follows what a cauldron makes', () => {
+    expect(craftSkillsOf('Cauldron,alchemy', [true, true])).toEqual([
+      'cooking',
+    ]);
+    expect(craftSkillsOf('Cauldron,alchemy', [false, true, false])).toEqual([
+      'alchemy',
+      'cooking',
+    ]);
+    expect(craftSkillsOf('Cauldron,alchemy', [])).toEqual(['alchemy']);
+  });
+
+  it('is empty for a thing that is not a crafter', () => {
+    expect(craftSkillsOf('Food', [])).toEqual([]);
+    expect(craftSkillsOf('', [])).toEqual([]);
   });
 });
