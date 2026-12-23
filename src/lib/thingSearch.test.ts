@@ -1,0 +1,674 @@
+import { beforeAll, describe, expect, it } from 'vitest';
+import {
+  AdvancedSearchState,
+  createNewCondition,
+  isConditionGroup,
+} from './advancedSearchTypes';
+import { serializeAdvancedSearch } from './advancedSearchUtils';
+import { registerVersionData } from './db';
+import { resources } from './i18n-resources';
+import { toCsv } from './testing/csv';
+import { thingExtraOf, thingListData, ThingListData } from './thingPage';
+import {
+  createThingMatcher,
+  defaultThingPresets,
+  emptyThingSearchState,
+  needsThingExtras,
+  searchParamsOf,
+  searchStateFromParams,
+  thingColumnVisibility,
+  thingFieldInfoList,
+  thingFlagOptions,
+  thingGridRow,
+  ThingGridRow,
+  ThingSearchState,
+  thingSearchValidity,
+} from './thingSearch';
+
+const VERSION = 'test-thing-search';
+
+const THING_COLUMNS = [
+  'id',
+  'name_JP',
+  'name',
+  'category',
+  'value',
+  'LV',
+  'chance',
+  'quality',
+  'weight',
+  'electricity',
+  'elements',
+  'offense',
+  'defense',
+  'substats',
+  'tag',
+  'defMat',
+  'memo',
+] as const;
+const CATEGORY_COLUMNS = ['id', 'name_JP', 'name', '_parent', 'slot', 'skill'];
+const MATERIAL_COLUMNS = ['id', 'alias', 'name_JP', 'name', 'hardness'];
+const ELEMENT_COLUMNS = [
+  'id',
+  'alias',
+  'name_JP',
+  'name',
+  'parentFactor',
+  'lvFactor',
+  'encFactor',
+  'mtp',
+  'LV',
+  'chance',
+  'value',
+  'sort',
+  'eleP',
+  'cooldown',
+  'charge',
+  'radius',
+  'max',
+  'partySkill',
+] as const;
+
+let data: ThingListData;
+let plainRows: ThingGridRow[];
+let fullRows: ThingGridRow[];
+
+beforeAll(() => {
+  registerVersionData(
+    VERSION,
+    {
+      things: toCsv(THING_COLUMNS, [
+        {
+          id: 'blade',
+          name_JP: 'ブレード',
+          name: 'blade',
+          category: 'sword',
+          LV: '10',
+          value: '300',
+          offense: '1,6,2,3',
+          defense: '1,2',
+          substats: '15',
+          elements: 'eleFire/20,critical/10,STR/2',
+          defMat: 'iron',
+          memo: 'a',
+        },
+        {
+          id: 'plain_blade',
+          name_JP: 'なまくら',
+          name: 'plain blade',
+          category: 'sword',
+          LV: '1',
+          offense: '1,4,0,0',
+          defMat: 'wood',
+          tag: 'noShop',
+        },
+        {
+          id: 'apple',
+          name_JP: 'りんご',
+          name: 'apple',
+          category: 'food',
+          elements: 'nutrition/30,eleFire,STR/4,END/-2',
+          weight: '300',
+          tag: 'noWish',
+          defMat: 'fruit',
+        },
+        {
+          id: 'amulet',
+          name_JP: '護符',
+          name: 'amulet',
+          category: 'misc',
+          LV: '5',
+          elements: 'critical/-5',
+          tag: 'craft_bonus/eleFire/10,noShop',
+        },
+        {
+          id: 'brick',
+          name_JP: 'レンガ',
+          name: 'brick',
+          category: 'resource',
+          electricity: '-2',
+        },
+      ]),
+      categories: toCsv(CATEGORY_COLUMNS, [
+        { id: 'weapon', name_JP: '武器', name: 'Weapon' },
+        {
+          id: 'sword',
+          name_JP: '剣',
+          name: 'Sword',
+          _parent: 'weapon',
+          slot: 'hand',
+          skill: 'weaponSword',
+        },
+        { id: 'food', name_JP: '食べ物', name: 'Food' },
+        { id: 'misc', name_JP: '雑貨', name: 'Misc' },
+        { id: 'resource', name_JP: '資源', name: 'Resource' },
+      ]),
+      materials: toCsv(MATERIAL_COLUMNS, [
+        { id: '1', alias: 'iron', name_JP: '鉄', name: 'iron', hardness: '56' },
+        { id: '2', alias: 'wood', name_JP: '木', name: 'wood', hardness: '10' },
+        {
+          id: '3',
+          alias: 'fruit',
+          name_JP: '果実',
+          name: 'fruit',
+          hardness: '1',
+        },
+      ]),
+      elements: toCsv(ELEMENT_COLUMNS, [
+        { id: '10', alias: 'nutrition', name_JP: '栄養', name: 'Nutrition' },
+        { id: '50', alias: 'eleFire', name_JP: '火', name: 'Fire' },
+        { id: '51', alias: 'critical', name_JP: '会心', name: 'Critical' },
+        { id: '11', alias: 'STR', name_JP: '筋力', name: 'Strength' },
+        { id: '12', alias: 'END', name_JP: '耐久', name: 'Endurance' },
+        { id: '132', alias: 'tactics', name_JP: '戦術', name: 'Tactics' },
+        { id: '200', alias: 'hand', name_JP: '手', name: 'Hand' },
+        { id: '201', alias: 'weaponSword', name_JP: '剣術', name: 'Sword' },
+      ]),
+    },
+    {}
+  );
+  data = thingListData(VERSION, 'en');
+  plainRows = data.rows.map((row) => thingGridRow(row));
+  fullRows = data.rows.map((row) =>
+    thingGridRow(row, thingExtraOf(VERSION, row.id, data.rawColumns))
+  );
+});
+
+const matching = (
+  state: Partial<ThingSearchState>,
+  rows: ThingGridRow[] = plainRows
+): string[] =>
+  rows
+    .filter(createThingMatcher({ ...emptyThingSearchState(), ...state }))
+    .map((row) => row.id);
+
+const advanced = (
+  ...conditions: ReturnType<typeof createNewCondition>[]
+): AdvancedSearchState => ({ enabled: true, logic: 'AND', conditions });
+
+describe('thingGridRow', () => {
+  const row = (id: string) => plainRows.find((r) => r.id === id)!;
+
+  it('has the numbers of the basic info', () => {
+    expect(row('blade').values).toMatchObject({
+      level: 10,
+      value: 300,
+      quality: 0,
+      dmg: 6.5,
+      hit: 2,
+      dv: 1,
+      pv: 2,
+      penetration: 15,
+      hardness: 56,
+      nutrition: null,
+    });
+  });
+
+  it('has null, not 0, for the stats of a non-equipment', () => {
+    expect(row('apple').values).toMatchObject({
+      dmg: null,
+      hit: null,
+      dv: null,
+      pv: null,
+      penetration: null,
+    });
+  });
+
+  it('has null for a hardness or a nutrition that the thing lacks', () => {
+    expect(row('brick').values).toMatchObject({
+      hardness: null,
+      nutrition: null,
+      electricity: -2,
+    });
+    expect(row('apple').values.nutrition).toBe(30);
+  });
+
+  it('leaves the enchantments and the raw cells out until the extras come', () => {
+    expect(Object.keys(row('blade').values).some((k) => k.includes('.'))).toBe(
+      false
+    );
+  });
+
+  it('adds the enchantment values and the raw cells of the extras', () => {
+    const full = fullRows.find((r) => r.id === 'blade')!;
+    expect(full.values['ench.eleFire']).toBe(20);
+    expect(full.values['ench.critical']).toBe(10);
+    expect(full.values['ench.nutrition']).toBeUndefined();
+    expect(full.values['raw.memo']).toBe('a');
+    expect(full.values['raw.value']).toBe(300);
+  });
+
+  it('reads an element without a value as 1', () => {
+    const apple = fullRows.find((r) => r.id === 'apple')!;
+    expect(apple.values['ench.eleFire']).toBe(1);
+  });
+});
+
+describe('createThingMatcher', () => {
+  it('matches everything for an empty state', () => {
+    expect(matching({})).toHaveLength(5);
+  });
+
+  it('matches the name in either language', () => {
+    expect(matching({ query: 'りんご' })).toEqual(['apple']);
+    expect(matching({ query: 'APPLE' })).toEqual(['apple']);
+  });
+
+  it('matches the descendants of a selected category', () => {
+    expect(matching({ categories: ['weapon'] })).toEqual([
+      'blade',
+      'plain_blade',
+    ]);
+    expect(matching({ categories: ['food', 'misc'] })).toEqual([
+      'apple',
+      'amulet',
+    ]);
+  });
+
+  it('requires every selected enchantment', () => {
+    expect(matching({ enchants: ['eleFire'] })).toEqual(['blade', 'apple']);
+    expect(matching({ enchants: ['eleFire', 'critical'] })).toEqual(['blade']);
+    expect(matching({ enchants: ['eleFire', 'nutrition'] })).toEqual(['apple']);
+  });
+
+  it('matches one of the selected materials', () => {
+    expect(matching({ materials: ['iron'] })).toEqual(['blade']);
+    expect(matching({ materials: ['iron', 'wood'] })).toEqual([
+      'blade',
+      'plain_blade',
+    ]);
+  });
+
+  it('requires every selected flag', () => {
+    expect(matching({ flags: ['noShop'] })).toEqual(['plain_blade', 'amulet']);
+    expect(matching({ flags: ['noShop', 'addedTraits'] })).toEqual(['amulet']);
+    expect(matching({ flags: ['noWish', 'noShop'] })).toEqual([]);
+  });
+
+  it('combines the filters with AND', () => {
+    expect(
+      matching({ categories: ['weapon'], flags: ['noShop'], query: 'plain' })
+    ).toEqual(['plain_blade']);
+  });
+
+  it('does not match a number condition on a null value', () => {
+    // A non-equipment has no DMG, so "DMG <= 100" and "DMG = 0" skip it.
+    expect(
+      matching({ advanced: advanced(createNewCondition('dmg', '<=', 100)) })
+    ).toEqual(['blade', 'plain_blade']);
+    expect(
+      matching({ advanced: advanced(createNewCondition('dmg', '=', 0)) })
+    ).toEqual([]);
+  });
+
+  it('finds the things that lack a value with empty', () => {
+    expect(
+      matching({ advanced: advanced(createNewCondition('dmg', 'empty', '')) })
+    ).toEqual(['apple', 'amulet', 'brick']);
+  });
+
+  it('does not match an enchantment value of a thing without the enchantment', () => {
+    const state = {
+      advanced: advanced(createNewCondition('ench.critical', '<=', 100)),
+    };
+    expect(matching(state, fullRows)).toEqual(['blade', 'amulet']);
+    expect(
+      matching(
+        { advanced: advanced(createNewCondition('ench.critical', '<', 0)) },
+        fullRows
+      )
+    ).toEqual(['amulet']);
+  });
+
+  it('searches the raw cells', () => {
+    expect(
+      matching(
+        {
+          advanced: advanced(createNewCondition('raw.memo', 'equals', 'a')),
+        },
+        fullRows
+      )
+    ).toEqual(['blade']);
+    expect(
+      matching(
+        { advanced: advanced(createNewCondition('raw.LV', '>=', 5)) },
+        fullRows
+      )
+    ).toEqual(['blade', 'amulet']);
+  });
+});
+
+describe('thingFieldInfoList', () => {
+  const fields = () => thingFieldInfoList('en', resources.en, data);
+  const field = (key: string) => fields().find((f) => f.key === key);
+
+  it('groups the fields into the basic info, the enchantments and the raw data', () => {
+    expect(field('level')).toMatchObject({
+      type: 'number',
+      category: 'keyInfo',
+    });
+    expect(field('ench.eleFire')).toMatchObject({
+      displayName: 'Fire',
+      nameJa: '火',
+      type: 'number',
+      category: 'enchants',
+    });
+    expect(field('raw.memo')).toMatchObject({
+      type: 'string',
+      category: 'raw',
+    });
+    expect(field('raw.LV')?.type).toBe('number');
+  });
+
+  it('has no field for the separator column', () => {
+    expect(fields().some((f) => f.key === 'raw.***')).toBe(false);
+  });
+
+  it('names the stat fields after the langGeneral labels', () => {
+    expect(field('dmg')?.displayName).toBe(data.statLabels.dmg);
+    expect(field('nutrition')?.displayName).toBe('Nutrition');
+  });
+});
+
+describe('searchStateFromParams / searchParamsOf', () => {
+  const validity = () =>
+    thingSearchValidity(data, thingFieldInfoList('en', resources.en, data));
+  const parse = (query: string) =>
+    searchStateFromParams(new URLSearchParams(query), validity());
+
+  it('reads every parameter', () => {
+    const state = parse(
+      'q=blade&cat=weapon,food&ench=eleFire&mat=iron,wood&flags=noShop,addedTraits'
+    );
+    expect(state).toMatchObject({
+      query: 'blade',
+      categories: ['weapon', 'food'],
+      enchants: ['eleFire'],
+      materials: ['iron', 'wood'],
+      flags: ['noShop', 'addedTraits'],
+    });
+  });
+
+  it('ignores an id the list does not have and repeated ids', () => {
+    const state = parse(
+      'cat=weapon,nope,weapon&ench=nope&mat=,gold&flags=noShop,bogus'
+    );
+    expect(state).toMatchObject({
+      categories: ['weapon'],
+      enchants: [],
+      materials: [],
+      flags: ['noShop'],
+    });
+  });
+
+  it('writes the parameters it reads back', () => {
+    const query = 'q=blade&cat=weapon&ench=eleFire&mat=iron&flags=noShop';
+    expect(searchParamsOf(parse(query)).toString()).toBe(query);
+  });
+
+  it('writes no parameter for an empty state', () => {
+    expect(searchParamsOf(emptyThingSearchState()).toString()).toBe('');
+  });
+
+  it('roundtrips the advanced search', () => {
+    const adv = serializeAdvancedSearch(
+      advanced(
+        createNewCondition('level', '>=', 5),
+        createNewCondition('ench.eleFire', 'between', [1, 30])
+      )
+    );
+    const state = parse(`adv=${encodeURIComponent(adv)}`);
+    expect(state.advanced.conditions).toHaveLength(2);
+    expect(searchParamsOf(state).get('adv')).toBe(adv);
+  });
+
+  it('does not write the empty condition that the panel starts with', () => {
+    expect(
+      searchParamsOf({
+        ...emptyThingSearchState(),
+        query: 'a',
+      }).toString()
+    ).toBe('q=a');
+  });
+
+  it('ignores a condition on an unknown field, so that it filters nothing', () => {
+    const adv = serializeAdvancedSearch(
+      advanced(createNewCondition('ench.nope', '>=', 1))
+    );
+    const state = parse(`adv=${encodeURIComponent(adv)}`);
+    const condition = state.advanced.conditions[0];
+    expect(isConditionGroup(condition)).toBe(false);
+    expect(condition).toMatchObject({ field: '' });
+    expect(matching({ advanced: state.advanced })).toHaveLength(5);
+  });
+});
+
+describe('needsThingExtras', () => {
+  const state = (patch: Partial<ThingSearchState>) => ({
+    ...emptyThingSearchState(),
+    ...patch,
+  });
+
+  it('is false for the filters and the basic fields', () => {
+    expect(needsThingExtras(emptyThingSearchState(), ['basic'])).toBe(false);
+    expect(
+      needsThingExtras(
+        state({
+          categories: ['weapon'],
+          flags: ['noShop'],
+          advanced: advanced(createNewCondition('dmg', '>=', 1)),
+        }),
+        ['basic']
+      )
+    ).toBe(false);
+  });
+
+  it('is true when no preset is selected, because the raw columns show then', () => {
+    expect(needsThingExtras(emptyThingSearchState(), [])).toBe(true);
+  });
+
+  it('is true for a selected enchantment, the raw preset or a field of the extras', () => {
+    expect(needsThingExtras(state({ enchants: ['eleFire'] }), [])).toBe(true);
+    expect(needsThingExtras(emptyThingSearchState(), ['basic', 'raw'])).toBe(
+      true
+    );
+    expect(
+      needsThingExtras(
+        state({
+          advanced: advanced(createNewCondition('ench.eleFire', '>', 1)),
+        }),
+        ['basic']
+      )
+    ).toBe(true);
+    expect(
+      needsThingExtras(
+        state({ advanced: advanced(createNewCondition('raw.memo', 'empty')) }),
+        ['basic']
+      )
+    ).toBe(true);
+  });
+});
+
+describe('thingColumnVisibility', () => {
+  const columns = [
+    'name',
+    'category',
+    'enchants',
+    'slot',
+    'skill',
+    'dmg',
+    'penetration',
+    'nutrition',
+    'food.STR',
+    'quality',
+    'ench.eleFire',
+    'filter_ench_critical',
+    'raw.memo',
+  ];
+  const visible = (
+    presets: Parameters<typeof thingColumnVisibility>[1]['presets'],
+    advancedFields: string[] = []
+  ) =>
+    Object.entries(
+      thingColumnVisibility(columns, {
+        presets,
+        advancedFields: new Set(advancedFields),
+      })
+    )
+      .filter(([, shown]) => shown)
+      .map(([column]) => column);
+
+  it('shows the basic columns and the chosen enchantments for the basic preset', () => {
+    expect(visible(['basic'])).toEqual([
+      'name',
+      'category',
+      'enchants',
+      'filter_ench_critical',
+    ]);
+  });
+
+  it('shows the equipment columns for the equipment preset', () => {
+    expect(visible(['equipment'])).toEqual([
+      'name',
+      'slot',
+      'skill',
+      'dmg',
+      'penetration',
+      'filter_ench_critical',
+    ]);
+  });
+
+  it('shows the food columns for the food preset', () => {
+    expect(visible(['food'])).toEqual([
+      'name',
+      'nutrition',
+      'food.STR',
+      'filter_ench_critical',
+    ]);
+  });
+
+  it('shows the raw columns for the raw preset', () => {
+    expect(visible(['raw'])).toEqual([
+      'name',
+      'filter_ench_critical',
+      'raw.memo',
+    ]);
+  });
+
+  it('adds the columns of every selected preset', () => {
+    expect(visible(['basic', 'equipment'])).toEqual([
+      'name',
+      'category',
+      'enchants',
+      'slot',
+      'skill',
+      'dmg',
+      'penetration',
+      'filter_ench_critical',
+    ]);
+  });
+
+  it('shows the columns of every preset when no preset is selected', () => {
+    expect(visible([])).toEqual([
+      'name',
+      'category',
+      'enchants',
+      'slot',
+      'skill',
+      'dmg',
+      'penetration',
+      'nutrition',
+      'food.STR',
+      'filter_ench_critical',
+      'raw.memo',
+    ]);
+  });
+
+  it('adds the fields of the advanced search', () => {
+    expect(visible(['basic'], ['quality', 'ench.eleFire', 'dmg'])).toEqual([
+      'name',
+      'category',
+      'enchants',
+      'dmg',
+      'quality',
+      'ench.eleFire',
+      'filter_ench_critical',
+    ]);
+  });
+});
+
+describe('defaultThingPresets', () => {
+  it('is the basic and equipment presets under weapon or armor', () => {
+    expect(defaultThingPresets(['weapon', 'melee', 'dagger'])).toEqual([
+      'basic',
+      'equipment',
+    ]);
+    expect(defaultThingPresets(['armor'])).toEqual(['basic', 'equipment']);
+    expect(defaultThingPresets(['armor', 'shield'])).toEqual([
+      'basic',
+      'equipment',
+    ]);
+  });
+
+  it('is the basic and food presets under food or drink', () => {
+    expect(defaultThingPresets(['food', 'meal'])).toEqual(['basic', 'food']);
+    expect(defaultThingPresets(['drink'])).toEqual(['basic', 'food']);
+  });
+
+  it('is the basic preset alone for anything else', () => {
+    expect(defaultThingPresets(['furniture', 'weapon_rack'])).toEqual([
+      'basic',
+    ]);
+    expect(defaultThingPresets([])).toEqual(['basic']);
+  });
+});
+
+describe('the equipment and food values of a row', () => {
+  const row = (id: string) => plainRows.find((r) => r.id === id)!;
+
+  it('has the slot and the skill pair of an equipment, left out for others', () => {
+    expect(row('blade')).toMatchObject({
+      equipSlot: 'Hand',
+      equipSkill: 'Sword / Tactics',
+    });
+    expect(row('apple').equipSlot).toBeUndefined();
+    expect(row('apple').equipSkill).toBeUndefined();
+  });
+
+  it('has the values of the primary attributes of a food or a drink', () => {
+    expect(row('apple').attributes).toEqual({ STR: 4, END: -2 });
+  });
+
+  it('leaves the attributes of anything else out, such as a bonus on an equipment', () => {
+    expect(row('blade').enchantAliases).toContain('STR');
+    expect(row('blade').attributes).toBeUndefined();
+  });
+
+  it('names the primary attributes in the page language', () => {
+    expect(data.attributeNames).toEqual([
+      { alias: 'STR', name: 'Strength' },
+      { alias: 'END', name: 'Endurance' },
+    ]);
+  });
+});
+
+describe('thingFlagOptions', () => {
+  it('names a flag in both languages and keys it by the flag', () => {
+    const options = thingFlagOptions('en');
+    expect(options.map((o) => o.key)).toEqual([
+      'noWish',
+      'noShop',
+      'soldExotic',
+      'soldDrug',
+      'godArtifact',
+      'addedTraits',
+    ]);
+    expect(options[0]).toEqual({
+      key: 'noWish',
+      displayName: 'No wish',
+      nameJa: '願い不可',
+      nameEn: 'No wish',
+    });
+    expect(thingFlagOptions('ja')[1].displayName).toBe('店売りなし');
+  });
+});

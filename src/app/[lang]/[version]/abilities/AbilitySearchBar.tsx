@@ -1,77 +1,12 @@
 'use client';
-import {
-  Autocomplete,
-  Box,
-  Chip,
-  Paper,
-  TextField,
-  Typography,
-} from '@mui/material';
+import { Box, Chip, Paper, TextField, Typography } from '@mui/material';
 import { Search as SearchIcon } from '@mui/icons-material';
 import { useTranslation } from '@/lib/simple-i18n';
-import { normalizeForSearch } from '@/lib/searchUtils';
-import { type FieldOption } from '@/lib/advancedSearchTypes';
+import OptionAutocomplete from '@/components/OptionAutocomplete';
 import {
   type AbilityFilterOptions,
   type AbilityFilters,
 } from '@/lib/abilitySearch';
-
-interface OptionAutocompleteProps {
-  options: FieldOption[];
-  selected: string[];
-  placeholder: string;
-  onChange: (selected: string[]) => void;
-}
-
-function OptionAutocomplete({
-  options,
-  selected,
-  placeholder,
-  onChange,
-}: OptionAutocompleteProps) {
-  const findOption = (key: string) => options.find((opt) => opt.key === key);
-
-  return (
-    <Autocomplete
-      multiple
-      value={selected}
-      onChange={(_, newValue) => onChange(newValue)}
-      options={options.map((opt) => opt.key)}
-      filterOptions={(keys, { inputValue }) => {
-        const normalizedInput = normalizeForSearch(inputValue);
-        if (!normalizedInput) return keys;
-        return keys.filter((key) => {
-          const option = findOption(key);
-          return (
-            option !== undefined &&
-            (normalizeForSearch(option.nameJa).includes(normalizedInput) ||
-              normalizeForSearch(option.nameEn).includes(normalizedInput))
-          );
-        });
-      }}
-      getOptionLabel={(key) => findOption(key)?.displayName ?? key}
-      renderTags={(value, getTagProps) =>
-        value.map((key, index) => (
-          <Chip
-            variant="outlined"
-            label={findOption(key)?.displayName ?? key}
-            size="small"
-            {...getTagProps({ index })}
-            key={key}
-          />
-        ))
-      }
-      renderInput={(params) => (
-        <TextField
-          {...params}
-          variant="outlined"
-          placeholder={placeholder}
-          size="small"
-        />
-      )}
-    />
-  );
-}
 
 interface AbilitySearchBarProps {
   options: AbilityFilterOptions;

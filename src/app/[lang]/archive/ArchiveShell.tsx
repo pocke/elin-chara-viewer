@@ -17,6 +17,9 @@ import ArchivedFeatPage from '../[version]/feats/ArchivedFeatPage';
 import ArchivedFeatDetailPage from '../[version]/feats/[alias]/ArchivedFeatDetailPage';
 import ArchivedAbilityPage from '../[version]/abilities/ArchivedAbilityPage';
 import ArchivedAbilityDetailPage from '../[version]/abilities/[alias]/ArchivedAbilityDetailPage';
+import ArchivedThingPage from '../[version]/things/ArchivedThingPage';
+import ArchivedThingCategoryPage from '../[version]/things/categories/ArchivedThingCategoryPage';
+import ArchivedThingDetailPage from '../[version]/things/detail/ArchivedThingDetailPage';
 import SourcesPageClient from '../[version]/sources/SourcesPageClient';
 
 export type ArchiveScreen =
@@ -26,6 +29,9 @@ export type ArchiveScreen =
   | 'featDetail'
   | 'abilities'
   | 'abilityDetail'
+  | 'things'
+  | 'thingDetail'
+  | 'thingCategory'
   | 'sources';
 
 type Resolution =
@@ -62,8 +68,11 @@ export default function ArchiveShell({ screen }: { screen: ArchiveScreen }) {
   const [resolution, setResolution] = useState<Resolution | null>(null);
 
   // The shell is served for /<lang>/<slug>/<screen>[/<id>] through a
-  // rewrite, so the real URL is read from the pathname.
-  const [, lang, slug, , rawId] = pathname.split('/');
+  // rewrite, so the real URL is read from the pathname. A thing category is
+  // /<lang>/<slug>/things/categories/<id>, one segment deeper.
+  const segments = pathname.split('/');
+  const [, lang, slug] = segments;
+  const rawId = segments[screen === 'thingCategory' ? 5 : 4];
 
   useEffect(() => {
     let cancelled = false;
@@ -148,6 +157,12 @@ export default function ArchiveShell({ screen }: { screen: ArchiveScreen }) {
       return <ArchivedAbilityPage entry={entry} />;
     case 'abilityDetail':
       return <ArchivedAbilityDetailPage entry={entry} alias={id} />;
+    case 'things':
+      return <ArchivedThingPage entry={entry} />;
+    case 'thingDetail':
+      return <ArchivedThingDetailPage entry={entry} id={id} />;
+    case 'thingCategory':
+      return <ArchivedThingCategoryPage entry={entry} id={id} />;
     case 'sources':
       return (
         <SourcesPageClient

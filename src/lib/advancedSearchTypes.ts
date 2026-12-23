@@ -68,6 +68,7 @@ export type FieldCategory =
   | 'skills'
   | 'resistances'
   | 'tactics'
+  | 'enchants'
   | 'raw';
 
 export interface FieldOption {

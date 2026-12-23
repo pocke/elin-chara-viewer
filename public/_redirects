@@ -8,4 +8,9 @@
 /:lang/EA-:ver/feats/:alias /:lang/archive/feats/detail 200
 /:lang/EA-:ver/abilities /:lang/archive/abilities 200
 /:lang/EA-:ver/abilities/:alias /:lang/archive/abilities/detail 200
+/:lang/EA-:ver/things /:lang/archive/things 200
+/:lang/EA-:ver/things/categories/:id /:lang/archive/things/categories/detail 200
+/:lang/EA-:ver/things/:id /:lang/archive/things/detail 200
 /:lang/EA-:ver/sources /:lang/archive/sources 200
+/:lang/EA/things/:id /:lang/EA/things/detail 200
+/:lang/Nightly/things/:id /:lang/Nightly/things/detail 200

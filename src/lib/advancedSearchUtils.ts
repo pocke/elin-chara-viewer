@@ -76,6 +76,7 @@ export function getFieldInfoList(
       categorySkills: string;
       categoryResistances: string;
       categoryTactics: string;
+      categoryEnchants: string;
       categoryRaw: string;
     };
     common: Record<string, string>;
@@ -325,6 +326,7 @@ export function getCategoryName(
       categorySkills: string;
       categoryResistances: string;
       categoryTactics: string;
+      categoryEnchants: string;
       categoryRaw: string;
     };
   }
@@ -336,6 +338,7 @@ export function getCategoryName(
     skills: t.advancedSearch.categorySkills,
     resistances: t.advancedSearch.categoryResistances,
     tactics: t.advancedSearch.categoryTactics,
+    enchants: t.advancedSearch.categoryEnchants,
     raw: t.advancedSearch.categoryRaw,
   };
   return categoryNames[category];
@@ -386,10 +389,16 @@ export function isConditionComplete(condition: SearchCondition): boolean {
   return true;
 }
 
+export interface EvaluateOptions {
+  // 数値演算子で値がnullのとき0として扱う。falseなら一致しない。既定はtrue
+  nullAsZero?: boolean;
+}
+
 // 単一の条件を評価
 export function evaluateCondition(
   row: Record<string, unknown>,
-  condition: SearchCondition
+  condition: SearchCondition,
+  { nullAsZero = true }: EvaluateOptions = {}
 ): boolean {
   // 未完成の条件は全てにマッチ
   if (!isConditionComplete(condition)) {
@@ -407,9 +416,12 @@ export function evaluateCondition(
     return value !== null && value !== '';
   }
 
-  // 数値演算子の場合、nullは0として扱う
+  // 数値演算子の場合、nullは0として扱う (nullAsZeroがfalseなら一致しない)
   const numericOperators = ['>=', '<=', '=', '!=', '>', '<', 'between'];
   if (numericOperators.includes(operator)) {
+    if (value === null && !nullAsZero) {
+      return false;
+    }
     const numValue = value === null ? 0 : (value as number);
     const numTarget =
       typeof targetValue === 'number'
@@ -478,14 +490,15 @@ export function evaluateCondition(
 // 条件グループを評価（再帰的）
 export function evaluateConditionGroup(
   row: Record<string, unknown>,
-  group: ConditionGroup
+  group: ConditionGroup,
+  options?: EvaluateOptions
 ): boolean {
   if (group.conditions.length === 0) {
     return true;
   }
 
   const results = group.conditions.map((condition) =>
-    evaluateConditionOrGroup(row, condition)
+    evaluateConditionOrGroup(row, condition, options)
   );
 
   if (group.logic === 'AND') {
@@ -498,12 +511,13 @@ export function evaluateConditionGroup(
 // 条件またはグループを評価
 export function evaluateConditionOrGroup(
   row: Record<string, unknown>,
-  condition: SearchConditionOrGroup
+  condition: SearchConditionOrGroup,
+  options?: EvaluateOptions
 ): boolean {
   if (isConditionGroup(condition)) {
-    return evaluateConditionGroup(row, condition);
+    return evaluateConditionGroup(row, condition, options);
   } else {
-    return evaluateCondition(row, condition);
+    return evaluateCondition(row, condition, options);
   }
 }
 
@@ -511,14 +525,15 @@ export function evaluateConditionOrGroup(
 // enabledはアコーディオンの開閉状態を示すだけで、条件があれば常に適用される
 export function evaluateAdvancedSearch(
   row: Record<string, unknown>,
-  state: AdvancedSearchState
+  state: AdvancedSearchState,
+  options?: EvaluateOptions
 ): boolean {
   if (state.conditions.length === 0) {
     return true;
   }
 
   const results = state.conditions.map((condition) =>
-    evaluateConditionOrGroup(row, condition)
+    evaluateConditionOrGroup(row, condition, options)
   );
 
   if (state.logic === 'AND') {

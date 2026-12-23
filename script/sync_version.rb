@@ -18,7 +18,7 @@ unnecessary_versions.each do |path|
   path.rmtree
 end
 
-%w[bundledData.ts bundledZoneData.ts].each do |name|
+%w[bundledData.ts bundledZoneData.ts bundledThingData.ts].each do |name|
   bundled_data_ts = Pathname(__dir__).join('../src/lib', name)
   bundled_data_ts.write bundled_data_ts.read.gsub(%r!^(import ea\w+ from '\.\./\.\./db/)[^/]+!) { "#{$1}#{EA_VERSION}" }
   bundled_data_ts.write bundled_data_ts.read.gsub(%r!^(import nightly\w+ from '\.\./\.\./db/)[^/]+!) { "#{$1}#{NIGHTLY_VERSION}" }

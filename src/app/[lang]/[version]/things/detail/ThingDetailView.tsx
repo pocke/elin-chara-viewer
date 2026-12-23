@@ -1,0 +1,279 @@
+'use client';
+import {
+  Accordion,
+  AccordionDetails,
+  AccordionSummary,
+  Alert,
+  Box,
+  Button,
+  Chip,
+  Container,
+  Divider,
+  Link as MuiLink,
+  Paper,
+  Typography,
+} from '@mui/material';
+import {
+  ArrowBack as ArrowBackIcon,
+  ExpandMore as ExpandMoreIcon,
+  Inventory2 as InventoryIcon,
+} from '@mui/icons-material';
+import { Fragment, ReactNode, useEffect, useMemo } from 'react';
+import RawDataTable from '@/components/RawDataTable';
+import { NoPrefetchLink as Link } from '@/components/NoPrefetchLink';
+import { GameVersion } from '@/lib/db';
+import { useTranslation } from '@/lib/simple-i18n';
+import { thingCategoryPath } from '@/lib/thingCategories';
+import { thingDetail } from '@/lib/thingPage';
+
+interface ThingDetailViewProps {
+  version: GameVersion;
+  id: string;
+}
+
+// The thing tables of the version must be registered before this renders.
+export default function ThingDetailView({ version, id }: ThingDetailViewProps) {
+  const { t, language } = useTranslation();
+  const detail = useMemo(
+    () => thingDetail(version, id, language),
+    [version, id, language]
+  );
+  const name = detail?.name;
+
+  useEffect(() => {
+    if (name) {
+      document.title = `${name} - ${t.common.title}`;
+    }
+  }, [name, t.common.title]);
+
+  const backButton = (
+    <Button
+      component={Link}
+      href={`/${language}/${version}/things`}
+      startIcon={<ArrowBackIcon />}
+      sx={{ mb: 3 }}
+      variant="outlined"
+    >
+      {t.common.backToThings}
+    </Button>
+  );
+
+  if (!detail) {
+    return (
+      <Box sx={{ p: 3 }}>
+        {backButton}
+        <Alert severity="warning">{t.common.notFound}</Alert>
+      </Box>
+    );
+  }
+
+  const { info } = detail;
+  const categoryValue: ReactNode =
+    info.categoryPath.length > 0
+      ? info.categoryPath.map((step, index) => (
+          <Fragment key={step.id}>
+            {index > 0 && ' > '}
+            <MuiLink
+              component={Link}
+              href={thingCategoryPath(language, version, step.id)}
+              underline="hover"
+            >
+              {step.name}
+            </MuiLink>
+          </Fragment>
+        ))
+      : info.categoryLabel;
+  const { disassembly } = info;
+  const disassemblyValue: ReactNode = (() => {
+    switch (disassembly.kind) {
+      case 'impossible':
+        return t.thing.disassemblyImpossible;
+      case 'none':
+        return t.thing.disassemblyNone;
+      case 'base':
+        return t.thing.disassemblyBase;
+      case 'thing':
+        return (
+          <>
+            <MuiLink
+              component={Link}
+              href={`/${language}/${version}/things/${encodeURIComponent(disassembly.id)}`}
+              underline="hover"
+            >
+              {disassembly.name}
+            </MuiLink>
+            {` (${disassembly.chance})`}
+          </>
+        );
+      case 'cookieOrCake':
+        return (
+          <>
+            {disassembly.categories.map((category, index) => (
+              <Fragment key={category.id}>
+                {index > 0 && ' / '}
+                {category.linked ? (
+                  <MuiLink
+                    component={Link}
+                    href={thingCategoryPath(language, version, category.id)}
+                    underline="hover"
+                  >
+                    {category.name}
+                  </MuiLink>
+                ) : (
+                  category.name
+                )}
+              </Fragment>
+            ))}
+            {` (${disassembly.chance})`}
+          </>
+        );
+    }
+  })();
+  const infoItems: [string, ReactNode][] = [
+    [t.thing.category, categoryValue],
+    [t.thing.weight, info.weightText],
+    [t.thing.material, info.materialName],
+    [t.thing.value, info.value.toLocaleString()],
+    [t.common.level, `${info.level}`],
+    [t.thing.chance, info.chance.toLocaleString()],
+    ...info.extras.map(({ label, value }): [string, ReactNode] => [
+      label,
+      value,
+    ]),
+    ...(info.stats
+      ? ([
+          [info.statLabels.dmg, info.stats.dmg],
+          [info.statLabels.hit, `${info.stats.hit}`],
+          [info.statLabels.dv, `${info.stats.dv}`],
+          [info.statLabels.pv, `${info.stats.pv}`],
+          [info.statLabels.pen, `${info.stats.penetration}%`],
+        ] satisfies [string, ReactNode][])
+      : []),
+    [t.thing.disassembly, disassemblyValue],
+  ];
+
+  return (
+    <Container maxWidth="md">
+      <Box sx={{ my: 4 }}>
+        {backButton}
+
+        <Paper elevation={2} sx={{ p: 4 }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', mb: 3 }}>
+            <InventoryIcon sx={{ mr: 2, fontSize: 40 }} />
+            <Typography variant="h3" component="h1">
+              {detail.name}
+            </Typography>
+          </Box>
+
+          {detail.chips.length > 0 && (
+            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
+              {detail.chips.map((chip) => (
+                <Chip key={chip} label={chip} size="small" variant="outlined" />
+              ))}
+            </Box>
+          )}
+
+          <Divider sx={{ my: 3 }} />
+
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            {detail.flavor && (
+              <Typography variant="body1" sx={{ fontStyle: 'italic' }}>
+                {detail.flavor}
+              </Typography>
+            )}
+
+            {detail.lines.length > 0 && (
+              <Box>
+                {detail.lines.map((line) => (
+                  <Typography key={line} variant="body1">
+                    {line}
+                  </Typography>
+                ))}
+              </Box>
+            )}
+
+            {detail.enchants.length > 0 && (
+              <Box>
+                <Typography variant="h6" color="text.secondary" gutterBottom>
+                  {t.thing.enchantsHeading}
+                </Typography>
+                <Box component="ul" sx={{ m: 0, pl: 3 }}>
+                  {detail.enchants.map((enchant) => (
+                    <Typography
+                      component="li"
+                      variant="body1"
+                      key={enchant}
+                      sx={{ mb: 0.5 }}
+                    >
+                      {enchant}
+                    </Typography>
+                  ))}
+                </Box>
+              </Box>
+            )}
+
+            {detail.addedTraits.length > 0 && (
+              <Box>
+                <Typography variant="h6" color="text.secondary" gutterBottom>
+                  {detail.addedTraitsHeading}
+                </Typography>
+                <Box component="ul" sx={{ m: 0, pl: 3 }}>
+                  {detail.addedTraits.map((trait, index) => (
+                    <Typography
+                      component="li"
+                      variant="body1"
+                      key={`${index}-${trait}`}
+                      sx={{ mb: 0.5 }}
+                    >
+                      {trait}
+                    </Typography>
+                  ))}
+                </Box>
+              </Box>
+            )}
+
+            <Divider sx={{ my: 3 }} />
+
+            <Box>
+              <Typography variant="h6" color="text.secondary" gutterBottom>
+                {t.common.basicInfo}
+              </Typography>
+              <Box
+                sx={{
+                  display: 'grid',
+                  gridTemplateColumns: {
+                    xs: 'repeat(2, 1fr)',
+                    sm: 'repeat(4, 1fr)',
+                  },
+                  gap: 2,
+                }}
+              >
+                {infoItems.map(([label, value]) => (
+                  <Box key={label}>
+                    <Typography variant="body2" color="text.secondary">
+                      {label}
+                    </Typography>
+                    <Typography variant="body1">{value}</Typography>
+                  </Box>
+                ))}
+              </Box>
+            </Box>
+
+            <Divider sx={{ my: 3 }} />
+
+            <Accordion>
+              <AccordionSummary expandIcon={<ExpandMoreIcon />}>
+                <Typography variant="h6" color="text.secondary">
+                  {t.common.rawData}
+                </Typography>
+              </AccordionSummary>
+              <AccordionDetails>
+                <RawDataTable title={t.common.thingRawData} row={detail.raw} />
+              </AccordionDetails>
+            </Accordion>
+          </Box>
+        </Paper>
+      </Box>
+    </Container>
+  );
+}

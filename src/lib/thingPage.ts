@@ -1,0 +1,809 @@
+import { FieldOption } from './advancedSearchTypes';
+import { all, GameVersion } from './db';
+import {
+  elementByAlias,
+  elementById,
+  PRIMARY_ATTRIBUTE_ALIASES,
+} from './models/element';
+import {
+  allThings,
+  averageDamage,
+  CategoryRow,
+  CategorySchema,
+  Enchant,
+  categoryById,
+  categoryChain,
+  categoryName,
+  categoryPathLabel,
+  categoryPathNames,
+  formatDamage,
+  formatEnchant,
+  formatWeight,
+  isCategoryDescendantOf,
+  isEquipment,
+  isRangedWeapon,
+  langGeneralText,
+  materialByAlias,
+  materialName,
+  parseBaseStats,
+  penetrationOf,
+  parseCraftBonuses,
+  parseEnchants,
+  thingById,
+  thingDetailText,
+  thingDisplayName,
+  thingName,
+  ThingRow,
+  traitName,
+} from './models/thing';
+import { normalizeForSearch } from './searchUtils';
+import { disassemblyOf, formatDisassembleChance } from './thingDisassemble';
+import {
+  ancestorIds,
+  categoryTreeOf,
+  FOOD_CATEGORY_IDS,
+  CategoryChild,
+  childCategories,
+  pageCategoryIds,
+  subtreeIds,
+} from './thingCategories';
+import { resources, toLanguage } from './i18n-resources';
+
+export interface ThingListStats {
+  dmg: string;
+  dmgAverage: number;
+  hit: number;
+  dv: number;
+  pv: number;
+  penetration: number;
+}
+
+// The traits of a thing that the detail shows as chips, in the order of the
+// chips.
+export type ThingChipFlag =
+  | 'noWish'
+  | 'noShop'
+  | 'soldExotic'
+  | 'soldDrug'
+  | 'godArtifact';
+
+// A chip flag, or "the thing has added traits (craft_bonus)", which the
+// detail shows as a section instead of a chip.
+export type ThingFlag = ThingChipFlag | 'addedTraits';
+
+export interface ThingListRow {
+  id: string;
+  name: string;
+  // The name without the mark and the bracket.
+  sortName: string;
+  // Both languages' names, so that a search matches either of them.
+  search: string;
+  categoryId: string;
+  // The category and its ancestors.
+  categoryPath: string[];
+  weight: number;
+  materialAlias: string;
+  materialName: string;
+  value: number;
+  level: number;
+  chance: number;
+  quality: number;
+  electricity: number;
+  // The value of the nutrition element; null if the thing has none.
+  nutrition: number | null;
+  // The hardness of the standard material; null if the thing has none.
+  hardness: number | null;
+  enchants: string;
+  // The slot name and the pair of skills of an equipment, as in the detail's
+  // note.
+  equipSlot?: string;
+  equipSkill?: string;
+  // The primary attributes (STR, END, ...) of a food or a drink.
+  attributes?: Record<string, number>;
+  // The aliases of the elements in the elements column.
+  enchantAliases: string[];
+  flags: ThingFlag[];
+  stats: ThingListStats | null;
+}
+
+export interface ThingListCategory {
+  id: string;
+  name: string;
+  // The path from the top ancestor, such as "Furniture > Furniture".
+  label: string;
+  // The names of the category and its ancestors in both languages.
+  searchNames: string[];
+}
+
+export interface ThingRawColumn {
+  name: string;
+  // Whether every non-empty cell of the column is a number.
+  numeric: boolean;
+}
+
+export interface ThingStatLabels {
+  dmg: string;
+  hit: string;
+  dv: string;
+  pv: string;
+  pen: string;
+}
+
+export interface ThingListData {
+  rows: ThingListRow[];
+  categories: ThingListCategory[];
+  enchantOptions: FieldOption[];
+  materialOptions: FieldOption[];
+  // The columns of things.csv. Their values are not in the rows.
+  rawColumns: ThingRawColumn[];
+  nutritionName: string;
+  // The primary attributes that the version has, with their names.
+  attributeNames: { alias: string; name: string }[];
+  statLabels: ThingStatLabels;
+}
+
+const materialNameOf = (
+  version: GameVersion,
+  alias: string,
+  locale: string
+): string => {
+  const material = alias ? materialByAlias(version, alias) : undefined;
+  return material ? materialName(material, locale) : '';
+};
+
+const enchantsOf = (
+  version: GameVersion,
+  row: ThingRow,
+  locale: string
+): Enchant[] => parseEnchants(version, row.elements, locale);
+
+/**
+ * The elements column as alias -> value. The game reads an element written
+ * without a value as 1 (Core.ParseElements). When an alias appears twice, the
+ * last one wins.
+ */
+export const enchantValuesOf = (elements: string): Map<string, number> => {
+  const values = new Map<string, number>();
+  for (const part of listOf(elements)) {
+    const [alias, rawValue] = part.split('/');
+    const value = rawValue === undefined ? 1 : Number(rawValue);
+    values.set(alias, Number.isFinite(value) ? value : 1);
+  }
+  return values;
+};
+
+export const thingListRow = (
+  version: GameVersion,
+  row: ThingRow,
+  locale: string
+): ThingListRow => {
+  const chain = categoryChain(version, row.category);
+  const stats = isEquipment(version, row)
+    ? parseBaseStats(row.offense, row.defense)
+    : null;
+  const material = row.defMat
+    ? materialByAlias(version, row.defMat)
+    : undefined;
+  const enchantValues = enchantValuesOf(row.elements);
+  const isFood = chain.some((c) => FOOD_CATEGORY_IDS.includes(c.id));
+  const attributes = PRIMARY_ATTRIBUTE_ALIASES.flatMap((alias) => {
+    const value = enchantValues.get(alias);
+    return isFood && value !== undefined ? [[alias, value] as const] : [];
+  });
+  const category = categoryById(version, row.category);
+  const equipSkill = stats
+    ? skillPairOf(version, row, category, locale)?.join(' / ')
+    : undefined;
+  const slotElement =
+    stats && category && isRealAlias(category.slot)
+      ? elementByAlias(version, category.slot)
+      : null;
+
+  return {
+    id: row.id,
+    name: thingDisplayName(version, row, locale),
+    sortName: thingName(row, locale),
+    search: `${normalizeForSearch(thingName(row, 'ja'))}\n${normalizeForSearch(thingName(row, 'en'))}`,
+    categoryId: row.category,
+    categoryPath: chain.map((category) => category.id),
+    weight: row.weight,
+    materialAlias: row.defMat,
+    materialName: material ? materialName(material, locale) : '',
+    value: row.value,
+    level: row.LV,
+    chance: row.chance,
+    quality: row.quality,
+    electricity: row.electricity,
+    nutrition: enchantValues.get('nutrition') ?? null,
+    hardness: material?.hardness ?? null,
+    enchants: enchantsOf(version, row, locale).map(formatEnchant).join(', '),
+    ...(slotElement && { equipSlot: slotElement.name(locale) }),
+    ...(equipSkill && { equipSkill }),
+    ...(attributes.length > 0 && {
+      attributes: Object.fromEntries(attributes),
+    }),
+    enchantAliases: [...enchantValues.keys()],
+    flags: thingFlagsOf(row),
+    stats: stats && {
+      dmg: formatDamage(stats),
+      dmgAverage: averageDamage(stats),
+      hit: stats.hit,
+      dv: stats.dv,
+      pv: stats.pv,
+      penetration: penetrationOf(row),
+    },
+  };
+};
+
+export const thingStatLabels = (
+  version: GameVersion,
+  locale: string
+): ThingStatLabels => {
+  const label = (key: string) => langGeneralText(version, key, locale) || key;
+  return {
+    dmg: label('DMG'),
+    hit: label('HIT'),
+    dv: label('DV'),
+    pv: label('PV'),
+    pen: label('PEN'),
+  };
+};
+
+const optionOf = (
+  locale: string,
+  key: string,
+  names: (locale: string) => string
+): FieldOption => ({
+  key,
+  displayName: names(locale),
+  nameJa: names('ja'),
+  nameEn: names('en'),
+});
+
+const byDisplayName = (a: FieldOption, b: FieldOption): number =>
+  a.displayName.localeCompare(b.displayName);
+
+const rawColumnsOf = (rows: ThingRow[]): ThingRawColumn[] => {
+  const names = Object.keys(rows[0]?.raw ?? {}).filter(
+    (name) => name !== '***'
+  );
+  return names.map((name) => {
+    const cells = rows.map((row) => row.raw[name]).filter((cell) => cell);
+    return {
+      name,
+      numeric: cells.length > 0 && cells.every((cell) => isNumberText(cell)),
+    };
+  });
+};
+
+const isNumberText = (text: string): boolean =>
+  text.trim() !== '' && Number.isFinite(Number(text));
+
+const categoryNodes = (version: GameVersion): CategoryRow[] =>
+  all(version, 'categories', CategorySchema);
+
+/**
+ * With a category id, only the things of the category and its descendants,
+ * and only the descendants as the category filter's options.
+ */
+export const thingListData = (
+  version: GameVersion,
+  locale: string,
+  rootCategoryId?: string
+): ThingListData => {
+  const allThingRows = allThings(version);
+  const things = rootCategoryId
+    ? allThingRows.filter((row) =>
+        isCategoryDescendantOf(version, row.category, rootCategoryId)
+      )
+    : allThingRows;
+  const rows = things.map((row) => thingListRow(version, row, locale));
+  const usedCategories = new Set(rows.flatMap((row) => row.categoryPath));
+  const optionCategories = rootCategoryId
+    ? subtreeIds(categoryNodes(version), rootCategoryId)
+    : null;
+  if (rootCategoryId) optionCategories?.delete(rootCategoryId);
+  const categories = all(version, 'categories', CategorySchema)
+    .filter(
+      (category) =>
+        usedCategories.has(category.id) &&
+        (!optionCategories || optionCategories.has(category.id))
+    )
+    .map((category) => ({
+      id: category.id,
+      name: categoryName(category, locale),
+      label: categoryPathLabel(version, category.id, locale),
+      searchNames: categoryPathNames(version, category.id),
+    }));
+
+  const enchantOptions = [...new Set(rows.flatMap((row) => row.enchantAliases))]
+    .map((alias) => {
+      const element = elementByAlias(version, alias);
+      return optionOf(locale, alias, (l) => element?.name(l) || alias);
+    })
+    .sort(byDisplayName);
+  const materialOptions = [
+    ...new Set(rows.map((row) => row.materialAlias).filter(Boolean)),
+  ]
+    .map((alias) => {
+      const material = materialByAlias(version, alias);
+      return optionOf(locale, alias, (l) =>
+        material ? materialName(material, l) : alias
+      );
+    })
+    .sort(byDisplayName);
+
+  return {
+    rows,
+    categories,
+    enchantOptions,
+    materialOptions,
+    rawColumns: rawColumnsOf(allThingRows),
+    nutritionName: elementByAlias(version, 'nutrition')?.name(locale) || '',
+    attributeNames: PRIMARY_ATTRIBUTE_ALIASES.flatMap((alias) => {
+      const element = elementByAlias(version, alias);
+      return element ? [{ alias, name: element.name(locale) }] : [];
+    }),
+    statLabels: thingStatLabels(version, locale),
+  };
+};
+
+/** The ids of the categories that get a page, in the order of categories.csv. */
+export const thingCategoryPageIds = (version: GameVersion): string[] =>
+  pageCategoryIds(
+    categoryNodes(version),
+    allThings(version).map((row) => row.category)
+  );
+
+export interface ThingCategoryTreeNode {
+  id: string;
+  name: string;
+  depth: number;
+}
+
+/** Every category with a page as a flat tree, in the order of categories.csv. */
+export const thingCategoryTree = (
+  version: GameVersion,
+  locale: string
+): ThingCategoryTreeNode[] => {
+  const names = new Map(
+    categoryNodes(version).map((row) => [row.id, categoryName(row, locale)])
+  );
+  return categoryTreeOf(
+    categoryNodes(version),
+    new Set(thingCategoryPageIds(version))
+  ).map(({ id, depth }) => ({ id, name: names.get(id) ?? id, depth }));
+};
+
+export interface ThingCategoryLink {
+  id: string;
+  name: string;
+}
+
+export interface ThingCategoryPageData {
+  id: string;
+  name: string;
+  // The ancestors from the top, without the category itself.
+  ancestors: ThingCategoryLink[];
+  children: (ThingCategoryLink & Pick<CategoryChild, 'count'>)[];
+  tree: ThingCategoryTreeNode[];
+  list: ThingListData;
+}
+
+export const thingCategoryPageData = (
+  version: GameVersion,
+  id: string,
+  locale: string
+): ThingCategoryPageData | undefined => {
+  const pageIds = new Set(thingCategoryPageIds(version));
+  const category = categoryById(version, id);
+  if (!category || !pageIds.has(id)) return undefined;
+
+  const nodes = categoryNodes(version);
+  const link = (categoryId: string): ThingCategoryLink => {
+    const row = categoryById(version, categoryId);
+    return {
+      id: categoryId,
+      name: row ? categoryName(row, locale) : categoryId,
+    };
+  };
+  const list = thingListData(version, locale, id);
+
+  return {
+    id,
+    name: categoryName(category, locale),
+    ancestors: ancestorIds(nodes, id).map(link),
+    children: childCategories(nodes, pageIds, id, list.rows).map((child) => ({
+      ...link(child.id),
+      count: child.count,
+    })),
+    tree: thingCategoryTree(version, locale),
+    list,
+  };
+};
+
+export interface ThingExtra {
+  // The value of each element in the elements column, by alias.
+  enchantValues: Record<string, number>;
+  // The cells of things.csv by column name; a column that is numeric holds a
+  // number, or null for an empty cell.
+  raw: Record<string, string | number | null>;
+}
+
+/**
+ * The values that are left out of the list rows to keep the page small. The
+ * things table of the version must be registered.
+ */
+export const thingExtraOf = (
+  version: GameVersion,
+  id: string,
+  rawColumns: ThingRawColumn[]
+): ThingExtra | undefined => {
+  const row = thingById(version, id);
+  if (!row) return undefined;
+
+  return {
+    enchantValues: Object.fromEntries(enchantValuesOf(row.elements)),
+    raw: Object.fromEntries(
+      rawColumns.map(({ name, numeric }) => {
+        const cell = row.raw[name] ?? '';
+        const value = numeric
+          ? isNumberText(cell)
+            ? Number(cell)
+            : null
+          : cell;
+        return [name, value];
+      })
+    ),
+  };
+};
+
+export interface ThingDetailExtra {
+  label: string;
+  value: string;
+}
+
+// What the detail shows for the disassembly. A chance is the text of the
+// percent, such as "90.9%".
+export type ThingDisassemblyInfo =
+  | { kind: 'impossible' }
+  | { kind: 'none' }
+  | { kind: 'base' }
+  | { kind: 'thing'; id: string; name: string; chance: string }
+  | {
+      kind: 'cookieOrCake';
+      chance: string;
+      // Linked only when the version has a page for the category.
+      categories: { id: string; name: string; linked: boolean }[];
+    };
+
+export interface ThingDetailInfo {
+  categoryLabel: string;
+  // The category and its ancestors from the top, each with a page.
+  categoryPath: ThingCategoryLink[];
+  weightText: string;
+  materialName: string;
+  value: number;
+  level: number;
+  chance: number;
+  // The nutrition and the hardness of a non-equipment.
+  extras: ThingDetailExtra[];
+  disassembly: ThingDisassemblyInfo;
+  statLabels: ThingStatLabels;
+  // The base stats of an equipment; null for anything else.
+  stats: {
+    dmg: string;
+    hit: number;
+    dv: number;
+    pv: number;
+    penetration: number;
+  } | null;
+}
+
+export interface ThingDetail {
+  id: string;
+  name: string;
+  chips: string[];
+  info: ThingDetailInfo;
+  flavor: string;
+  lines: string[];
+  enchants: string[];
+  // The elements the item gains when crafted (the craft_bonus tags).
+  addedTraitsHeading: string;
+  addedTraits: string[];
+  raw: Record<string, string>;
+}
+
+const TACTICS_ELEMENT_ID = '132';
+const MARKSMAN_ELEMENT_ID = '133';
+const CASTING_ELEMENT_ID = '304';
+const MAGIC_DEVICE_ELEMENT_ID = '305';
+const FORCE_WEAPON_ALIAS = 'force_weapon';
+
+const listOf = (text: string): string[] =>
+  text.split(',').filter((part) => part !== '');
+
+const isRealAlias = (alias: string): boolean =>
+  alias !== '' && alias !== '_void';
+
+// The pair of skill names of isUseSkill, as Thing.WriteNote picks them.
+const skillPairOf = (
+  version: GameVersion,
+  row: ThingRow,
+  category: CategoryRow | undefined,
+  locale: string
+): [string, string] | null => {
+  if (!category || !isRealAlias(category.skill)) return null;
+
+  const key = category.skill;
+  let secondId = TACTICS_ELEMENT_ID;
+  if (
+    isRangedWeapon(row) &&
+    !isCategoryDescendantOf(version, category.id, 'melee')
+  ) {
+    secondId = MARKSMAN_ELEMENT_ID;
+  }
+  if (traitName(row) === 'ToolRangeCane') {
+    secondId = CASTING_ELEMENT_ID;
+  }
+  const force = enchantsOf(version, row, locale).find(
+    (enchant) => enchant.alias === FORCE_WEAPON_ALIAS
+  );
+  // The game reads an element written without a value as 1 (Core.ParseElements).
+  if (force && (force.value ?? 1) > 0) {
+    secondId = CASTING_ELEMENT_ID;
+    const device = elementById(version, MAGIC_DEVICE_ELEMENT_ID);
+    const second = elementById(version, secondId);
+    return device && second ? [device.name(locale), second.name(locale)] : null;
+  }
+
+  const first = elementByAlias(version, key);
+  const second = elementById(version, secondId);
+  return first && second ? [first.name(locale), second.name(locale)] : null;
+};
+
+// The sentences of Thing.WriteNote that follow from the CSVs alone.
+// https://github.com/Elin-Modding-Resources/Elin-Decompiled/blob/main/Elin/Thing.cs
+const noteLines = (
+  version: GameVersion,
+  row: ThingRow,
+  locale: string
+): string[] => {
+  const text = (key: string, ...args: string[]) =>
+    langGeneralText(version, key, locale, ...args);
+  const lines: string[] = [];
+  const category = categoryById(version, row.category);
+
+  const material = row.defMat
+    ? materialByAlias(version, row.defMat)
+    : undefined;
+  if (material) {
+    lines.push(text('isMadeOf', materialName(material, locale)));
+  }
+
+  if (category) {
+    lines.push(text('isCategorized', categoryName(category, locale)));
+  }
+
+  const skill = skillPairOf(version, row, category, locale);
+  if (skill) {
+    lines.push(text('isUseSkill', skill[0], skill[1]));
+  }
+
+  const slot = category && isRealAlias(category.slot) ? category.slot : '';
+  const slotElement = slot ? elementByAlias(version, slot) : null;
+  if (slotElement) {
+    lines.push(text('isEquipable', slotElement.name(locale)));
+  }
+
+  if (row.electricity > 0) {
+    lines.push(text('isGenerateElectricity', `${row.electricity}`));
+  } else if (row.electricity < 0) {
+    lines.push(text('isConsumeElectricity', `${-row.electricity}`));
+  }
+
+  const trait = traitName(row);
+  if (trait) {
+    lines.push(text(`hint_Trait${trait}`), text(`hint_Trait${trait}2`));
+  }
+
+  const tags = listOf(row.tag);
+  if (tags.includes('tourism')) lines.push(text('isTourism'));
+  if (tags.includes('throwWeapon')) lines.push(text('isThrowWeapon'));
+  if (tags.includes('rareResource')) lines.push(text('isRareResource'));
+
+  return lines.filter((line) => line !== '');
+};
+
+const nonEquipmentExtras = (
+  version: GameVersion,
+  row: ThingRow,
+  locale: string
+): ThingDetailExtra[] => {
+  const extras: ThingDetailExtra[] = [];
+
+  const nutrition = enchantsOf(version, row, locale).find(
+    (enchant) => enchant.alias === 'nutrition'
+  );
+  if (nutrition?.value != null) {
+    extras.push({ label: nutrition.name, value: `${nutrition.value}` });
+  }
+
+  const showsHardness =
+    isCategoryDescendantOf(version, row.category, 'throw') ||
+    isCategoryDescendantOf(version, row.category, 'resource');
+  const material = row.defMat
+    ? materialByAlias(version, row.defMat)
+    : undefined;
+  if (showsHardness && material) {
+    extras.push({
+      label: resources[toLanguage(locale)].thing.hardness,
+      value: `${material.hardness}`,
+    });
+  }
+
+  return extras;
+};
+
+// The ids that the wish candidates of ActEffect.cs let through even when the
+// quality is 4 or more or the tag has noWish (the cases of its switch).
+// https://github.com/Elin-Modding-Resources/Elin-Decompiled/blob/main/Elin/ActEffect.cs
+const ALWAYS_WISHABLE_IDS = ['medal', 'plat', 'money', 'money2'];
+
+const chipFlagsOf = (row: ThingRow): ThingChipFlag[] => {
+  const tags = listOf(row.tag);
+  // spawnLists.csv stocks shop_generalExotic with the tag "-noShop,exotic" and
+  // shop_drug with "drug,-noShop".
+  // https://github.com/Elin-Modding-Resources/Elin-Decompiled/blob/main/Elin/Trait.cs#L2556
+  // https://github.com/Elin-Modding-Resources/Elin-Decompiled/blob/main/Elin/Trait.cs#L2716
+  // SpawnList takes only the rows with chance > 0 as the stock.
+  // https://github.com/Elin-Modding-Resources/Elin-Decompiled/blob/main/Elin/SpawnList.cs#L73
+  const sold = (tag: string) =>
+    tags.includes(tag) && !tags.includes('noShop') && row.chance > 0;
+  const noWish =
+    !tags.includes('godArtifact') &&
+    !ALWAYS_WISHABLE_IDS.includes(row.id) &&
+    (tags.includes('noWish') || row.quality >= 4);
+  const flags: [ThingChipFlag, boolean][] = [
+    ['noWish', noWish],
+    ['noShop', tags.includes('noShop')],
+    ['soldExotic', sold('exotic')],
+    ['soldDrug', sold('drug')],
+    ['godArtifact', tags.includes('godArtifact')],
+  ];
+  return flags.filter(([, on]) => on).map(([flag]) => flag);
+};
+
+const CRAFT_BONUS_PREFIX = 'craft_bonus/';
+
+/** The chip flags followed by addedTraits, if the thing has a craft_bonus. */
+export const thingFlagsOf = (row: ThingRow): ThingFlag[] => [
+  ...chipFlagsOf(row),
+  ...(listOf(row.tag).some(
+    (tag) =>
+      tag.startsWith(CRAFT_BONUS_PREFIX) &&
+      tag.length > CRAFT_BONUS_PREFIX.length
+  )
+    ? (['addedTraits'] as const)
+    : []),
+];
+
+const chipsOf = (row: ThingRow, locale: string): string[] => {
+  const t = resources[toLanguage(locale)].thing;
+  const labels: Record<ThingChipFlag, string> = {
+    noWish: t.chipNoWish,
+    noShop: t.chipNoShop,
+    soldExotic: t.chipSoldExotic,
+    soldDrug: t.chipSoldDrug,
+    godArtifact: t.chipGodArtifact,
+  };
+  return chipFlagsOf(row).map((flag) => labels[flag]);
+};
+
+const COOKIE_OR_CAKE_CATEGORY_IDS = ['meal_cookie', 'meal_cake'];
+
+const disassemblyInfoOf = (
+  version: GameVersion,
+  row: ThingRow,
+  locale: string
+): ThingDisassemblyInfo => {
+  const disassembly = disassemblyOf(
+    {
+      id: row.id,
+      trait: row.trait,
+      quality: row.quality,
+      components: row.components,
+      elements: row.elements,
+      defMat: row.defMat,
+      equipment: isEquipment(version, row),
+    },
+    {
+      thingExists: (id) => thingById(version, id) !== undefined,
+      materialCategory: (alias) => materialByAlias(version, alias)?.category,
+    }
+  );
+
+  switch (disassembly.kind) {
+    case 'thing': {
+      const dest = thingById(version, disassembly.id)!;
+      return {
+        kind: 'thing',
+        id: disassembly.id,
+        name: thingDisplayName(version, dest, locale),
+        chance: formatDisassembleChance(disassembly.chance),
+      };
+    }
+    case 'cookieOrCake': {
+      const pageIds = new Set(thingCategoryPageIds(version));
+      return {
+        kind: 'cookieOrCake',
+        chance: formatDisassembleChance(disassembly.chance),
+        categories: COOKIE_OR_CAKE_CATEGORY_IDS.map((id) => {
+          const category = categoryById(version, id);
+          return {
+            id,
+            name: category ? categoryName(category, locale) : id,
+            linked: pageIds.has(id),
+          };
+        }),
+      };
+    }
+    default:
+      return disassembly;
+  }
+};
+
+export const thingDetail = (
+  version: GameVersion,
+  id: string,
+  locale: string
+): ThingDetail | undefined => {
+  const row = thingById(version, id);
+  if (!row) return undefined;
+
+  const equipment = isEquipment(version, row);
+  const stats = parseBaseStats(row.offense, row.defense);
+
+  return {
+    id: row.id,
+    name: thingDisplayName(version, row, locale),
+    chips: chipsOf(row, locale),
+    info: {
+      categoryLabel: categoryPathLabel(version, row.category, locale) || '-',
+      categoryPath: categoryChain(version, row.category)
+        .map((category) => ({
+          id: category.id,
+          name: categoryName(category, locale),
+        }))
+        .reverse(),
+      weightText: formatWeight(row.weight),
+      materialName: materialNameOf(version, row.defMat, locale) || '-',
+      value: row.value,
+      level: row.LV,
+      chance: row.chance,
+      extras: equipment ? [] : nonEquipmentExtras(version, row, locale),
+      disassembly: disassemblyInfoOf(version, row, locale),
+      statLabels: thingStatLabels(version, locale),
+      stats: equipment
+        ? {
+            dmg: formatDamage(stats),
+            hit: stats.hit,
+            dv: stats.dv,
+            pv: stats.pv,
+            penetration: penetrationOf(row),
+          }
+        : null,
+    },
+    flavor: thingDetailText(row, locale),
+    lines: noteLines(version, row, locale),
+    // The nutrition is shown in the basic info.
+    enchants: enchantsOf(version, row, locale)
+      .filter((enchant) => enchant.alias !== 'nutrition')
+      .map(formatEnchant),
+    addedTraitsHeading:
+      langGeneralText(version, 'additional_trait', locale) ||
+      resources[toLanguage(locale)].thing.addedTraits,
+    addedTraits: parseCraftBonuses(version, row.tag, locale).map(formatEnchant),
+    raw: row.raw,
+  };
+};

@@ -1,0 +1,387 @@
+import {
+  AdvancedSearchState,
+  createEmptyAdvancedSearchState,
+  extractSelectedFields,
+  FieldInfo,
+  FieldOption,
+  isConditionGroup,
+  SearchConditionOrGroup,
+} from './advancedSearchTypes';
+import {
+  deserializeAdvancedSearch,
+  evaluateAdvancedSearch,
+  serializeAdvancedSearch,
+} from './advancedSearchUtils';
+import { PRIMARY_ATTRIBUTE_ALIASES } from './models/element';
+import { EQUIPMENT_CATEGORY_IDS, FOOD_CATEGORY_IDS } from './thingCategories';
+import { resources, toLanguage, Translations } from './i18n-resources';
+import { normalizeForSearch } from './searchUtils';
+import {
+  ThingExtra,
+  ThingFlag,
+  ThingListData,
+  ThingListRow,
+} from './thingPage';
+
+export const THING_FLAGS: readonly ThingFlag[] = [
+  'noWish',
+  'noShop',
+  'soldExotic',
+  'soldDrug',
+  'godArtifact',
+  'addedTraits',
+];
+
+export const isThingFlag = (value: string): value is ThingFlag =>
+  THING_FLAGS.some((flag) => flag === value);
+
+const flagLabel = (flag: ThingFlag, language: string): string => {
+  const t = resources[toLanguage(language)].thing;
+  const labels: Record<ThingFlag, string> = {
+    noWish: t.chipNoWish,
+    noShop: t.chipNoShop,
+    soldExotic: t.chipSoldExotic,
+    soldDrug: t.chipSoldDrug,
+    godArtifact: t.chipGodArtifact,
+    addedTraits: t.flagAddedTraits,
+  };
+  return labels[flag];
+};
+
+/** The options of the feature filter. The key is the flag. */
+export const thingFlagOptions = (language: string): FieldOption[] =>
+  THING_FLAGS.map((flag) => ({
+    key: flag,
+    displayName: flagLabel(flag, language),
+    nameJa: flagLabel(flag, 'ja'),
+    nameEn: flagLabel(flag, 'en'),
+  }));
+
+export interface ThingSearchState {
+  query: string;
+  categories: string[];
+  // Every selected enchantment must be on the thing.
+  enchants: string[];
+  // The standard material must be one of them.
+  materials: string[];
+  // Every selected flag must be on the thing.
+  flags: ThingFlag[];
+  advanced: AdvancedSearchState;
+}
+
+export const emptyThingSearchState = (): ThingSearchState => ({
+  query: '',
+  categories: [],
+  enchants: [],
+  materials: [],
+  flags: [],
+  advanced: createEmptyAdvancedSearchState(),
+});
+
+/** What the URL parameters may refer to; anything else is ignored. */
+export interface ThingSearchValidity {
+  categories: ReadonlySet<string>;
+  enchants: ReadonlySet<string>;
+  materials: ReadonlySet<string>;
+  fields: ReadonlySet<string>;
+}
+
+export const thingSearchValidity = (
+  data: Pick<
+    ThingListData,
+    'categories' | 'enchantOptions' | 'materialOptions'
+  >,
+  fields: FieldInfo[]
+): ThingSearchValidity => ({
+  categories: new Set(data.categories.map((category) => category.id)),
+  enchants: new Set(data.enchantOptions.map((option) => option.key)),
+  materials: new Set(data.materialOptions.map((option) => option.key)),
+  fields: new Set(fields.map((field) => field.key)),
+});
+
+const knownIds = <T extends string>(
+  param: string | null,
+  valid: ReadonlySet<string>
+): T[] =>
+  [
+    ...new Set(
+      (param?.split(',') ?? []).filter((id) => id !== '' && valid.has(id))
+    ),
+  ] as T[];
+
+const pruneConditions = (
+  conditions: SearchConditionOrGroup[],
+  fields: ReadonlySet<string>
+): SearchConditionOrGroup[] =>
+  conditions.map((condition) =>
+    isConditionGroup(condition)
+      ? {
+          ...condition,
+          conditions: pruneConditions(condition.conditions, fields),
+        }
+      : fields.has(condition.field)
+        ? condition
+        : { ...condition, field: '' }
+  );
+
+/** Clears the field of a condition that names a field the list does not have. */
+export const pruneAdvancedSearch = (
+  state: AdvancedSearchState,
+  fields: ReadonlySet<string>
+): AdvancedSearchState => ({
+  ...state,
+  conditions: pruneConditions(state.conditions, fields),
+});
+
+export const searchStateFromParams = (
+  params: URLSearchParams,
+  validity: ThingSearchValidity
+): ThingSearchState => {
+  const advanced = deserializeAdvancedSearch(params.get('adv') ?? '');
+  return {
+    query: params.get('q') ?? '',
+    categories: knownIds(params.get('cat'), validity.categories),
+    enchants: knownIds(params.get('ench'), validity.enchants),
+    materials: knownIds(params.get('mat'), validity.materials),
+    flags: knownIds<ThingFlag>(params.get('flags'), new Set(THING_FLAGS)),
+    advanced: advanced
+      ? pruneAdvancedSearch(advanced, validity.fields)
+      : createEmptyAdvancedSearchState(),
+  };
+};
+
+export const searchParamsOf = (state: ThingSearchState): URLSearchParams => {
+  const params = new URLSearchParams();
+  if (state.query) params.set('q', state.query);
+  if (state.categories.length > 0)
+    params.set('cat', state.categories.join(','));
+  if (state.enchants.length > 0) params.set('ench', state.enchants.join(','));
+  if (state.materials.length > 0) params.set('mat', state.materials.join(','));
+  if (state.flags.length > 0) params.set('flags', state.flags.join(','));
+  if (extractSelectedFields(state.advanced).size > 0) {
+    params.set('adv', serializeAdvancedSearch(state.advanced));
+  }
+  return params;
+};
+
+const ENCHANT_FIELD_PREFIX = 'ench.';
+const RAW_FIELD_PREFIX = 'raw.';
+
+export const foodColumnKey = (alias: string): string => `food.${alias}`;
+
+export const enchantFieldKey = (alias: string): string =>
+  `${ENCHANT_FIELD_PREFIX}${alias}`;
+export const rawFieldKey = (column: string): string =>
+  `${RAW_FIELD_PREFIX}${column}`;
+
+/** Whether the values of the field are left out of the rows until loaded. */
+export const isExtraField = (field: string): boolean =>
+  field.startsWith(ENCHANT_FIELD_PREFIX) || field.startsWith(RAW_FIELD_PREFIX);
+
+export type ThingColumnPreset = 'basic' | 'equipment' | 'food' | 'raw';
+
+/** Whether the grid needs the values that are not in the rows. */
+export const needsThingExtras = (
+  state: ThingSearchState,
+  presets: ThingColumnPreset[]
+): boolean =>
+  state.enchants.length > 0 ||
+  presets.length === 0 ||
+  presets.includes('raw') ||
+  [...extractSelectedFields(state.advanced)].some(isExtraField);
+
+export interface ThingGridRow extends ThingListRow {
+  // The values the advanced search and the optional columns read; a thing
+  // that lacks a value has null there.
+  values: Record<string, string | number | null>;
+}
+
+export const thingGridRow = (
+  row: ThingListRow,
+  extra?: ThingExtra
+): ThingGridRow => {
+  const values: ThingGridRow['values'] = {
+    level: row.level,
+    value: row.value,
+    weight: row.weight,
+    chance: row.chance,
+    quality: row.quality,
+    dmg: row.stats?.dmgAverage ?? null,
+    hit: row.stats?.hit ?? null,
+    dv: row.stats?.dv ?? null,
+    pv: row.stats?.pv ?? null,
+    penetration: row.stats?.penetration ?? null,
+    nutrition: row.nutrition,
+    hardness: row.hardness,
+    electricity: row.electricity,
+  };
+  if (extra) {
+    for (const [alias, value] of Object.entries(extra.enchantValues)) {
+      values[enchantFieldKey(alias)] = value;
+    }
+    for (const [column, value] of Object.entries(extra.raw)) {
+      values[rawFieldKey(column)] = value;
+    }
+  }
+  return { ...row, values };
+};
+
+/** The value of the enchantment on the row; null if the thing lacks it. */
+export const enchantValueOf = (
+  row: Pick<ThingGridRow, 'values'>,
+  alias: string
+): number | null => {
+  const value = row.values[enchantFieldKey(alias)];
+  return typeof value === 'number' ? value : null;
+};
+
+/** Builds the predicate of the filters and the advanced search. */
+export const createThingMatcher = (
+  state: ThingSearchState
+): ((row: ThingGridRow) => boolean) => {
+  const query = normalizeForSearch(state.query);
+  return (row) =>
+    (!query || row.search.includes(query)) &&
+    (state.categories.length === 0 ||
+      row.categoryPath.some((id) => state.categories.includes(id))) &&
+    state.enchants.every((alias) => row.enchantAliases.includes(alias)) &&
+    (state.materials.length === 0 ||
+      state.materials.includes(row.materialAlias)) &&
+    state.flags.every((flag) => row.flags.includes(flag)) &&
+    evaluateAdvancedSearch(row.values, state.advanced, { nullAsZero: false });
+};
+
+const BASIC_FIELDS = [
+  'level',
+  'value',
+  'weight',
+  'chance',
+  'quality',
+  'dmg',
+  'hit',
+  'dv',
+  'pv',
+  'penetration',
+  'nutrition',
+  'hardness',
+  'electricity',
+] as const;
+
+type BasicField = (typeof BASIC_FIELDS)[number];
+
+export const thingFieldInfoList = (
+  language: string,
+  t: Translations,
+  data: Pick<
+    ThingListData,
+    'enchantOptions' | 'rawColumns' | 'statLabels' | 'nutritionName'
+  >
+): FieldInfo[] => {
+  const labels: Record<BasicField, string> = {
+    level: t.common.level,
+    value: t.thing.value,
+    weight: t.thing.weight,
+    chance: t.thing.chance,
+    quality: t.thing.quality,
+    dmg: data.statLabels.dmg,
+    hit: data.statLabels.hit,
+    dv: data.statLabels.dv,
+    pv: data.statLabels.pv,
+    penetration: data.statLabels.pen,
+    nutrition: data.nutritionName || 'nutrition',
+    hardness: t.thing.hardness,
+    electricity: t.thing.electricity,
+  };
+
+  return [
+    ...BASIC_FIELDS.map(
+      (key): FieldInfo => ({
+        key,
+        displayName: labels[key],
+        nameJa: key,
+        nameEn: key,
+        type: 'number',
+        category: 'keyInfo',
+      })
+    ),
+    ...data.enchantOptions.map(
+      (option): FieldInfo => ({
+        key: enchantFieldKey(option.key),
+        displayName: option.displayName,
+        nameJa: option.nameJa,
+        nameEn: option.nameEn,
+        type: 'number',
+        category: 'enchants',
+      })
+    ),
+    ...data.rawColumns.map(
+      ({ name, numeric }): FieldInfo => ({
+        key: rawFieldKey(name),
+        displayName: rawFieldKey(name),
+        nameJa: rawFieldKey(name),
+        nameEn: rawFieldKey(name),
+        type: numeric ? 'number' : 'string',
+        category: 'raw',
+      })
+    ),
+  ];
+};
+
+const PRESET_COLUMNS: Record<Exclude<ThingColumnPreset, 'raw'>, string[]> = {
+  basic: [
+    'name',
+    'category',
+    'weight',
+    'materialName',
+    'value',
+    'level',
+    'chance',
+    'enchants',
+  ],
+  equipment: ['slot', 'skill', 'dmg', 'hit', 'dv', 'pv', 'penetration'],
+  food: ['nutrition', ...PRIMARY_ATTRIBUTE_ALIASES.map(foodColumnKey)],
+};
+
+export const ENCHANT_COLUMN_PREFIX = 'filter_ench_';
+
+/**
+ * Which of the columns to show. With no preset selected every column of the
+ * presets is shown.
+ */
+export const thingColumnVisibility = (
+  columns: string[],
+  {
+    presets,
+    advancedFields,
+  }: {
+    presets: ThingColumnPreset[];
+    advancedFields: ReadonlySet<string>;
+  }
+): Record<string, boolean> => {
+  const model: Record<string, boolean> = {};
+  for (const column of columns) {
+    const inPreset = (preset: ThingColumnPreset) =>
+      preset === 'raw'
+        ? column.startsWith(RAW_FIELD_PREFIX)
+        : PRESET_COLUMNS[preset].includes(column);
+    const inAnyPreset = (['basic', 'equipment', 'food', 'raw'] as const).some(
+      inPreset
+    );
+    model[column] =
+      column === 'name' ||
+      column.startsWith(ENCHANT_COLUMN_PREFIX) ||
+      advancedFields.has(column) ||
+      (presets.length === 0 ? inAnyPreset : presets.some(inPreset));
+  }
+  return model;
+};
+
+/** The presets a category page starts with; the ids are the category and its ancestors. */
+export const defaultThingPresets = (
+  categoryIds: string[]
+): ThingColumnPreset[] => {
+  const under = (ids: string[]) => categoryIds.some((id) => ids.includes(id));
+  if (under(EQUIPMENT_CATEGORY_IDS)) return ['basic', 'equipment'];
+  if (under(FOOD_CATEGORY_IDS)) return ['basic', 'food'];
+  return ['basic'];
+};

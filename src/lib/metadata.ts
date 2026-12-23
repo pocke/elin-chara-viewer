@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 import { CurrentVersion } from './db';
 import { allFeats } from './models/feat';
 import { abilityIndexRows, charaPageIds } from './pageData';
+import { canonicalThingCategoryVersion } from './thingCategories';
+import { thingCategoryPageIds } from './thingPage';
 
 export const BASE_URL = 'https://elin.pocke.me';
 
@@ -71,6 +73,21 @@ export function getCanonicalVersionForAbility(
 ): CurrentVersion {
   if (currentVersion === 'EA') return 'EA';
   return getEAAbilityAliases().has(abilityAlias) ? 'EA' : 'Nightly';
+}
+
+let eaThingCategoryIdsCache: Set<string> | null = null;
+
+export function getCanonicalVersionForThingCategory(
+  currentVersion: CurrentVersion,
+  categoryId: string
+): CurrentVersion {
+  if (currentVersion === 'EA') return 'EA';
+  eaThingCategoryIdsCache ??= new Set(thingCategoryPageIds('EA'));
+  return canonicalThingCategoryVersion(
+    currentVersion,
+    eaThingCategoryIdsCache,
+    categoryId
+  );
 }
 
 /**

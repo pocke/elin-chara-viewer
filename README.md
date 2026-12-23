@@ -55,14 +55,16 @@ Only the two current versions live in `db/` and are bundled into the build. Ever
 past version lives in [elin-chara-viewer-data](https://github.com/pocke/elin-chara-viewer-data)
 and is fetched by the browser, so the build produces no pages for them.
 
-* A past version's URL is `/<lang>/<slug>/{charas,charas/<id>,feats,feats/<alias>,abilities,abilities/<alias>,sources}`
+* A past version's URL is `/<lang>/<slug>/{charas,charas/<id>,feats,feats/<alias>,abilities,abilities/<alias>,things,things/<id>,things/categories/<id>,sources}`
   with a slug such as `EA-23.306`. `public/_redirects` rewrites each of them
   (status 200) to a shell page under `src/app/[lang]/archive/`, which reads the
   slug and the id from the URL, looks the slug up in `index.json` and renders
   the page in the browser. Clicking a link between past version pages reloads the whole page, because the
   router's `<url>.txt` request is answered with the shell HTML. A slug or id that does not exist shows "not found"
-  with status 200. Slugs always start with `EA-`, which keeps `EA` and
-  `Nightly` out of the rewrites.
+  with status 200. The detail of a current version, `/<lang>/{EA,Nightly}/things/<id>`, is
+  rewritten the same way to the one prerendered `things/detail` shell of that
+  version, to keep the number of files in `out/` down. Slugs always start with `EA-`, which keeps `EA` and
+  `Nightly` out of the past version rewrites.
 * `/versions` also reads `index.json` in the browser, so a release shows up
   without rebuilding the site.
 * `NEXT_PUBLIC_ARCHIVE_BASE_URL` points at the archive. Production must set it:

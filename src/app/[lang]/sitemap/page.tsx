@@ -23,6 +23,7 @@ function staticLinks(lang: Language): LinkEntry[] {
     { href: `/${lang}/EA/charas`, label: t.common.browseCharacters },
     { href: `/${lang}/EA/feats`, label: t.common.browseFeats },
     { href: `/${lang}/EA/abilities`, label: t.common.browseAbilities },
+    { href: `/${lang}/EA/things`, label: t.common.browseThings },
     { href: `/${lang}/EA/sim/resist`, label: t.resistSim.title },
     { href: `/${lang}/EA/sim/curve`, label: t.curveSim.title },
     { href: `/${lang}/EA/sources`, label: t.sources.title },

@@ -1,4 +1,5 @@
 'use client';
+import RawDataTable from '@/components/RawDataTable';
 import {
   Container,
   Typography,
@@ -8,12 +9,6 @@ import {
   Button,
   Divider,
   Tooltip,
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableRow,
   Accordion,
   AccordionSummary,
   AccordionDetails,
@@ -190,44 +185,6 @@ export default function CharaDetailClient({
         </Tooltip>
       );
     });
-  };
-
-  const createRawDataTable = <T extends Record<string, unknown>>(
-    title: string,
-    row: T
-  ) => {
-    // Filter out __meta field
-    const filteredEntries = Object.entries(row).filter(
-      ([key]) => key !== '__meta'
-    );
-
-    return (
-      <Box sx={{ mb: 3 }}>
-        <Typography variant="subtitle1" sx={{ fontWeight: 'bold', mb: 1 }}>
-          {title}
-        </Typography>
-        <TableContainer>
-          <Table size="small">
-            <TableHead>
-              <TableRow>
-                <TableCell sx={{ fontWeight: 'bold' }}>Key</TableCell>
-                <TableCell sx={{ fontWeight: 'bold' }}>Value</TableCell>
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {filteredEntries.map(([key, value]) => (
-                <TableRow key={key}>
-                  <TableCell>{key}</TableCell>
-                  <TableCell>
-                    {value !== null && value !== undefined ? String(value) : ''}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </TableContainer>
-      </Box>
-    );
   };
 
   const createFeatTooltipContent = (
@@ -937,13 +894,19 @@ export default function CharaDetailClient({
                 </Typography>
               </AccordionSummary>
               <AccordionDetails>
-                {createRawDataTable(t.common.charaRawData, charaRow)}
-                {createRawDataTable(t.common.raceRawData, chara.race.row)}
-                {createRawDataTable(t.common.jobRawData, chara.job().row)}
-                {createRawDataTable(
-                  t.common.tacticsRawData,
-                  chara.tactics().row
-                )}
+                <RawDataTable title={t.common.charaRawData} row={charaRow} />
+                <RawDataTable
+                  title={t.common.raceRawData}
+                  row={chara.race.row}
+                />
+                <RawDataTable
+                  title={t.common.jobRawData}
+                  row={chara.job().row}
+                />
+                <RawDataTable
+                  title={t.common.tacticsRawData}
+                  row={chara.tactics().row}
+                />
               </AccordionDetails>
             </Accordion>
           </Box>
