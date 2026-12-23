@@ -1,7 +1,13 @@
 import { archiveCsvUrl } from './archive';
 import { addVersionTables, GameVersion, hasTable } from './db';
 
-const THING_TABLES = ['things', 'categories', 'materials', 'langGeneral'];
+const THING_TABLES = [
+  'things',
+  'categories',
+  'materials',
+  'langGeneral',
+  'recipes',
+];
 
 // Current versions are copied to public/csv by script/copy-csv.cjs.
 const csvUrl = (version: GameVersion, table: string): string => {

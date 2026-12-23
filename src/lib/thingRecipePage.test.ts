@@ -1,0 +1,427 @@
+import { beforeAll, describe, expect, it } from 'vitest';
+import { registerVersionData } from './db';
+import { toCsv } from './testing/csv';
+import { thingDetail } from './thingPage';
+
+const VERSION = 'test-thing-recipe';
+const NO_RECIPES_VERSION = 'test-thing-recipe-none';
+
+const THING_COLUMNS = [
+  'id',
+  'name_JP',
+  'name',
+  'category',
+  'trait',
+  'factory',
+  'components',
+] as const;
+const CATEGORY_COLUMNS = ['id', 'name_JP', 'name', '_parent', 'tag'] as const;
+const RECIPE_COLUMNS = [
+  'id',
+  'factory',
+  'type',
+  'thing',
+  'num',
+  'ing1',
+  'ing2',
+  'tag',
+] as const;
+
+const things = toCsv(THING_COLUMNS, [
+  { id: 'plank', name_JP: '板', name: 'plank', category: 'wood' },
+  {
+    id: 'rope',
+    name_JP: '縄',
+    name: 'rope',
+    category: 'wood',
+    factory: 'bench2',
+    components: 'log',
+  },
+  {
+    id: 'bench',
+    name_JP: '作業台',
+    name: 'workbench',
+    category: 'wood',
+    trait: 'Workbench',
+    factory: 'self',
+    components: 'plank/4|rope,+#wood,#empty',
+  },
+  {
+    id: 'arrow',
+    name_JP: '矢',
+    name: 'arrow',
+    category: 'wood',
+    trait: 'AmmoArrow',
+    factory: 'bench',
+    components: 'plank@carbone',
+  },
+  {
+    id: 'window',
+    name_JP: '窓',
+    name: 'window',
+    category: 'wood',
+    factory: 'bench',
+    components: 's',
+  },
+  {
+    id: 'log',
+    name_JP: '丸太',
+    name: 'log',
+    category: 'wood',
+  },
+  {
+    id: 'kiln',
+    name_JP: 'かまど',
+    name: 'kiln',
+    category: 'wood',
+    trait: 'Kiln',
+  },
+  {
+    id: 'mold',
+    name_JP: '型',
+    name: 'mold',
+    category: 'wood',
+    trait: 'RuneMold',
+  },
+  {
+    id: 'mold_sun',
+    name_JP: '陽の型',
+    name: 'sun mold',
+    category: 'wood',
+    trait: 'RuneMoldSun',
+  },
+  { id: 'rune', name_JP: 'ルーン', name: 'rune', category: 'wood' },
+  {
+    id: 'knife',
+    name_JP: '解体道具',
+    name: 'knife',
+    category: 'wood',
+    trait: 'Butcher',
+  },
+  {
+    id: 'factory_floor',
+    name_JP: '床工房',
+    name: 'floor factory',
+    category: 'wood',
+    trait: 'Workbench',
+  },
+  {
+    id: 'bench2',
+    name_JP: '大作業台',
+    name: 'big bench',
+    category: 'wood',
+    trait: 'Workbench,carpentry',
+  },
+  {
+    id: 'stew',
+    name_JP: '煮込み',
+    name: 'stew',
+    category: 'dish',
+    factory: 'camppot',
+    components: 'plank',
+  },
+  // Listed before camppot itself, which still comes first as a facility.
+  {
+    id: 'cauldron',
+    name_JP: '大釜',
+    name: 'cauldron',
+    category: 'wood',
+    trait: 'Cauldron,alchemy',
+  },
+  {
+    id: 'camppot',
+    name_JP: '吊るし鍋',
+    name: 'camppot',
+    category: 'wood',
+    trait: 'CookingPot,cooking',
+  },
+  {
+    id: 'stove',
+    name_JP: '調理機',
+    name: 'stove',
+    category: 'wood',
+    trait: 'Stove,cooking',
+  },
+  {
+    id: 'fang',
+    name_JP: '牙',
+    name: 'fang',
+    category: 'bodyparts',
+  },
+  {
+    id: 'orphan',
+    name_JP: '孤児',
+    name: 'orphan',
+    category: 'wood',
+    factory: 'nowhere',
+    components: 'plank',
+  },
+  {
+    id: 'gel',
+    name_JP: 'ゲル',
+    name: 'gel',
+    category: 'wood',
+    factory: 'bench',
+    components: 'plank@gelatin',
+  },
+  {
+    id: 'writer',
+    name_JP: '書道具',
+    name: 'writer',
+    category: 'wood',
+    trait: 'ToolTalisman',
+  },
+  { id: 'talisman', name_JP: '霊符', name: 'talisman', category: 'wood' },
+  {
+    id: 'dyer',
+    name_JP: '染料釜',
+    name: 'dyer',
+    category: 'wood',
+    trait: 'DyeMaker',
+  },
+]);
+const categories = toCsv(CATEGORY_COLUMNS, [
+  { id: 'wood', name_JP: '木材', name: 'Wood', tag: 'dye' },
+  { id: 'empty', name_JP: '空', name: 'Empty' },
+  { id: 'bodyparts', name_JP: '部位', name: 'Body parts' },
+  { id: 'meal', name_JP: '食事', name: 'Meal' },
+  { id: 'dish', name_JP: '料理', name: 'Dish', _parent: 'meal' },
+]);
+const langGeneral = toCsv(
+  ['id', 'text_JP', 'text'],
+  [
+    { id: 'ingCat', text_JP: '#1(カテゴリ)', text: '#1(category)' },
+    { id: 'tag_carbone', text_JP: '炭', text: 'Carbon' },
+  ]
+);
+const materials = toCsv(
+  ['alias', 'name_JP', 'name'],
+  [
+    { alias: 'carbone', name_JP: '炭', name: 'carbon' },
+    { alias: 'jelly', name_JP: 'ゼリー', name: 'jelly' },
+  ]
+);
+const ELEMENT_COLUMNS = [
+  'id',
+  'alias',
+  'name_JP',
+  'name',
+  'parentFactor',
+  'lvFactor',
+  'encFactor',
+  'mtp',
+  'LV',
+  'chance',
+  'value',
+  'sort',
+  'eleP',
+  'cooldown',
+  'charge',
+  'radius',
+  'max',
+  'partySkill',
+] as const;
+const elements = toCsv(ELEMENT_COLUMNS, [
+  { id: '255', alias: 'carpentry', name_JP: '木工', name: 'Carpentry' },
+  { id: '261', alias: 'handicraft', name_JP: '製作', name: 'Crafting' },
+  { id: '256', alias: 'alchemy', name_JP: '錬金', name: 'Alchemy' },
+  { id: '257', alias: 'cooking', name_JP: '料理', name: 'Cooking' },
+]);
+
+beforeAll(() => {
+  const tables = { things, categories, materials, langGeneral, elements };
+  registerVersionData(
+    VERSION,
+    {
+      ...tables,
+      recipes: toCsv(RECIPE_COLUMNS, [
+        {
+          id: '1',
+          factory: 'Kiln',
+          type: 'Resource',
+          thing: 'log%carbone',
+          num: '2+r(2)',
+          ing1: 'log',
+        },
+        {
+          id: '2',
+          factory: 'RuneMold',
+          type: 'RuneMold',
+          num: '1',
+          ing1: 'plank',
+          ing2: 'notImplemented',
+        },
+        {
+          id: '3',
+          factory: 'Butcher',
+          type: 'Butcher',
+          num: '1',
+          ing1: '#wood',
+        },
+        {
+          id: '4',
+          factory: 'Kiln',
+          type: 'Resource',
+          thing: 'plank',
+          num: '1',
+          ing1: 'log',
+          tag: 'debug',
+        },
+        {
+          id: '5',
+          factory: 'Kiln',
+          type: 'Resource',
+          thing: 'rope',
+          num: '1',
+          ing1: 'plank',
+        },
+        {
+          id: '6',
+          factory: 'DyeMaker',
+          type: 'Dye',
+          thing: 'mold',
+          num: '1',
+          ing1: 'rope',
+          ing2: 'any',
+        },
+        {
+          id: '7',
+          factory: 'Talisman',
+          type: 'Talisman',
+          num: '1',
+          ing1: 'plank',
+          ing2: 'rope',
+        },
+      ]),
+    },
+    {}
+  );
+  registerVersionData(NO_RECIPES_VERSION, tables, {});
+});
+
+const detail = (id: string, locale = 'ja', version = VERSION) =>
+  thingDetail(version, id, locale)!;
+
+const link = (id: string, name: string) => ({ kind: 'thing', id, name });
+const woodCategory = {
+  kind: 'category',
+  id: 'wood',
+  name: '木材(カテゴリ)',
+};
+
+describe('the recipes of a thing detail', () => {
+  it('lists the ingredients with the links', () => {
+    expect(detail('bench').recipes).toEqual({
+      crafting: [
+        {
+          facilities: [{ kind: 'text', id: 'self', name: '簡易製作' }],
+          variant: null,
+          quantity: '',
+          ingredients: [
+            {
+              optional: false,
+              count: 4,
+              candidates: [link('plank', '板'), link('rope', '縄')],
+            },
+            { optional: true, count: 1, candidates: [woodCategory] },
+            // The category has no page.
+            {
+              optional: false,
+              count: 1,
+              candidates: [{ kind: 'text', id: 'empty', name: '空(カテゴリ)' }],
+            },
+          ],
+        },
+      ],
+      processing: [],
+    });
+  });
+
+  it('links the facility and shows the yield and the material tag', () => {
+    expect(detail('arrow').recipes.crafting).toEqual([
+      {
+        facilities: [link('bench', '作業台')],
+        variant: null,
+        quantity: '×40',
+        ingredients: [
+          {
+            optional: false,
+            count: 1,
+            candidates: [link('plank', '板(炭)')],
+          },
+        ],
+      },
+    ]);
+  });
+
+  it('is empty for a recipe with an ingredient that does not exist', () => {
+    expect(detail('window').recipes).toEqual({
+      crafting: [],
+      processing: [],
+    });
+  });
+
+  it('names the product of a material and skips a debug recipe', () => {
+    expect(detail('log').recipes).toMatchObject({
+      crafting: [],
+      processing: [
+        {
+          facilities: [link('kiln', 'かまど')],
+          variant: '丸太(炭)',
+          quantity: '×2〜',
+        },
+      ],
+    });
+    expect(detail('log', 'en').recipes.processing[0].quantity).toBe('×2+');
+    expect(detail('plank').recipes.processing).toEqual([]);
+  });
+
+  it('names a material the same way for a product and an ingredient', () => {
+    expect(detail('log', 'en').recipes.processing[0].variant).toBe(
+      'log(Carbon)'
+    );
+    expect(
+      detail('arrow', 'en').recipes.crafting[0].ingredients[0].candidates[0]
+        .name
+    ).toBe('plank(Carbon)');
+  });
+
+  it('shows the race tag gelatin as the material jelly', () => {
+    expect(
+      detail('gel').recipes.crafting[0].ingredients[0].candidates[0].name
+    ).toBe('板(ゼリー)');
+  });
+
+  it('is empty for a facility that the version does not have', () => {
+    expect(detail('orphan').recipes.crafting).toEqual([]);
+  });
+
+  it('gives at least one talisman, as many as the spellbook allows', () => {
+    expect(detail('talisman').recipes.processing[0].quantity).toBe('×1〜');
+  });
+
+  it('separates the crafting and the processing of one thing', () => {
+    const { crafting, processing } = detail('rope').recipes;
+    expect(crafting.map(({ facilities }) => facilities)).toEqual([
+      [link('bench2', '大作業台')],
+    ]);
+    expect(processing.map(({ facilities }) => facilities)).toEqual([
+      [link('kiln', 'かまど')],
+    ]);
+  });
+
+  it('lists every facility that can craft it, its own factory first', () => {
+    expect(detail('stew').recipes.crafting[0].facilities).toEqual([
+      link('camppot', '吊るし鍋'),
+      link('cauldron', '大釜'),
+      link('stove', '調理機'),
+    ]);
+  });
+
+  it('lists every crafter of the recipe', () => {
+    expect(detail('rune').recipes.processing[0].facilities).toEqual([
+      link('mold', '型'),
+      link('mold_sun', '陽の型'),
+    ]);
+  });
+});

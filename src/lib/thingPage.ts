@@ -47,6 +47,7 @@ import {
   pageCategoryIds,
   subtreeIds,
 } from './thingCategories';
+import { ByRecipeKind, ThingRecipe, thingRecipesOf } from './thingRecipePage';
 import { resources, toLanguage } from './i18n-resources';
 
 export interface ThingListStats {
@@ -512,6 +513,7 @@ export interface ThingDetail {
   addedTraitsHeading: string;
   addedTraits: string[];
   raw: Record<string, string>;
+  recipes: ByRecipeKind<ThingRecipe>;
 }
 
 const TACTICS_ELEMENT_ID = '132';
@@ -705,7 +707,8 @@ const COOKIE_OR_CAKE_CATEGORY_IDS = ['meal_cookie', 'meal_cake'];
 const disassemblyInfoOf = (
   version: GameVersion,
   row: ThingRow,
-  locale: string
+  locale: string,
+  pageIds: ReadonlySet<string>
 ): ThingDisassemblyInfo => {
   const disassembly = disassemblyOf(
     {
@@ -734,7 +737,6 @@ const disassemblyInfoOf = (
       };
     }
     case 'cookieOrCake': {
-      const pageIds = new Set(thingCategoryPageIds(version));
       return {
         kind: 'cookieOrCake',
         chance: formatDisassembleChance(disassembly.chance),
@@ -763,7 +765,7 @@ export const thingDetail = (
 
   const equipment = isEquipment(version, row);
   const stats = parseBaseStats(row.offense, row.defense);
-
+  const pageIds = new Set(thingCategoryPageIds(version));
   return {
     id: row.id,
     name: thingDisplayName(version, row, locale),
@@ -782,7 +784,7 @@ export const thingDetail = (
       level: row.LV,
       chance: row.chance,
       extras: equipment ? [] : nonEquipmentExtras(version, row, locale),
-      disassembly: disassemblyInfoOf(version, row, locale),
+      disassembly: disassemblyInfoOf(version, row, locale, pageIds),
       statLabels: thingStatLabels(version, locale),
       stats: equipment
         ? {
@@ -805,5 +807,6 @@ export const thingDetail = (
       resources[toLanguage(locale)].thing.addedTraits,
     addedTraits: parseCraftBonuses(version, row.tag, locale).map(formatEnchant),
     raw: row.raw,
+    recipes: thingRecipesOf(version, row, locale, pageIds),
   };
 };

@@ -140,7 +140,10 @@ const SPECIAL_DESTINATION_CHARS = ['$', '#', '@', '-'];
 
 const traitParts = (trait: string): string[] => trait.split(',');
 
-const craftNumOf = ({ id, trait }: DisassembleSource): number => {
+export const craftNumOf = ({
+  id,
+  trait,
+}: Pick<DisassembleSource, 'id' | 'trait'>): number => {
   const [name, param] = traitParts(trait);
   if (name === 'AmmoRocket') return 20;
   if (AMMO_TRAITS.has(name)) return 40;

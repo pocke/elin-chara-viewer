@@ -25,6 +25,7 @@ import { GameVersion } from '@/lib/db';
 import { useTranslation } from '@/lib/simple-i18n';
 import { thingCategoryPath } from '@/lib/thingCategories';
 import { thingDetail } from '@/lib/thingPage';
+import { ThingRecipeSection } from './ThingRecipes';
 
 interface ThingDetailViewProps {
   version: GameVersion;
@@ -258,6 +259,17 @@ export default function ThingDetailView({ version, id }: ThingDetailViewProps) {
                 ))}
               </Box>
             </Box>
+
+            {(detail.recipes.crafting.length > 0 ||
+              detail.recipes.processing.length > 0) && (
+              <>
+                <Divider sx={{ my: 3 }} />
+                <ThingRecipeSection
+                  version={version}
+                  recipes={detail.recipes}
+                />
+              </>
+            )}
 
             <Divider sx={{ my: 3 }} />
 
