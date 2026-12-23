@@ -15,7 +15,6 @@ import { NoPrefetchLink as Link } from '@/components/NoPrefetchLink';
 import { AdvancedSearchPanel } from '@/components/AdvancedSearch';
 import {
   ThingTablesError,
-  ThingTablesSpinner,
   useThingTablesStatus,
 } from '@/components/ThingTablesLoader';
 import { useCallback, useMemo, useState } from 'react';
@@ -154,9 +153,14 @@ export default function DataGridThingTable({
   );
 
   const showStats = rows.length > 0 && rows.every((row) => row.stats !== null);
+  // Keyed by the text, so that typing a value does not rebuild the columns
+  // and reset the widths the user dragged.
+  const advancedFieldsKey = [...extractSelectedFields(state.advanced)]
+    .sort()
+    .join('\n');
   const advancedFields = useMemo(
-    () => extractSelectedFields(state.advanced),
-    [state.advanced]
+    () => new Set(advancedFieldsKey ? advancedFieldsKey.split('\n') : []),
+    [advancedFieldsKey]
   );
 
   const columns: GridColDef<ThingGridRow>[] = useMemo(() => {
@@ -382,25 +386,23 @@ export default function DataGridThingTable({
           <ToggleButton value="raw">{t.common.presetRawData}</ToggleButton>
         </ToggleButtonGroup>
       </Box>
-      {tablesStatus === 'loading' && <ThingTablesSpinner />}
       {tablesStatus === 'failed' && <ThingTablesError />}
-      {(tablesStatus === 'idle' || tablesStatus === 'loaded') && (
-        <Paper elevation={1} sx={{ height: '70vh', width: '100%' }}>
-          <DataGrid
-            rows={rows}
-            columns={columns}
-            columnVisibilityModel={visibilityModel}
-            onColumnVisibilityModelChange={handleVisibilityChange}
-            initialState={{
-              sorting: {
-                sortModel: [{ field: 'name', sort: 'asc' }],
-              },
-            }}
-            pageSizeOptions={[25, 50, 100]}
-            disableRowSelectionOnClick
-          />
-        </Paper>
-      )}
+      <Paper elevation={1} sx={{ height: '70vh', width: '100%' }}>
+        <DataGrid
+          rows={rows}
+          columns={columns}
+          loading={tablesStatus === 'loading'}
+          columnVisibilityModel={visibilityModel}
+          onColumnVisibilityModelChange={handleVisibilityChange}
+          initialState={{
+            sorting: {
+              sortModel: [{ field: 'name', sort: 'asc' }],
+            },
+          }}
+          pageSizeOptions={[25, 50, 100]}
+          disableRowSelectionOnClick
+        />
+      </Paper>
     </Box>
   );
 }

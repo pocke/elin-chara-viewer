@@ -181,6 +181,7 @@ export const needsThingExtras = (
   presets: ThingColumnPreset[]
 ): boolean =>
   state.enchants.length > 0 ||
+  presets.length === 0 ||
   presets.includes('raw') ||
   [...extractSelectedFields(state.advanced)].some(isExtraField);
 

@@ -457,6 +457,10 @@ describe('needsThingExtras', () => {
     ).toBe(false);
   });
 
+  it('is true when no preset is selected, because the raw columns show then', () => {
+    expect(needsThingExtras(emptyThingSearchState(), [])).toBe(true);
+  });
+
   it('is true for a selected enchantment, the raw preset or a field of the extras', () => {
     expect(needsThingExtras(state({ enchants: ['eleFire'] }), [])).toBe(true);
     expect(needsThingExtras(emptyThingSearchState(), ['basic', 'raw'])).toBe(

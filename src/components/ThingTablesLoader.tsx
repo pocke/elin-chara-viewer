@@ -69,8 +69,8 @@ export function useThingTablesStatus(
   }, [version, enabled]);
 
   if (!enabled) return 'idle';
-  if (result?.version === version) return result.status;
-  return thingTablesLoaded(version) ? 'loaded' : 'loading';
+  if (thingTablesLoaded(version)) return 'loaded';
+  return result?.version === version ? result.status : 'loading';
 }
 
 /** Renders the children once the thing tables of the version are registered. */

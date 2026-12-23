@@ -437,7 +437,7 @@ export function evaluateCondition(
     return value !== null && value !== '';
   }
 
-  // 数値演算子の場合、nullは0として扱う
+  // 数値演算子の場合、nullは0として扱う (nullAsZeroがfalseなら一致しない)
   const numericOperators = ['>=', '<=', '=', '!=', '>', '<', 'between'];
   if (numericOperators.includes(operator)) {
     if (value === null && !nullAsZero) {
