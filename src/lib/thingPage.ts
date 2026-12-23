@@ -33,6 +33,14 @@ import {
   traitName,
 } from './models/thing';
 import { normalizeForSearch } from './searchUtils';
+import {
+  ancestorIds,
+  CategoryChild,
+  CategoryNode,
+  childCategories,
+  pageCategoryIds,
+  subtreeIds,
+} from './thingCategories';
 import { resources, toLanguage } from './i18n-resources';
 
 export interface ThingListStats {
@@ -239,15 +247,37 @@ const rawColumnsOf = (rows: ThingRow[]): ThingRawColumn[] => {
 const isNumberText = (text: string): boolean =>
   text.trim() !== '' && Number.isFinite(Number(text));
 
+const categoryNodes = (version: GameVersion): CategoryNode[] =>
+  all(version, 'categories', CategorySchema).map((category) => ({
+    id: category.id,
+    parent: category._parent,
+  }));
+
+/**
+ * With a category id, only the things of the category and its descendants,
+ * and only the descendants as the category filter's options.
+ */
 export const thingListData = (
   version: GameVersion,
-  locale: string
+  locale: string,
+  rootCategoryId?: string
 ): ThingListData => {
   const things = allThings(version);
-  const rows = things.map((row) => thingListRow(version, row, locale));
+  const allRows = things.map((row) => thingListRow(version, row, locale));
+  const rows = rootCategoryId
+    ? allRows.filter((row) => row.categoryPath.includes(rootCategoryId))
+    : allRows;
   const usedCategories = new Set(rows.flatMap((row) => row.categoryPath));
+  const optionCategories = rootCategoryId
+    ? subtreeIds(categoryNodes(version), rootCategoryId)
+    : null;
+  if (rootCategoryId) optionCategories?.delete(rootCategoryId);
   const categories = all(version, 'categories', CategorySchema)
-    .filter((category) => usedCategories.has(category.id))
+    .filter(
+      (category) =>
+        usedCategories.has(category.id) &&
+        (!optionCategories || optionCategories.has(category.id))
+    )
     .map((category) => ({
       id: category.id,
       name: categoryName(category, locale),
@@ -280,6 +310,58 @@ export const thingListData = (
     rawColumns: rawColumnsOf(things),
     nutritionName: elementByAlias(version, 'nutrition')?.name(locale) || '',
     statLabels: thingStatLabels(version, locale),
+  };
+};
+
+/** The ids of the categories that get a page, in the order of categories.csv. */
+export const thingCategoryPageIds = (version: GameVersion): string[] =>
+  pageCategoryIds(
+    categoryNodes(version),
+    allThings(version).map((row) => row.category)
+  );
+
+export interface ThingCategoryLink {
+  id: string;
+  name: string;
+}
+
+export interface ThingCategoryPageData {
+  id: string;
+  name: string;
+  // The names of the ancestors from the top, without the category itself.
+  ancestors: ThingCategoryLink[];
+  children: (ThingCategoryLink & Pick<CategoryChild, 'count'>)[];
+  list: ThingListData;
+}
+
+export const thingCategoryPageData = (
+  version: GameVersion,
+  id: string,
+  locale: string
+): ThingCategoryPageData | undefined => {
+  const pageIds = new Set(thingCategoryPageIds(version));
+  const category = categoryById(version, id);
+  if (!category || !pageIds.has(id)) return undefined;
+
+  const nodes = categoryNodes(version);
+  const link = (categoryId: string): ThingCategoryLink => {
+    const row = categoryById(version, categoryId);
+    return {
+      id: categoryId,
+      name: row ? categoryName(row, locale) : categoryId,
+    };
+  };
+  const list = thingListData(version, locale, id);
+
+  return {
+    id,
+    name: categoryName(category, locale),
+    ancestors: ancestorIds(nodes, id).map(link),
+    children: childCategories(nodes, pageIds, id, list.rows).map((child) => ({
+      ...link(child.id),
+      count: child.count,
+    })),
+    list,
   };
 };
 
@@ -326,6 +408,8 @@ export interface ThingDetailExtra {
 
 export interface ThingDetailInfo {
   categoryLabel: string;
+  // The category and its ancestors from the top, each with a page.
+  categoryPath: ThingCategoryLink[];
   weightText: string;
   materialName: string;
   value: number;
@@ -561,6 +645,12 @@ export const thingDetail = (
     chips: chipsOf(row, locale),
     info: {
       categoryLabel: categoryPathLabel(version, row.category, locale) || '-',
+      categoryPath: categoryChain(version, row.category)
+        .map((category) => ({
+          id: category.id,
+          name: categoryName(category, locale),
+        }))
+        .reverse(),
       weightText: formatWeight(row.weight),
       materialName: materialNameOf(version, row.defMat, locale) || '-',
       value: row.value,

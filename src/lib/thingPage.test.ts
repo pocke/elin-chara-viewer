@@ -4,6 +4,8 @@ import { toCsv } from './testing/csv';
 import { thingById } from './models/thing';
 import {
   enchantValuesOf,
+  thingCategoryPageData,
+  thingCategoryPageIds,
   thingDetail,
   thingExtraOf,
   thingListData,
@@ -537,6 +539,11 @@ describe('thingDetail', () => {
     expect(detail.name).toBe('throwing dagger');
     expect(detail.info).toEqual({
       categoryLabel: 'Weapon > Ranged > Throwing',
+      categoryPath: [
+        { id: 'weapon', name: 'Weapon' },
+        { id: 'ranged', name: 'Ranged' },
+        { id: 'throw', name: 'Throwing' },
+      ],
       weightText: '1.5s',
       materialName: 'iron',
       value: 10,
@@ -826,5 +833,83 @@ describe('thingExtraOf', () => {
 
   it('is undefined for an unknown id', () => {
     expect(thingExtraOf(VERSION, 'nothing', rawColumns)).toBeUndefined();
+  });
+});
+
+describe('thingCategoryPageIds', () => {
+  it('lists the categories of the things and their ancestors in the order of categories.csv', () => {
+    expect(thingCategoryPageIds(VERSION)).toEqual([
+      'resource',
+      '_resource',
+      'weapon',
+      'melee',
+      'sword',
+      'ranged',
+      'throw',
+      'bow',
+      'cane',
+    ]);
+  });
+});
+
+describe('thingCategoryPageData', () => {
+  it('has the subtree of a middle category', () => {
+    const page = thingCategoryPageData(VERSION, 'weapon', 'en')!;
+    expect(page.name).toBe('Weapon');
+    expect(page.ancestors).toEqual([]);
+    expect(page.children).toEqual([
+      { id: 'melee', name: 'Melee', count: 8 },
+      { id: 'ranged', name: 'Ranged', count: 3 },
+    ]);
+    expect(page.list.rows.map((row) => row.id)).toContain('kunai');
+    expect(page.list.rows.map((row) => row.id)).toContain('sword_x');
+    expect(page.list.rows.map((row) => row.id)).not.toContain('ore');
+    expect(
+      page.list.rows.every((row) => row.categoryPath.includes('weapon'))
+    ).toBe(true);
+  });
+
+  it('offers only the descendants as the category filter', () => {
+    const page = thingCategoryPageData(VERSION, 'weapon', 'en')!;
+    expect(page.list.categories.map((c) => c.id).sort()).toEqual([
+      'bow',
+      'cane',
+      'melee',
+      'ranged',
+      'sword',
+      'throw',
+    ]);
+  });
+
+  it('has the ancestors from the top for a leaf, and no children', () => {
+    const page = thingCategoryPageData(VERSION, 'sword', 'ja')!;
+    expect(page.name).toBe('剣');
+    expect(page.ancestors).toEqual([
+      { id: 'weapon', name: '武器' },
+      { id: 'melee', name: '近接' },
+    ]);
+    expect(page.children).toEqual([]);
+    expect(page.list.categories).toEqual([]);
+  });
+
+  it('is undefined for a category without a thing or an unknown id', () => {
+    expect(thingCategoryPageData(VERSION, 'unused', 'en')).toBeUndefined();
+    expect(thingCategoryPageData(VERSION, 'nope', 'en')).toBeUndefined();
+  });
+
+  it('limits the options of the enchantments to the things of the page', () => {
+    const page = thingCategoryPageData(VERSION, 'resource', 'en')!;
+    expect(page.list.enchantOptions.map((o) => o.key)).toContain('nutrition');
+    expect(page.list.enchantOptions.map((o) => o.key)).not.toContain(
+      'eleImpact'
+    );
+  });
+
+  it('gives the detail the category path with ids', () => {
+    expect(thingDetail(VERSION, 'kunai', 'en')!.info.categoryPath).toEqual([
+      { id: 'weapon', name: 'Weapon' },
+      { id: 'ranged', name: 'Ranged' },
+      { id: 'throw', name: 'Throwing' },
+    ]);
   });
 });
