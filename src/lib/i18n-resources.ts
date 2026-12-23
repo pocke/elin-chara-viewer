@@ -211,13 +211,13 @@ export const resources = {
         '{{abilityName}} (パーティー) を持つキャラクターを検索する',
     },
     thing: {
-      category: '分類',
+      category: 'アイテムカテゴリ',
       weight: '重さ',
       material: '標準素材',
       value: '基本価格',
       chance: '生成率',
       enchants: 'エンチャント',
-      categoryFilter: '分類で絞り込み',
+      categoryFilter: 'アイテムカテゴリで絞り込み',
       enchantsHeading: 'エンチャント',
       addedTraits: '追加特性',
       hardness: '硬度',
@@ -229,7 +229,7 @@ export const resources = {
       loadFailed: 'アイテムのデータを読み込めなかった。',
       flags: '特徴',
       subcategories: '子カテゴリ',
-      disassembly: '解体',
+      disassembly: '解体先',
       disassemblyImpossible: '解体不可',
       disassemblyNone: 'なし',
       disassemblyBase: '素材の元の形',
@@ -389,11 +389,11 @@ export const resources = {
       },
       things: {
         description:
-          'Elinの全アイテムを分類・重さ・価格・エンチャント等で検索・並び替えできる一覧。',
+          'Elinの全アイテムをアイテムカテゴリ・重さ・価格・エンチャント等で検索・並び替えできる一覧。',
       },
       thingCategory: {
         description:
-          'Elinのアイテムのうち、分類「{{category}}」とその子カテゴリに属するものの一覧。',
+          'Elinのアイテムのうち、アイテムカテゴリ「{{category}}」とその子カテゴリに属するものの一覧。',
       },
     },
   },
@@ -607,13 +607,13 @@ export const resources = {
         'Search characters with {{abilityName}} (Party)',
     },
     thing: {
-      category: 'Category',
+      category: 'Item Category',
       weight: 'Weight',
       material: 'Default material',
       value: 'Base value',
       chance: 'Chance',
       enchants: 'Enchantments',
-      categoryFilter: 'Filter by category',
+      categoryFilter: 'Filter by item category',
       enchantsHeading: 'Enchantments',
       addedTraits: 'Added Traits',
       hardness: 'Hardness',
@@ -625,7 +625,7 @@ export const resources = {
       loadFailed: 'Failed to load the item data.',
       flags: 'Features',
       subcategories: 'Subcategories',
-      disassembly: 'Disassembly',
+      disassembly: 'Breaks down into',
       disassemblyImpossible: 'Cannot be disassembled',
       disassemblyNone: 'None',
       disassemblyBase: "The material's base form",
@@ -787,11 +787,11 @@ export const resources = {
       },
       things: {
         description:
-          'A searchable, sortable list of every Elin item by category, weight, value, enchantments, and more.',
+          'A searchable, sortable list of every Elin item by item category, weight, value, enchantments, and more.',
       },
       thingCategory: {
         description:
-          'Elin items in the category "{{category}}" and its subcategories.',
+          'Elin items in the item category "{{category}}" and its subcategories.',
       },
     },
   },
