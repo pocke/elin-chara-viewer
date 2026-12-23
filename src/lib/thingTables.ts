@@ -24,6 +24,9 @@ const fetchText = async (url: string): Promise<string> => {
   return response.text();
 };
 
+export const thingTablesLoaded = (version: GameVersion): boolean =>
+  THING_TABLES.every((table) => hasTable(version, table));
+
 const inFlight = new Map<GameVersion, Promise<void>>();
 
 /**

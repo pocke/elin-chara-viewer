@@ -9,27 +9,112 @@ import {
 } from '@mui/material';
 import { Search as SearchIcon } from '@mui/icons-material';
 import { useCallback, useMemo } from 'react';
+import { FieldOption } from '@/lib/advancedSearchTypes';
 import { normalizeForSearch } from '@/lib/searchUtils';
 import { useTranslation } from '@/lib/simple-i18n';
-import { ThingListCategory } from '@/lib/thingPage';
+import { ThingFlag, ThingListCategory } from '@/lib/thingPage';
+import { ThingSearchState } from '@/lib/thingSearch';
 
 interface ThingSearchBarProps {
-  searchQuery: string;
-  selectedCategories: string[];
+  state: ThingSearchState;
   categories: ThingListCategory[];
+  enchantOptions: FieldOption[];
+  materialOptions: FieldOption[];
+  flagOptions: FieldOption[];
   onSearchChange: (search: string) => void;
   onCategoryChange: (categories: string[]) => void;
+  onEnchantChange: (enchants: string[]) => void;
+  onMaterialChange: (materials: string[]) => void;
+  onFlagChange: (flags: ThingFlag[]) => void;
   onClearAllFilters: () => void;
 }
 
+interface OptionAutocompleteProps<K extends string> {
+  options: FieldOption[];
+  value: K[];
+  placeholder: string;
+  onChange: (value: K[]) => void;
+}
+
+// Searches both Japanese and English names with hiragana/katakana
+// normalization, as the filters of the chara list do.
+function OptionAutocomplete<K extends string>({
+  options,
+  value,
+  placeholder,
+  onChange,
+}: OptionAutocompleteProps<K>) {
+  const optionByKey = useMemo(
+    () => new Map(options.map((option) => [option.key, option])),
+    [options]
+  );
+  const keys = useMemo(
+    () => options.map((option) => option.key as K),
+    [options]
+  );
+  const filter = useCallback(
+    (optionKeys: K[], { inputValue }: { inputValue: string }) => {
+      const normalizedInput = normalizeForSearch(inputValue);
+      if (!normalizedInput) return optionKeys;
+      return optionKeys.filter((key) => {
+        const option = optionByKey.get(key);
+        return (
+          option !== undefined &&
+          (normalizeForSearch(option.nameJa).includes(normalizedInput) ||
+            normalizeForSearch(option.nameEn).includes(normalizedInput))
+        );
+      });
+    },
+    [optionByKey]
+  );
+  const labelOf = (key: K) => optionByKey.get(key)?.displayName ?? key;
+
+  return (
+    <Autocomplete
+      multiple
+      value={value}
+      onChange={(_, newValue) => onChange(newValue)}
+      options={keys}
+      filterOptions={filter}
+      getOptionKey={(option) => option}
+      getOptionLabel={labelOf}
+      renderTags={(tags, getTagProps) =>
+        tags.map((option, index) => (
+          <Chip
+            variant="outlined"
+            label={labelOf(option)}
+            size="small"
+            {...getTagProps({ index })}
+            key={option}
+          />
+        ))
+      }
+      renderInput={(params) => (
+        <TextField
+          {...params}
+          variant="outlined"
+          placeholder={placeholder}
+          size="small"
+        />
+      )}
+    />
+  );
+}
+
 export default function ThingSearchBar({
-  searchQuery,
-  selectedCategories,
+  state,
   categories,
+  enchantOptions,
+  materialOptions,
+  flagOptions,
   onSearchChange,
   onCategoryChange,
+  onEnchantChange,
+  onMaterialChange,
+  onFlagChange,
   onClearAllFilters,
 }: ThingSearchBarProps) {
+  const { query: searchQuery, categories: selectedCategories } = state;
   const { t } = useTranslation();
   const categoryById = useMemo(
     () => new Map(categories.map((category) => [category.id, category])),
@@ -57,7 +142,12 @@ export default function ThingSearchBar({
     [categoryById]
   );
 
-  const hasActiveFilters = searchQuery || selectedCategories.length > 0;
+  const hasActiveFilters =
+    searchQuery ||
+    selectedCategories.length > 0 ||
+    state.enchants.length > 0 ||
+    state.materials.length > 0 ||
+    state.flags.length > 0;
 
   return (
     <Paper elevation={2} sx={{ p: 3, mb: 2 }}>
@@ -135,6 +225,30 @@ export default function ThingSearchBar({
                 size="small"
               />
             )}
+          />
+        </Box>
+        <Box sx={{ flex: 1, minWidth: 200 }}>
+          <OptionAutocomplete
+            options={enchantOptions}
+            value={state.enchants}
+            placeholder={t.thing.enchants}
+            onChange={onEnchantChange}
+          />
+        </Box>
+        <Box sx={{ flex: 1, minWidth: 200 }}>
+          <OptionAutocomplete
+            options={materialOptions}
+            value={state.materials}
+            placeholder={t.thing.material}
+            onChange={onMaterialChange}
+          />
+        </Box>
+        <Box sx={{ flex: 1, minWidth: 200 }}>
+          <OptionAutocomplete<ThingFlag>
+            options={flagOptions}
+            value={state.flags}
+            placeholder={t.thing.flags}
+            onChange={onFlagChange}
           />
         </Box>
       </Box>

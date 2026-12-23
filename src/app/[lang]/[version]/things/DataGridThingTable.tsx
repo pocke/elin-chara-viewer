@@ -1,14 +1,51 @@
 'use client';
-import { DataGrid, GridColDef } from '@mui/x-data-grid';
-import { Link as MuiLink, Box, Paper } from '@mui/material';
+import {
+  DataGrid,
+  GridColDef,
+  GridColumnVisibilityModel,
+} from '@mui/x-data-grid';
+import {
+  Link as MuiLink,
+  Box,
+  Paper,
+  ToggleButton,
+  ToggleButtonGroup,
+} from '@mui/material';
 import { NoPrefetchLink as Link } from '@/components/NoPrefetchLink';
+import { AdvancedSearchPanel } from '@/components/AdvancedSearch';
+import {
+  ThingTablesError,
+  ThingTablesSpinner,
+  useThingTablesStatus,
+} from '@/components/ThingTablesLoader';
 import { useCallback, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
+import {
+  AdvancedSearchState,
+  extractSelectedFields,
+} from '@/lib/advancedSearchTypes';
 import { GameVersion } from '@/lib/db';
 import { formatWeight } from '@/lib/models/thing';
-import { normalizeForSearch } from '@/lib/searchUtils';
 import { useTranslation } from '@/lib/simple-i18n';
-import { ThingListData } from '@/lib/thingPage';
+import { ThingFlag, ThingListData, thingExtraOf } from '@/lib/thingPage';
+import {
+  createThingMatcher,
+  ENCHANT_COLUMN_PREFIX,
+  enchantFieldKey,
+  enchantValueOf,
+  needsThingExtras,
+  rawFieldKey,
+  searchParamsOf,
+  searchStateFromParams,
+  ThingColumnPreset,
+  thingColumnVisibility,
+  thingFieldInfoList,
+  thingFlagOptions,
+  ThingGridRow,
+  thingGridRow,
+  ThingSearchState,
+  thingSearchValidity,
+} from '@/lib/thingSearch';
 import ThingSearchBar from './ThingSearchBar';
 
 interface DataGridThingTableProps {
@@ -16,92 +53,152 @@ interface DataGridThingTableProps {
   version: GameVersion;
 }
 
-const queryOf = (params: URLSearchParams): string => params.get('q') || '';
-
-const categoriesOf = (params: URLSearchParams): string[] =>
-  params.get('cat')?.split(',').filter(Boolean) || [];
-
 export default function DataGridThingTable({
   data,
   version,
 }: DataGridThingTableProps) {
   const { t, language } = useTranslation();
   const searchParams = useSearchParams();
-  const [searchQuery, setSearchQuery] = useState(queryOf(searchParams));
-  const [selectedCategories, setSelectedCategories] = useState(
-    categoriesOf(searchParams)
+
+  const fields = useMemo(
+    () => thingFieldInfoList(language, t, data),
+    [language, t, data]
   );
+  const validity = useMemo(
+    () => thingSearchValidity(data, fields),
+    [data, fields]
+  );
+  const flagOptions = useMemo(() => thingFlagOptions(language), [language]);
+
+  const [state, setState] = useState(() =>
+    searchStateFromParams(searchParams, validity)
+  );
+  const [appliedQuery, setAppliedQuery] = useState(searchParams.toString());
 
   // Follows the URL when it changes from outside, such as a link to this
-  // page without a query.
+  // page without a query. The URL that this component wrote itself is
+  // skipped, because reading it back would give the conditions of the
+  // advanced search new ids and remount their inputs.
   const [syncedParams, setSyncedParams] = useState(searchParams);
   if (syncedParams !== searchParams) {
     setSyncedParams(searchParams);
-    setSearchQuery(queryOf(searchParams));
-    setSelectedCategories(categoriesOf(searchParams));
+    if (searchParams.toString() !== appliedQuery) {
+      setAppliedQuery(searchParams.toString());
+      setState(searchStateFromParams(searchParams, validity));
+    }
   }
 
-  const updateURL = useCallback(
-    (query: string, categories: string[]) => {
-      const urlSearchParams = new URLSearchParams();
-      if (query) {
-        urlSearchParams.set('q', query);
-      }
-      if (categories.length > 0) {
-        urlSearchParams.set('cat', categories.join(','));
-      }
+  const update = useCallback(
+    (next: ThingSearchState) => {
+      setState(next);
+      const query = searchParamsOf(next).toString();
+      setAppliedQuery(query);
       const base = `/${language}/${version}/things`;
-      const newUrl = urlSearchParams.toString()
-        ? `${base}?${urlSearchParams.toString()}`
-        : base;
       // history.replaceState instead of router.replace to avoid a page reload
-      window.history.replaceState(null, '', newUrl);
+      window.history.replaceState(null, '', query ? `${base}?${query}` : base);
     },
     [language, version]
   );
 
-  const handleSearchChange = useCallback(
-    (query: string) => {
-      setSearchQuery(query);
-      updateURL(query, selectedCategories);
-    },
-    [selectedCategories, updateURL]
+  const handleSearchChange = (query: string) => update({ ...state, query });
+  const handleCategoryChange = (categories: string[]) =>
+    update({ ...state, categories });
+  const handleEnchantChange = (enchants: string[]) =>
+    update({ ...state, enchants });
+  const handleMaterialChange = (materials: string[]) =>
+    update({ ...state, materials });
+  const handleFlagChange = (flags: ThingFlag[]) => update({ ...state, flags });
+  const handleAdvancedChange = (advanced: AdvancedSearchState) =>
+    update({ ...state, advanced });
+  const handleClearAllFilters = () =>
+    update(searchStateFromParams(new URLSearchParams(), validity));
+
+  const [presets, setPresets] = useState<ThingColumnPreset[]>(['basic']);
+  // The differences from the visibility that the presets give, from the
+  // column menu of the grid.
+  const [manualVisibility, setManualVisibility] =
+    useState<GridColumnVisibilityModel>({});
+
+  const needsExtras = needsThingExtras(state, presets);
+  const tablesStatus = useThingTablesStatus(version, needsExtras);
+
+  const gridRows = useMemo(
+    () =>
+      data.rows.map((row) =>
+        thingGridRow(
+          row,
+          tablesStatus === 'loaded'
+            ? thingExtraOf(version, row.id, data.rawColumns)
+            : undefined
+        )
+      ),
+    [data.rows, data.rawColumns, version, tablesStatus]
   );
 
-  const handleCategoryChange = useCallback(
-    (categories: string[]) => {
-      setSelectedCategories(categories);
-      updateURL(searchQuery, categories);
-    },
-    [searchQuery, updateURL]
+  const rows = useMemo(
+    () => gridRows.filter(createThingMatcher(state)),
+    [gridRows, state]
   );
-
-  const handleClearAllFilters = useCallback(() => {
-    setSearchQuery('');
-    setSelectedCategories([]);
-    updateURL('', []);
-  }, [updateURL]);
 
   const categoryNames = useMemo(
     () =>
       new Map(data.categories.map((category) => [category.id, category.name])),
     [data.categories]
   );
-
-  const rows = useMemo(() => {
-    const normalizedQuery = normalizeForSearch(searchQuery);
-    return data.rows.filter(
-      (row) =>
-        (!normalizedQuery || row.search.includes(normalizedQuery)) &&
-        (selectedCategories.length === 0 ||
-          row.categoryPath.some((id) => selectedCategories.includes(id)))
-    );
-  }, [data.rows, searchQuery, selectedCategories]);
+  const enchantNames = useMemo(
+    () =>
+      new Map(
+        data.enchantOptions.map((option) => [option.key, option.displayName])
+      ),
+    [data.enchantOptions]
+  );
 
   const showStats = rows.length > 0 && rows.every((row) => row.stats !== null);
+  const advancedFields = useMemo(
+    () => extractSelectedFields(state.advanced),
+    [state.advanced]
+  );
 
-  const columns: GridColDef<(typeof rows)[number]>[] = useMemo(() => {
-    const base: GridColDef<(typeof rows)[number]>[] = [
+  const columns: GridColDef<ThingGridRow>[] = useMemo(() => {
+    const valueOf = (field: string) => (_value: unknown, row: ThingGridRow) =>
+      row.values[field] ?? null;
+    const numberColumn = (
+      field: string,
+      headerName: string,
+      width = 100
+    ): GridColDef<ThingGridRow> => ({
+      field,
+      headerName,
+      type: 'number',
+      width,
+      valueGetter: valueOf(field),
+    });
+
+    // The enchantments chosen in the filter, right after the name.
+    const enchantColumns = state.enchants.map(
+      (alias): GridColDef<ThingGridRow> => ({
+        field: `${ENCHANT_COLUMN_PREFIX}${alias}`,
+        headerName: enchantNames.get(alias) ?? alias,
+        type: 'number',
+        width: 100,
+        valueGetter: (_value, row) => enchantValueOf(row, alias),
+      })
+    );
+    // The enchantments only the advanced search uses.
+    const advancedEnchantColumns = [...advancedFields]
+      .filter(
+        (field) =>
+          field.startsWith(enchantFieldKey('')) &&
+          !state.enchants.includes(field.slice(enchantFieldKey('').length))
+      )
+      .map((field) =>
+        numberColumn(
+          field,
+          enchantNames.get(field.slice(enchantFieldKey('').length)) ?? field
+        )
+      );
+
+    return [
       {
         field: 'name',
         headerName: t.common.name,
@@ -117,6 +214,7 @@ export default function DataGridThingTable({
           </MuiLink>
         ),
       },
+      ...enchantColumns,
       {
         field: 'category',
         headerName: t.thing.category,
@@ -154,72 +252,155 @@ export default function DataGridThingTable({
         type: 'number',
         width: 100,
       },
+      {
+        field: 'dmg',
+        headerName: data.statLabels.dmg,
+        type: 'number',
+        width: 100,
+        valueGetter: (_value, row) => row.stats?.dmgAverage ?? 0,
+        renderCell: (params) => params.row.stats?.dmg,
+      },
+      {
+        field: 'hit',
+        headerName: data.statLabels.hit,
+        type: 'number',
+        width: 80,
+        valueGetter: (_value, row) => row.stats?.hit ?? 0,
+      },
+      {
+        field: 'dv',
+        headerName: data.statLabels.dv,
+        type: 'number',
+        width: 80,
+        valueGetter: (_value, row) => row.stats?.dv ?? 0,
+      },
+      {
+        field: 'pv',
+        headerName: data.statLabels.pv,
+        type: 'number',
+        width: 80,
+        valueGetter: (_value, row) => row.stats?.pv ?? 0,
+      },
+      {
+        field: 'enchants',
+        headerName: t.thing.enchants,
+        width: 300,
+        minWidth: 300,
+        flex: 1,
+      },
+      numberColumn('quality', t.thing.quality),
+      numberColumn('penetration', data.statLabels.pen),
+      numberColumn('nutrition', data.nutritionName || 'nutrition'),
+      numberColumn('hardness', t.thing.hardness),
+      numberColumn('electricity', t.thing.electricity),
+      ...advancedEnchantColumns,
+      ...data.rawColumns.map(
+        ({ name, numeric }): GridColDef<ThingGridRow> => ({
+          field: rawFieldKey(name),
+          headerName: rawFieldKey(name),
+          type: numeric ? 'number' : undefined,
+          width: 120,
+          valueGetter: valueOf(rawFieldKey(name)),
+        })
+      ),
     ];
-    const stats: GridColDef<(typeof rows)[number]>[] = showStats
-      ? [
-          {
-            field: 'dmg',
-            headerName: data.statLabels.dmg,
-            type: 'number',
-            width: 100,
-            valueGetter: (_value, row) => row.stats?.dmgAverage ?? 0,
-            renderCell: (params) => params.row.stats?.dmg,
-          },
-          {
-            field: 'hit',
-            headerName: data.statLabels.hit,
-            type: 'number',
-            width: 80,
-            valueGetter: (_value, row) => row.stats?.hit ?? 0,
-          },
-          {
-            field: 'dv',
-            headerName: data.statLabels.dv,
-            type: 'number',
-            width: 80,
-            valueGetter: (_value, row) => row.stats?.dv ?? 0,
-          },
-          {
-            field: 'pv',
-            headerName: data.statLabels.pv,
-            type: 'number',
-            width: 80,
-            valueGetter: (_value, row) => row.stats?.pv ?? 0,
-          },
-        ]
-      : [];
-    const enchants: GridColDef<(typeof rows)[number]> = {
-      field: 'enchants',
-      headerName: t.thing.enchants,
-      width: 300,
-      flex: 1,
-    };
-    return [...base, ...stats, enchants];
-  }, [t, language, version, showStats, categoryNames, data.statLabels]);
+  }, [
+    t,
+    language,
+    version,
+    categoryNames,
+    enchantNames,
+    advancedFields,
+    state.enchants,
+    data.statLabels,
+    data.nutritionName,
+    data.rawColumns,
+  ]);
+
+  const baseVisibility = useMemo(
+    () =>
+      thingColumnVisibility(
+        columns.map((column) => column.field),
+        { presets, advancedFields, showStats }
+      ),
+    [columns, presets, advancedFields, showStats]
+  );
+  const visibilityModel = useMemo(
+    () => ({ ...baseVisibility, ...manualVisibility }),
+    [baseVisibility, manualVisibility]
+  );
+
+  const handleVisibilityChange = useCallback(
+    (model: GridColumnVisibilityModel) => {
+      const overrides: GridColumnVisibilityModel = {};
+      for (const [field, visible] of Object.entries(model)) {
+        if (baseVisibility[field] !== visible) {
+          overrides[field] = visible;
+        }
+      }
+      setManualVisibility(overrides);
+    },
+    [baseVisibility]
+  );
+
+  const handlePresetChange = useCallback(
+    (_event: React.MouseEvent<HTMLElement>, next: ThingColumnPreset[]) => {
+      setPresets(next);
+      setManualVisibility({});
+    },
+    []
+  );
 
   return (
     <Box sx={{ width: '100%' }}>
       <ThingSearchBar
-        searchQuery={searchQuery}
-        selectedCategories={selectedCategories}
+        state={state}
         categories={data.categories}
+        enchantOptions={data.enchantOptions}
+        materialOptions={data.materialOptions}
+        flagOptions={flagOptions}
         onSearchChange={handleSearchChange}
         onCategoryChange={handleCategoryChange}
+        onEnchantChange={handleEnchantChange}
+        onMaterialChange={handleMaterialChange}
+        onFlagChange={handleFlagChange}
         onClearAllFilters={handleClearAllFilters}
       />
-      <Paper elevation={1} sx={{ height: '70vh', width: '100%' }}>
-        <DataGrid
-          rows={rows}
-          columns={columns}
-          initialState={{
-            sorting: {
-              sortModel: [{ field: 'name', sort: 'asc' }],
-            },
-          }}
-          pageSizeOptions={[25, 50, 100]}
-          disableRowSelectionOnClick
-        />
-      </Paper>
+      <AdvancedSearchPanel
+        state={state.advanced}
+        fields={fields}
+        onChange={handleAdvancedChange}
+      />
+      <Box sx={{ mb: 2, display: 'flex', alignItems: 'center', gap: 2 }}>
+        <span>{t.common.columnPreset}:</span>
+        <ToggleButtonGroup
+          value={presets}
+          onChange={handlePresetChange}
+          size="small"
+        >
+          <ToggleButton value="basic">{t.common.presetBasic}</ToggleButton>
+          <ToggleButton value="raw">{t.common.presetRawData}</ToggleButton>
+        </ToggleButtonGroup>
+      </Box>
+      {tablesStatus === 'loading' && <ThingTablesSpinner />}
+      {tablesStatus === 'failed' && <ThingTablesError />}
+      {(tablesStatus === 'idle' || tablesStatus === 'loaded') && (
+        <Paper elevation={1} sx={{ height: '70vh', width: '100%' }}>
+          <DataGrid
+            rows={rows}
+            columns={columns}
+            columnVisibilityModel={visibilityModel}
+            onColumnVisibilityModelChange={handleVisibilityChange}
+            initialState={{
+              sorting: {
+                sortModel: [{ field: 'name', sort: 'asc' }],
+              },
+            }}
+            pageSizeOptions={[25, 50, 100]}
+            disableRowSelectionOnClick
+          />
+        </Paper>
+      )}
     </Box>
   );
 }

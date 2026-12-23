@@ -24,6 +24,7 @@ export default function FieldSelector({
     <Autocomplete
       size="small"
       options={options}
+      getOptionKey={(option) => option}
       value={value || null}
       onChange={(_, newValue) => {
         const field = newValue

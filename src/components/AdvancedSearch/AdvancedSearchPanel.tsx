@@ -23,21 +23,10 @@ import {
   createNewGroup,
   createEmptyAdvancedSearchState,
 } from '@/lib/advancedSearchTypes';
-import { isConditionComplete } from '@/lib/advancedSearchUtils';
+import { hasCompleteCondition } from '@/lib/advancedSearchUtils';
 import { useTranslation } from '@/lib/simple-i18n';
 import SearchConditionRow from './SearchConditionRow';
 import ConditionGroupPanel from './ConditionGroupPanel';
-
-// 条件の配列内に有効な条件があるかを再帰的に判定
-function hasActiveConditions(conditions: SearchConditionOrGroup[]): boolean {
-  return conditions.some((condition) => {
-    if (isConditionGroup(condition)) {
-      return hasActiveConditions(condition.conditions);
-    } else {
-      return isConditionComplete(condition);
-    }
-  });
-}
 
 interface AdvancedSearchPanelProps {
   state: AdvancedSearchState;
@@ -105,7 +94,7 @@ export default function AdvancedSearchPanel({
   };
 
   const hasConditions = state.conditions.length > 0;
-  const isActive = hasActiveConditions(state.conditions);
+  const isActive = hasCompleteCondition(state.conditions);
   // パネルが閉じていて、有効な条件がある場合に「適用中」を表示
   const showActiveIndicator = !state.enabled && isActive;
 

@@ -369,6 +369,17 @@ export function getFieldValue(
   return null;
 }
 
+// 条件の配列内に完成した条件があるかを再帰的に判定
+export function hasCompleteCondition(
+  conditions: SearchConditionOrGroup[]
+): boolean {
+  return conditions.some((condition) =>
+    isConditionGroup(condition)
+      ? hasCompleteCondition(condition.conditions)
+      : isConditionComplete(condition)
+  );
+}
+
 // 条件が完成しているか（フィールドと値が入力されているか）を確認
 export function isConditionComplete(condition: SearchCondition): boolean {
   // フィールドが未選択の場合は未完成
