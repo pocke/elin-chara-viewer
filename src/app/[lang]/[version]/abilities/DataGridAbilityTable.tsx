@@ -7,15 +7,21 @@ import { useTranslation } from '@/lib/simple-i18n';
 import { useParams } from 'next/navigation';
 import { Ability } from '@/lib/models/ability';
 import { GameVersion } from '@/lib/db';
+import {
+  ELEMENT_NUMERIC_FIELDS,
+  ELEMENT_RAW_FIELD_PREFIX,
+} from '@/lib/abilityAdvancedSearch';
 
 interface DataGridAbilityTableProps {
   abilities: Ability[];
   version: GameVersion;
+  rawFields?: string[];
 }
 
 export default function DataGridAbilityTable({
   abilities,
   version,
+  rawFields = [],
 }: DataGridAbilityTableProps) {
   const { t, language } = useTranslation();
   const params = useParams();
@@ -35,8 +41,14 @@ export default function DataGridAbilityTable({
       geneSlot: ability.usedGeneSlot(),
       geneDrop: t.feat[ability.geneDrop()],
       detail: ability.detail(language) || '-',
+      ...Object.fromEntries(
+        rawFields.map((field) => [
+          `${ELEMENT_RAW_FIELD_PREFIX}${field}`,
+          (ability.row as Record<string, unknown>)[field] ?? '',
+        ])
+      ),
     }));
-  }, [abilities, language, t]);
+  }, [abilities, language, t, rawFields]);
 
   const columns: GridColDef[] = useMemo(() => {
     return [
@@ -103,8 +115,16 @@ export default function DataGridAbilityTable({
         width: 400,
         flex: 1,
       },
+      ...rawFields.map(
+        (field): GridColDef => ({
+          field: `${ELEMENT_RAW_FIELD_PREFIX}${field}`,
+          headerName: `${ELEMENT_RAW_FIELD_PREFIX}${field}`,
+          type: ELEMENT_NUMERIC_FIELDS.has(field) ? 'number' : undefined,
+          width: 120,
+        })
+      ),
     ];
-  }, [t, lang, version]);
+  }, [t, lang, version, rawFields]);
 
   return (
     <Box sx={{ width: '100%' }}>

@@ -17,7 +17,7 @@ export function extractSchemaInfo(schema: z.ZodObject<z.ZodRawShape>): {
 
     fields.push(key);
 
-    // Check if field is numeric (handles z.coerce.number() and z.coerce.number().optional())
+    // Check if field is numeric
     if (isNumericSchema(fieldSchema as z.ZodTypeAny)) {
       numericFields.add(key);
     }
@@ -34,8 +34,12 @@ function isNumericSchema(schema: z.ZodTypeAny): boolean {
 
   const typeName = def.type ?? def.typeName;
 
-  // Handle optional wrapper
-  if (typeName === 'optional' || typeName === 'ZodOptional') {
+  if (
+    typeName === 'optional' ||
+    typeName === 'ZodOptional' ||
+    typeName === 'default' ||
+    typeName === 'ZodDefault'
+  ) {
     const inner = def.innerType ?? def.value;
     if (inner) return isNumericSchema(inner);
   }
