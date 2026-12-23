@@ -7,6 +7,7 @@
 /:lang/EA-:ver/feats /:lang/archive/feats 200
 /:lang/EA-:ver/feats/:alias /:lang/archive/feats/detail 200
 /:lang/EA-:ver/things /:lang/archive/things 200
+/:lang/EA-:ver/things/categories/:id /:lang/archive/things/categories/detail 200
 /:lang/EA-:ver/things/:id /:lang/archive/things/detail 200
 /:lang/EA-:ver/sources /:lang/archive/sources 200
 /:lang/EA/things/:id /:lang/EA/things/detail 200

@@ -89,6 +89,10 @@ const archiveRewrites: NextConfig['rewrites'] = async () => [
     destination: '/:lang/archive/things',
   },
   {
+    source: '/:lang/EA-:ver/things/categories/:id',
+    destination: '/:lang/archive/things/categories/detail',
+  },
+  {
     source: '/:lang/EA-:ver/things/:id',
     destination: '/:lang/archive/things/detail',
   },
