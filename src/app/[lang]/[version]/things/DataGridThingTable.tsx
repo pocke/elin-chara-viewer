@@ -32,6 +32,7 @@ import {
   ENCHANT_COLUMN_PREFIX,
   enchantFieldKey,
   enchantValueOf,
+  isExtraField,
   needsThingExtras,
   rawFieldKey,
   searchParamsOf,
@@ -118,7 +119,11 @@ export default function DataGridThingTable({
   const [manualVisibility, setManualVisibility] =
     useState<GridColumnVisibilityModel>({});
 
-  const needsExtras = needsThingExtras(state, presets);
+  const needsExtras =
+    needsThingExtras(state, presets) ||
+    Object.entries(manualVisibility).some(
+      ([field, visible]) => visible && isExtraField(field)
+    );
   const tablesStatus = useThingTablesStatus(version, needsExtras);
 
   const gridRows = useMemo(
