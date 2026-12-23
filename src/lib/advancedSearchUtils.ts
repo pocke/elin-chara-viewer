@@ -4,7 +4,6 @@ import {
   ConditionGroup,
   SearchConditionOrGroup,
   FieldInfo,
-  FieldCategory,
   FieldOption,
   isConditionGroup,
   SearchOperator,
@@ -19,6 +18,16 @@ import {
   PRIMARY_ATTRIBUTE_ALIASES,
 } from './models/element';
 import { normalizeForSearch } from './searchUtils';
+
+// キャラの高度な検索のフィールドカテゴリ
+export type FieldCategory =
+  | 'keyInfo'
+  | 'stats'
+  | 'attributes'
+  | 'skills'
+  | 'resistances'
+  | 'tactics'
+  | 'raw';
 
 // ステータス列フィールド。列の名前であって element の alias ではないので、
 // t.common のキーと一致する必要がある。
@@ -83,6 +92,10 @@ export function getFieldInfoList(
   rawFieldsInfo?: RawFieldsInfo
 ): FieldInfo[] {
   const fields: FieldInfo[] = [];
+  const categoryOf = (category: FieldCategory) => ({
+    category,
+    categoryLabel: getCategoryName(category, t),
+  });
 
   // Key Info fields
   const keyInfoFields: Array<{
@@ -118,7 +131,7 @@ export function getFieldInfoList(
       nameJa: key,
       nameEn: key,
       type,
-      category: 'keyInfo',
+      ...categoryOf('keyInfo'),
       options: options?.(),
     });
   });
@@ -131,7 +144,7 @@ export function getFieldInfoList(
       nameJa: key,
       nameEn: key,
       type: 'number',
-      category: 'stats',
+      ...categoryOf('stats'),
     });
   });
 
@@ -144,7 +157,7 @@ export function getFieldInfoList(
       nameJa: element?.name('ja') || alias,
       nameEn: element?.name('en') || alias,
       type: 'number',
-      category: 'attributes',
+      ...categoryOf('attributes'),
     });
   });
 
@@ -157,7 +170,7 @@ export function getFieldInfoList(
       nameJa: skill.name('ja'),
       nameEn: skill.name('en'),
       type: 'number',
-      category: 'skills',
+      ...categoryOf('skills'),
     });
   });
 
@@ -170,7 +183,7 @@ export function getFieldInfoList(
       nameJa: res.name('ja'),
       nameEn: res.name('en'),
       type: 'number',
-      category: 'resistances',
+      ...categoryOf('resistances'),
     });
   });
 
@@ -188,7 +201,7 @@ export function getFieldInfoList(
       nameJa: key,
       nameEn: key,
       type,
-      category: 'tactics',
+      ...categoryOf('tactics'),
     });
   });
 
@@ -203,7 +216,7 @@ export function getFieldInfoList(
         nameJa: fieldKey,
         nameEn: fieldKey,
         type: rawFieldsInfo.charaNumericFields.has(key) ? 'number' : 'string',
-        category: 'raw',
+        ...categoryOf('raw'),
       });
     });
 
@@ -216,7 +229,7 @@ export function getFieldInfoList(
         nameJa: fieldKey,
         nameEn: fieldKey,
         type: rawFieldsInfo.raceNumericFields.has(key) ? 'number' : 'string',
-        category: 'raw',
+        ...categoryOf('raw'),
       });
     });
 
@@ -229,7 +242,7 @@ export function getFieldInfoList(
         nameJa: fieldKey,
         nameEn: fieldKey,
         type: rawFieldsInfo.jobNumericFields.has(key) ? 'number' : 'string',
-        category: 'raw',
+        ...categoryOf('raw'),
       });
     });
 
@@ -242,7 +255,7 @@ export function getFieldInfoList(
         nameJa: fieldKey,
         nameEn: fieldKey,
         type: rawFieldsInfo.tacticsNumericFields.has(key) ? 'number' : 'string',
-        category: 'raw',
+        ...categoryOf('raw'),
       });
     });
   }
@@ -386,10 +399,16 @@ export function isConditionComplete(condition: SearchCondition): boolean {
   return true;
 }
 
+export interface EvaluateOptions {
+  // 数値演算子で値がnullのとき0として扱う。falseなら一致しない。既定はtrue
+  nullAsZero?: boolean;
+}
+
 // 単一の条件を評価
 export function evaluateCondition(
   row: Record<string, unknown>,
-  condition: SearchCondition
+  condition: SearchCondition,
+  { nullAsZero = true }: EvaluateOptions = {}
 ): boolean {
   // 未完成の条件は全てにマッチ
   if (!isConditionComplete(condition)) {
@@ -410,6 +429,9 @@ export function evaluateCondition(
   // 数値演算子の場合、nullは0として扱う
   const numericOperators = ['>=', '<=', '=', '!=', '>', '<', 'between'];
   if (numericOperators.includes(operator)) {
+    if (value === null && !nullAsZero) {
+      return false;
+    }
     const numValue = value === null ? 0 : (value as number);
     const numTarget =
       typeof targetValue === 'number'
@@ -478,14 +500,15 @@ export function evaluateCondition(
 // 条件グループを評価（再帰的）
 export function evaluateConditionGroup(
   row: Record<string, unknown>,
-  group: ConditionGroup
+  group: ConditionGroup,
+  options?: EvaluateOptions
 ): boolean {
   if (group.conditions.length === 0) {
     return true;
   }
 
   const results = group.conditions.map((condition) =>
-    evaluateConditionOrGroup(row, condition)
+    evaluateConditionOrGroup(row, condition, options)
   );
 
   if (group.logic === 'AND') {
@@ -498,12 +521,13 @@ export function evaluateConditionGroup(
 // 条件またはグループを評価
 export function evaluateConditionOrGroup(
   row: Record<string, unknown>,
-  condition: SearchConditionOrGroup
+  condition: SearchConditionOrGroup,
+  options?: EvaluateOptions
 ): boolean {
   if (isConditionGroup(condition)) {
-    return evaluateConditionGroup(row, condition);
+    return evaluateConditionGroup(row, condition, options);
   } else {
-    return evaluateCondition(row, condition);
+    return evaluateCondition(row, condition, options);
   }
 }
 
@@ -511,14 +535,15 @@ export function evaluateConditionOrGroup(
 // enabledはアコーディオンの開閉状態を示すだけで、条件があれば常に適用される
 export function evaluateAdvancedSearch(
   row: Record<string, unknown>,
-  state: AdvancedSearchState
+  state: AdvancedSearchState,
+  options?: EvaluateOptions
 ): boolean {
   if (state.conditions.length === 0) {
     return true;
   }
 
   const results = state.conditions.map((condition) =>
-    evaluateConditionOrGroup(row, condition)
+    evaluateConditionOrGroup(row, condition, options)
   );
 
   if (state.logic === 'AND') {

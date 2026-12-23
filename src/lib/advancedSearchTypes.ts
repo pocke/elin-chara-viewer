@@ -57,18 +57,12 @@ export interface FieldInfo {
   nameJa: string;
   nameEn: string;
   type: 'number' | 'string';
-  category: FieldCategory;
+  // フィールドをグループ分けするカテゴリのID。値の意味は呼び出し側が決める
+  category: string;
+  // フィールド選択のグループ見出し
+  categoryLabel: string;
   options?: FieldOption[]; // 選択肢がある場合
 }
-
-export type FieldCategory =
-  | 'keyInfo'
-  | 'stats'
-  | 'attributes'
-  | 'skills'
-  | 'resistances'
-  | 'tactics'
-  | 'raw';
 
 export interface FieldOption {
   key: string;

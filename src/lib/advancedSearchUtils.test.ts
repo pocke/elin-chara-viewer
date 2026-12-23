@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
   deserializeAdvancedSearch,
+  evaluateAdvancedSearch,
   serializeAdvancedSearch,
 } from './advancedSearchUtils';
-import { isConditionGroup } from './advancedSearchTypes';
+import { createNewCondition, isConditionGroup } from './advancedSearchTypes';
 import type {
   AdvancedSearchState,
   SearchConditionOrGroup,
@@ -218,5 +219,60 @@ describe('serializeAdvancedSearch / deserializeAdvancedSearch', () => {
     ])('%s', (_label, input) => {
       expect(deserializeAdvancedSearch(input)).toBeNull();
     });
+  });
+});
+
+describe('evaluateAdvancedSearch with a null value', () => {
+  const state = (
+    operator: Parameters<typeof createNewCondition>[1],
+    value: Parameters<typeof createNewCondition>[2]
+  ): AdvancedSearchState => ({
+    enabled: true,
+    logic: 'AND',
+    conditions: [createNewCondition('life', operator, value)],
+  });
+  const row = { life: null };
+
+  it('reads null as 0 in a numeric operator by default', () => {
+    expect(evaluateAdvancedSearch(row, state('=', 0))).toBe(true);
+    expect(evaluateAdvancedSearch(row, state('<=', 5))).toBe(true);
+    expect(evaluateAdvancedSearch(row, state('between', [0, 5]))).toBe(true);
+  });
+
+  it('matches no numeric operator when nullAsZero is false', () => {
+    const options = { nullAsZero: false };
+    expect(evaluateAdvancedSearch(row, state('=', 0), options)).toBe(false);
+    expect(evaluateAdvancedSearch(row, state('!=', 3), options)).toBe(false);
+    expect(evaluateAdvancedSearch(row, state('<=', 5), options)).toBe(false);
+    expect(evaluateAdvancedSearch(row, state('between', [0, 5]), options)).toBe(
+      false
+    );
+  });
+
+  it('still tells empty from not_empty when nullAsZero is false', () => {
+    const options = { nullAsZero: false };
+    expect(evaluateAdvancedSearch(row, state('empty', ''), options)).toBe(true);
+    expect(
+      evaluateAdvancedSearch({ life: 0 }, state('not_empty', ''), options)
+    ).toBe(true);
+  });
+
+  it('passes the option into nested groups', () => {
+    const nested: AdvancedSearchState = {
+      enabled: true,
+      logic: 'AND',
+      conditions: [
+        {
+          id: 'g',
+          type: 'group',
+          logic: 'OR',
+          conditions: [createNewCondition('life', '=', 0)],
+        },
+      ],
+    };
+    expect(evaluateAdvancedSearch(row, nested)).toBe(true);
+    expect(evaluateAdvancedSearch(row, nested, { nullAsZero: false })).toBe(
+      false
+    );
   });
 });
