@@ -203,6 +203,7 @@ export const resources = {
       chipSoldDrug: '売人が販売',
       loadFailed: 'アイテムのデータを読み込めなかった。',
       flags: '特徴',
+      subcategories: '子カテゴリ',
       flagAddedTraits: '追加特性あり',
       quality: 'quality',
       electricity: '電力',
@@ -356,6 +357,10 @@ export const resources = {
       things: {
         description:
           'Elinの全アイテムを分類・重さ・価格・エンチャント等で検索・並び替えできる一覧。',
+      },
+      thingCategory: {
+        description:
+          'Elinのアイテムのうち、分類「{{category}}」とその子カテゴリに属するものの一覧。',
       },
     },
   },
@@ -562,6 +567,7 @@ export const resources = {
       chipSoldDrug: 'Sold by drug dealers',
       loadFailed: 'Failed to load the item data.',
       flags: 'Features',
+      subcategories: 'Subcategories',
       flagAddedTraits: 'Has added traits',
       quality: 'quality',
       electricity: 'Electricity',
@@ -717,6 +723,10 @@ export const resources = {
       things: {
         description:
           'A searchable, sortable list of every Elin item by category, weight, value, enchantments, and more.',
+      },
+      thingCategory: {
+        description:
+          'Elin items in the category "{{category}}" and its subcategories.',
       },
     },
   },

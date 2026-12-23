@@ -51,11 +51,15 @@ import ThingSearchBar from './ThingSearchBar';
 interface DataGridThingTableProps {
   data: ThingListData;
   version: GameVersion;
+  // The URL that the filters are written to, without the query. Defaults to
+  // the list page.
+  basePath?: string;
 }
 
 export default function DataGridThingTable({
   data,
   version,
+  basePath,
 }: DataGridThingTableProps) {
   const { t, language } = useTranslation();
   const searchParams = useSearchParams();
@@ -93,11 +97,11 @@ export default function DataGridThingTable({
       setState(next);
       const query = searchParamsOf(next).toString();
       setAppliedQuery(query);
-      const base = `/${language}/${version}/things`;
+      const base = basePath ?? `/${language}/${version}/things`;
       // history.replaceState instead of router.replace to avoid a page reload
       window.history.replaceState(null, '', query ? `${base}?${query}` : base);
     },
-    [language, version]
+    [language, version, basePath]
   );
 
   const handleSearchChange = (query: string) => update({ ...state, query });

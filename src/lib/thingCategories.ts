@@ -80,3 +80,11 @@ export const childCategories = (
       id: node.id,
       count: rows.filter((row) => row.categoryPath.includes(node.id)).length,
     }));
+
+/** The URL of a category page of a current or an archived version. */
+export const thingCategoryPath = (
+  language: string,
+  version: string,
+  id: string
+): string =>
+  `/${language}/${version}/things/categories/${encodeURIComponent(id)}`;
