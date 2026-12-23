@@ -3,7 +3,8 @@
  * It reconstructs the column order by reading the IL of `CreateRow()`, so a
  * build it cannot read produces a plausible-looking file with the wrong
  * columns: `EA 23.306 Nightly` (0d23795) shipped a jobs.csv that started at
- * `domain` and had no `id` column at all.
+ * `domain` and had no `id` column at all. The tables in FIXED_HEADERS are
+ * not source sheets and are checked against their header instead.
  *
  * Usage: npx tsx script/check-export.ts <export-dir> [--baseline <dir>]
  *        npx tsx script/check-export.ts --archive [archive-dir]
@@ -26,6 +27,12 @@ const PLACEHOLDER = '***';
 const MAX_GROWTH = 3;
 const MAX_SHRINK = 0.8;
 const MIN_ROWS_FOR_RATIO = 10;
+
+// Tables that ElinMiscMod builds itself instead of reading a source sheet. It
+// writes their header as a literal, so none of the IL walk's damage applies.
+const FIXED_HEADERS = new Map<string, string[]>([
+  ['zoneCharas', ['zone', 'lv', 'file', 'festival', 'chara', 'x', 'z']],
+]);
 
 const readCsv = (file: string): string[][] =>
   parse(fs.readFileSync(file, 'utf8'), {
@@ -169,9 +176,18 @@ function checkTable(
     findings.push({ level: 'error', table, message: 'no data rows' });
   }
 
-  // Every table the exporter has ever produced starts at `id`; a different
-  // first column means the IL walk lost the head of the row.
-  if (header[0] !== 'id') {
+  const fixedHeader = FIXED_HEADERS.get(table);
+  if (fixedHeader !== undefined) {
+    if (header.join(',') !== fixedHeader.join(',')) {
+      findings.push({
+        level: 'error',
+        table,
+        message: `header is ${JSON.stringify(header.join(','))}, expected ${JSON.stringify(fixedHeader.join(','))}`,
+      });
+    }
+  } else if (header[0] !== 'id') {
+    // Every source sheet the exporter has ever produced starts at `id`; a
+    // different first column means the IL walk lost the head of the row.
     findings.push({
       level: 'error',
       table,
@@ -201,15 +217,17 @@ function checkTable(
 
     const baseline = readCsv(baselineFile);
     const baselineHeader = baseline[0] ?? [];
-    findings.push(...compareHeaders(table, header, baselineHeader));
+    if (fixedHeader === undefined) {
+      findings.push(...compareHeaders(table, header, baselineHeader));
 
-    const gained = placeholders(header) - placeholders(baselineHeader);
-    if (gained > 0) {
-      findings.push({
-        level: 'warn',
-        table,
-        message: `${gained} more ${PLACEHOLDER} column(s) than the baseline`,
-      });
+      const gained = placeholders(header) - placeholders(baselineHeader);
+      if (gained > 0) {
+        findings.push({
+          level: 'warn',
+          table,
+          message: `${gained} more ${PLACEHOLDER} column(s) than the baseline`,
+        });
+      }
     }
 
     const baselineRows = baseline.length - 1;
@@ -253,6 +271,15 @@ function checkExport(dir: string, baselineDir: string | null): Finding[] {
           level: 'warn',
           table: '-',
           message: `tables changed: -[${missing.join(', ')}] +[${added.join(', ')}]`,
+        });
+      }
+      // CsvExport.Run catches and only logs ZoneCharaExport.Run's exceptions,
+      // so one thrown before it opens the file leaves no file behind.
+      for (const table of missing.filter((table) => FIXED_HEADERS.has(table))) {
+        findings.push({
+          level: 'error',
+          table,
+          message: 'missing, though the baseline has it',
         });
       }
     } catch (error) {
