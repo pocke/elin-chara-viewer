@@ -55,7 +55,7 @@ Only the two current versions live in `db/` and are bundled into the build. Ever
 past version lives in [elin-chara-viewer-data](https://github.com/pocke/elin-chara-viewer-data)
 and is fetched by the browser, so the build produces no pages for them.
 
-* A past version's URL is `/<lang>/<slug>/{charas,charas/<id>,feats,feats/<alias>,sources}`
+* A past version's URL is `/<lang>/<slug>/{charas,charas/<id>,feats,feats/<alias>,abilities,abilities/<alias>,sources}`
   with a slug such as `EA-23.306`. `public/_redirects` rewrites each of them
   (status 200) to a shell page under `src/app/[lang]/archive/`, which reads the
   slug and the id from the URL, looks the slug up in `index.json` and renders

@@ -1,4 +1,10 @@
-import { Element, ElementRow, ElementSchema } from './element';
+import {
+  canDropAsManiGene,
+  Element,
+  ElementRow,
+  ElementSchema,
+  type GeneDrop,
+} from './element';
 import { all, GameVersion } from '../db';
 
 export type FeatRow = ElementRow;
@@ -31,8 +37,12 @@ export class Feat {
     return this.element.textExtra(locale);
   }
 
-  getGeneSlot(): number {
-    return this.row.geneSlot;
+  // CalcSlot leaves the gene_mani elements out of the slots of a Superimani's
+  // gene and raises the slots to at least 1, so a row that only that gene
+  // carries counts as 1 whatever its geneSlot.
+  // https://github.com/Elin-Modding-Resources/Elin-Decompiled/blob/5c3fa636390a702e90851829f74757bdf7642ebc/Elin/DNA.cs#L559-L588
+  usedGeneSlot(): number {
+    return this.geneDrop() === 'maniOnly' ? 1 : this.row.geneSlot;
   }
 
   getMax(): number {
@@ -44,14 +54,20 @@ export class Feat {
     return this.row.cost.split(',').map((c) => parseInt(c.trim(), 10));
   }
 
-  cost(): number {
+  // https://github.com/Elin-Modding-Resources/Elin-Decompiled/blob/5c3fa636390a702e90851829f74757bdf7642ebc/Elin/DNA.cs#L447-L464
+  geneCost(): number {
     const costs = this.costs();
     if (costs.length === 0) return 0;
     return costs[0] * 5;
   }
 
-  // https://github.com/Elin-Modding-Resources/Elin-Decompiled/blob/862d04aa6ed431f8a78f8c33b8fa49d85e4e57bb/Elin/ElementContainer.cs#L628-L631
-  canDropAsGene(): boolean {
+  geneDrop(): GeneDrop {
+    if (this.canDropAsFeatGene()) return 'yes';
+    return canDropAsManiGene(this.version, this.row) ? 'maniOnly' : 'no';
+  }
+
+  // https://github.com/Elin-Modding-Resources/Elin-Decompiled/blob/5c3fa636390a702e90851829f74757bdf7642ebc/Elin/ElementContainer.cs#L646-L649
+  private canDropAsFeatGene(): boolean {
     const costs = this.costs();
     return costs.length > 0 && costs[0] > 0 && this.row.geneSlot >= 0;
   }

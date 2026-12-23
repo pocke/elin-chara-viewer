@@ -1,13 +1,14 @@
 import type { Metadata } from 'next';
 import { CurrentVersion } from './db';
 import { allFeats } from './models/feat';
-import { charaPageIds } from './pageData';
+import { abilityIndexRows, charaPageIds } from './pageData';
 
 export const BASE_URL = 'https://elin.pocke.me';
 
 // Cache for EA IDs (computed once at build time)
 let eaCharaIdsCache: Set<string> | null = null;
 let eaFeatAliasesCache: Set<string> | null = null;
+let eaAbilityAliasesCache: Set<string> | null = null;
 
 function getEACharaIds(): Set<string> {
   if (!eaCharaIdsCache) {
@@ -22,6 +23,15 @@ function getEAFeatAliases(): Set<string> {
     eaFeatAliasesCache = new Set(feats.map((feat) => feat.alias));
   }
   return eaFeatAliasesCache;
+}
+
+function getEAAbilityAliases(): Set<string> {
+  if (!eaAbilityAliasesCache) {
+    eaAbilityAliasesCache = new Set(
+      abilityIndexRows('EA').map((row) => row.alias)
+    );
+  }
+  return eaAbilityAliasesCache;
 }
 
 /**
@@ -48,6 +58,19 @@ export function getCanonicalVersionForFeat(
 ): CurrentVersion {
   if (currentVersion === 'EA') return 'EA';
   return getEAFeatAliases().has(featAlias) ? 'EA' : 'Nightly';
+}
+
+/**
+ * Get canonical version for an ability page.
+ * If current version is Nightly and EA has the same ability, returns 'EA'.
+ * Otherwise returns the current version.
+ */
+export function getCanonicalVersionForAbility(
+  currentVersion: CurrentVersion,
+  abilityAlias: string
+): CurrentVersion {
+  if (currentVersion === 'EA') return 'EA';
+  return getEAAbilityAliases().has(abilityAlias) ? 'EA' : 'Nightly';
 }
 
 /**

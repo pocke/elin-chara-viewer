@@ -35,6 +35,7 @@ import {
   RawChange,
   ValueChange,
 } from '@/lib/history/types';
+import { abilityDisplayName } from '@/lib/models/ability';
 import { elementByAlias } from '@/lib/models/element';
 import { Translations, useTranslation } from '@/lib/simple-i18n';
 import { compareVersionNames } from '@/lib/versionOrder';
@@ -185,14 +186,8 @@ export default function CharaHistory({
   const isSkill = (alias: string): boolean =>
     elementByAlias(version, alias)?.row.category === 'skill';
 
-  const abilityName = (ability: AbilityValue): string => {
-    const base = elementByAlias(version, ability.name);
-    if (!base) return ability.name;
-    const element = ability.element
-      ? (elementByAlias(version, ability.element) ?? null)
-      : null;
-    return base.abilityName(element, language);
-  };
+  const abilityName = (ability: AbilityValue): string =>
+    abilityDisplayName(version, ability, language);
 
   const labelOf = (change: ValueChange): string => {
     switch (change.field) {
@@ -250,7 +245,7 @@ export default function CharaHistory({
       return elementName(value);
     }
     if (isAbility(value)) {
-      return `${value.chance}%${value.party ? ` (${t.common.range})` : ''}`;
+      return `${value.chance}%${value.party ? ` (${t.common.party})` : ''}`;
     }
     const asNumber = numberOf(change, value);
     return asNumber === null ? String(value) : String(asNumber);

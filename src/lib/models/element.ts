@@ -483,3 +483,27 @@ export const STATS_ALIASES = [
 ] as const;
 
 export type StatsAlias = (typeof STATS_ALIASES)[number];
+
+// 'yes': the row becomes a gene through DNA.AddFeat / DNA.AddAction.
+// 'maniOnly': only the gene_mani gene of a Superimani carries it.
+// 'no': neither.
+export type GeneDrop = 'yes' | 'maniOnly' | 'no';
+
+// row.LV is not checked: the game compares it with the level of each gene,
+// so it limits only which genes can carry the element.
+// https://github.com/Elin-Modding-Resources/Elin-Decompiled/blob/5c3fa636390a702e90851829f74757bdf7642ebc/Elin/DNA.cs#L361-L387
+export function canDropAsManiGene(
+  version: GameVersion,
+  row: ElementRow
+): boolean {
+  const element = new Element(version, row);
+  const ref = row.aliasRef;
+  if (!element.tags().includes('gene_mani') || ref === 'mold') {
+    return false;
+  }
+  if (row.category !== 'ability' || !ref || Number(row.id) <= 10000) {
+    return true;
+  }
+  const attribute = elementByAlias(version, ref);
+  return attribute?.tags().includes(row.alias.split('_')[0]) ?? false;
+}

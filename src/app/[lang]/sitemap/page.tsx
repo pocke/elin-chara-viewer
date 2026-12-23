@@ -2,8 +2,13 @@ import { Box, Container, Paper, Typography } from '@mui/material';
 import { Metadata } from 'next';
 import { generateAlternates } from '@/lib/metadata';
 import { Language, resources, toLanguage } from '@/lib/i18n-resources';
+import { Ability } from '@/lib/models/ability';
 import { Element } from '@/lib/models/element';
-import { charaPageEntries, featIndexRows } from '@/lib/pageData';
+import {
+  abilityIndexRows,
+  charaPageEntries,
+  featIndexRows,
+} from '@/lib/pageData';
 
 interface LinkEntry {
   href: string;
@@ -17,6 +22,7 @@ function staticLinks(lang: Language): LinkEntry[] {
     { href: `/${lang}`, label: t.common.home },
     { href: `/${lang}/EA/charas`, label: t.common.browseCharacters },
     { href: `/${lang}/EA/feats`, label: t.common.browseFeats },
+    { href: `/${lang}/EA/abilities`, label: t.common.browseAbilities },
     { href: `/${lang}/EA/sim/resist`, label: t.resistSim.title },
     { href: `/${lang}/EA/sim/curve`, label: t.curveSim.title },
     { href: `/${lang}/EA/sources`, label: t.sources.title },
@@ -40,6 +46,13 @@ function featLinks(lang: Language): LinkEntry[] {
       label: element.name(lang),
     };
   });
+}
+
+function abilityLinks(lang: Language): LinkEntry[] {
+  return abilityIndexRows('EA').map((row) => ({
+    href: `/${lang}/EA/abilities/${encodeURIComponent(row.alias)}`,
+    label: new Ability('EA', row).name(lang),
+  }));
 }
 
 export const generateStaticParams = () => {
@@ -81,6 +94,7 @@ export default async function SitemapPage(props: {
   const pages = staticLinks(lang);
   const charas = charaLinks(lang);
   const feats = featLinks(lang);
+  const abilities = abilityLinks(lang);
 
   return (
     <Container maxWidth="lg">
@@ -118,12 +132,25 @@ export default async function SitemapPage(props: {
           </Box>
         </Paper>
 
-        <Paper elevation={1} sx={{ p: 3 }}>
+        <Paper elevation={1} sx={{ p: 3, mb: 3 }}>
           <Typography variant="h6" component="h2" gutterBottom>
             {pageMeta.featsHeading}
           </Typography>
           <Box component="ul" sx={linkListSx}>
             {feats.map((link) => (
+              <Box component="li" key={link.href}>
+                <a href={link.href}>{link.label}</a>
+              </Box>
+            ))}
+          </Box>
+        </Paper>
+
+        <Paper elevation={1} sx={{ p: 3 }}>
+          <Typography variant="h6" component="h2" gutterBottom>
+            {pageMeta.abilitiesHeading}
+          </Typography>
+          <Box component="ul" sx={linkListSx}>
+            {abilities.map((link) => (
               <Box component="li" key={link.href}>
                 <a href={link.href}>{link.label}</a>
               </Box>
