@@ -18,7 +18,8 @@ import { NoPrefetchLink as Link } from '@/components/NoPrefetchLink';
 import { useMemo, useState, useCallback, useEffect, useRef } from 'react';
 import { useTranslation } from '@/lib/simple-i18n';
 import { useParams, useSearchParams } from 'next/navigation';
-import { z } from 'zod';
+import { extractSchemaInfo } from '@/lib/schemaInfo';
+import { abilityDisplayName, abilityToSearchKey } from '@/lib/models/ability';
 import { Chara, CharaSchema } from '@/lib/models/chara';
 import { RaceSchema } from '@/lib/models/race';
 import { JobSchema } from '@/lib/models/job';
@@ -55,53 +56,6 @@ interface DataGridCharaTableProps {
   version: GameVersion;
 }
 
-// Extract field names and numeric fields from Zod schema
-function extractSchemaInfo(schema: z.ZodObject<z.ZodRawShape>): {
-  fields: string[];
-  numericFields: Set<string>;
-} {
-  const shape = schema.shape;
-  const fields: string[] = [];
-  const numericFields = new Set<string>();
-
-  for (const [key, fieldSchema] of Object.entries(shape)) {
-    // Skip __meta field
-    if (key === '__meta') continue;
-    // Skip '***' field (separator in source data)
-    if (key === '***') continue;
-
-    fields.push(key);
-
-    // Check if field is numeric (handles z.coerce.number() and z.coerce.number().optional())
-    if (isNumericSchema(fieldSchema as z.ZodTypeAny)) {
-      numericFields.add(key);
-    }
-  }
-
-  return { fields, numericFields };
-}
-
-function isNumericSchema(schema: z.ZodTypeAny): boolean {
-  // Access internal Zod structure to determine type
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const def = (schema as any)._zpiType ?? (schema as any)._def;
-  if (!def) return false;
-
-  const typeName = def.type ?? def.typeName;
-
-  // Handle optional wrapper
-  if (typeName === 'optional' || typeName === 'ZodOptional') {
-    const inner = def.innerType ?? def.value;
-    if (inner) return isNumericSchema(inner);
-  }
-  // Handle effects (z.coerce creates effects)
-  if (typeName === 'effects' || typeName === 'ZodEffects') {
-    const inner = def.schema ?? def.value;
-    if (inner) return isNumericSchema(inner);
-  }
-  return typeName === 'number' || typeName === 'ZodNumber';
-}
-
 // Extract schema info for each model
 const { fields: CHARA_RAW_FIELDS, numericFields: CHARA_NUMERIC_FIELDS } =
   extractSchemaInfo(CharaSchema);
@@ -125,14 +79,6 @@ const KEY_INFO_FIELDS = [
   'speed',
   'tacticsName',
 ];
-
-const abilityToSearchKey = (ability: {
-  name: string;
-  element: string | null;
-  party: boolean;
-}) => {
-  return `${ability.name}:${ability.element ?? ''}:${ability.party}`;
-};
 
 export default function DataGridCharaTable({
   charas,
@@ -362,35 +308,22 @@ export default function DataGridCharaTable({
 
         // Abilities
         chara.abilities().forEach((ability) => {
-          const baseElement = elementByAlias(version, ability.name);
-          const elementElement = ability.element
-            ? (elementByAlias(version, ability.element) ?? null)
-            : null;
-
-          let baseAbilityNameDisplay: string;
-          let baseAbilityNameJa: string;
-          let baseAbilityNameEn: string;
-          if (baseElement) {
-            baseAbilityNameDisplay = baseElement.abilityName(
-              elementElement,
-              language
-            );
-            baseAbilityNameJa = baseElement.abilityName(elementElement, 'ja');
-            baseAbilityNameEn = baseElement.abilityName(elementElement, 'en');
-          } else {
-            baseAbilityNameDisplay = ability.name;
-            baseAbilityNameJa = ability.name;
-            baseAbilityNameEn = ability.name;
-          }
+          const baseAbilityNameDisplay = abilityDisplayName(
+            version,
+            ability,
+            language
+          );
+          const baseAbilityNameJa = abilityDisplayName(version, ability, 'ja');
+          const baseAbilityNameEn = abilityDisplayName(version, ability, 'en');
 
           const key = abilityToSearchKey(ability);
 
           // Add party variant only if this ability actually has party: true
           if (ability.party) {
             abilityMap.set(key, {
-              displayName: `${baseAbilityNameDisplay} (${t.common.range})`,
-              nameJa: `${baseAbilityNameJa} (${t.common.range})`,
-              nameEn: `${baseAbilityNameEn} (${t.common.range})`,
+              displayName: `${baseAbilityNameDisplay} (${t.common.party})`,
+              nameJa: `${baseAbilityNameJa} (${t.common.party})`,
+              nameEn: `${baseAbilityNameEn} (${t.common.party})`,
             });
           } else {
             abilityMap.set(key, {
@@ -430,7 +363,7 @@ export default function DataGridCharaTable({
           .map(([key, names]) => ({ key, ...names }))
           .sort((a, b) => a.displayName.localeCompare(b.displayName)),
       };
-    }, [charas, language, t.common.range, version]);
+    }, [charas, language, t.common.party, version]);
 
   // Charaからrow（DataGrid用のデータ行）を生成する関数
   const createCharaRow = useCallback(

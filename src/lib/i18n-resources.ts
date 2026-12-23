@@ -41,7 +41,7 @@ export const resources = {
       skillsCraft: '製作技能',
       skillsCombat: '戦闘技能',
       skillsWeapon: '武器の専門',
-      range: '範囲',
+      party: 'パーティー',
       geneSlot: '遺伝子スロット',
       geneSlotShort: '遺伝子',
       primaryAttributes: '主能力',
@@ -80,6 +80,7 @@ export const resources = {
       features: '機能',
       browseCharacters: 'キャラクター一覧',
       browseFeats: 'フィート一覧',
+      browseAbilities: 'アビリティ一覧',
       browseThings: 'アイテム一覧',
       things: 'アイテム',
       browseResistSim: '耐性シミュレーション',
@@ -148,6 +149,8 @@ export const resources = {
       featRawData: 'フィート生データ',
       thingRawData: 'アイテム生データ',
       backToFeats: 'フィート一覧に戻る',
+      backToAbilities: 'アビリティ一覧に戻る',
+      abilityRawData: 'アビリティ生データ',
       backToThings: 'アイテム一覧に戻る',
       description: '説明',
       flavorText: 'フレーバーテキスト',
@@ -174,16 +177,38 @@ export const resources = {
     feat: {
       geneSlot: '使用スロット数',
       max: '重ね合わせ上限',
-      cost: 'コスト',
+      cost: '使用FP',
       textExtra: '説明',
       canDropAsGene: '遺伝子化',
       yes: 'true',
       no: 'false',
+      maniOnly: 'マニのみ',
       racesWithFeat: 'このフィートを持つ種族',
       jobsWithFeat: 'このフィートを持つ職業',
       charactersWithFeat: 'このフィートを持つキャラクター',
       none: 'なし',
       searchCharactersWithFeat: '{{featName}}を持つキャラクターを検索する',
+    },
+    ability: {
+      kind: '種別',
+      spell: '魔法',
+      ability: 'アビリティ',
+      attribute: '属性',
+      parentAttribute: '参照主能力',
+      baseMpCost: '使用MP (基本値)',
+      baseSpCost: '使用SP (基本値)',
+      baseCost: '使用MP/SP (基本値)',
+      costType: 'MP/SPの区分',
+      geneCost: '使用FP',
+      canDropAsGene: '遺伝子化',
+      detail: '説明',
+      charactersWithAbility: '使用キャラクター',
+      partyHeading: 'パーティー',
+      none: 'なし',
+      searchCharactersWithAbility:
+        '{{abilityName}}を持つキャラクターを検索する',
+      searchCharactersWithPartyAbility:
+        '{{abilityName}} (パーティー) を持つキャラクターを検索する',
     },
     thing: {
       category: '分類',
@@ -283,7 +308,6 @@ export const resources = {
       categoryResistances: '耐性',
       categoryTactics: '戦闘タイプ',
       categoryRaw: '生データ',
-      categoryBasicInfo: '基本情報',
       categoryEnchants: 'エンチャントの値',
       active: '適用中',
     },
@@ -340,6 +364,7 @@ export const resources = {
       pagesHeading: 'ページ',
       charasHeading: 'キャラクター個別ページ',
       featsHeading: 'フィート個別ページ',
+      abilitiesHeading: 'アビリティ個別ページ',
     },
     pageMeta: {
       home: {
@@ -353,6 +378,10 @@ export const resources = {
       feats: {
         description:
           'Elinの全フィートの効果・必要な遺伝子スロット等で検索・並び替えできる一覧。',
+      },
+      abilities: {
+        description:
+          'Elinの全アビリティ・魔法の種別・属性・説明を名前で検索できる一覧。',
       },
       things: {
         description:
@@ -406,7 +435,7 @@ export const resources = {
       skillsCraft: 'Craft Skills',
       skillsCombat: 'Combat Skills',
       skillsWeapon: 'Weapon Proficiency',
-      range: 'Range',
+      party: 'Party',
       geneSlot: 'Gene Slot',
       geneSlotShort: 'Gene',
       primaryAttributes: 'Attributes',
@@ -443,6 +472,7 @@ export const resources = {
       features: 'Features',
       browseCharacters: 'Characters',
       browseFeats: 'Feats',
+      browseAbilities: 'Abilities',
       browseThings: 'Items',
       things: 'Items',
       browseResistSim: 'Resistance Simulation',
@@ -512,6 +542,8 @@ export const resources = {
       featRawData: 'Feat Raw Data',
       thingRawData: 'Item Raw Data',
       backToFeats: 'Back to Feats',
+      backToAbilities: 'Back to Abilities',
+      abilityRawData: 'Ability Raw Data',
       backToThings: 'Back to Items',
       description: 'Description',
       flavorText: 'Flavor Text',
@@ -538,16 +570,37 @@ export const resources = {
     feat: {
       geneSlot: 'Slot Count',
       max: 'Stack Limit',
-      cost: 'Cost',
+      cost: 'FP Cost',
       textExtra: 'Description',
       canDropAsGene: 'Can Drop as Gene',
       yes: 'true',
       no: 'false',
+      maniOnly: 'Mani only',
       racesWithFeat: 'Races with this Feat',
       jobsWithFeat: 'Jobs with this Feat',
       charactersWithFeat: 'Characters with this Feat',
       none: 'None',
       searchCharactersWithFeat: 'Search characters with {{featName}}',
+    },
+    ability: {
+      kind: 'Type',
+      spell: 'Spell',
+      ability: 'Ability',
+      attribute: 'Element',
+      parentAttribute: 'Attribute',
+      baseMpCost: 'Base MP Cost',
+      baseSpCost: 'Base SP Cost',
+      baseCost: 'Base MP/SP Cost',
+      costType: 'MP/SP Type',
+      geneCost: 'FP Cost',
+      canDropAsGene: 'Can Drop as Gene',
+      detail: 'Description',
+      charactersWithAbility: 'Characters using this',
+      partyHeading: 'Party',
+      none: 'None',
+      searchCharactersWithAbility: 'Search characters with {{abilityName}}',
+      searchCharactersWithPartyAbility:
+        'Search characters with {{abilityName}} (Party)',
     },
     thing: {
       category: 'Category',
@@ -650,7 +703,6 @@ export const resources = {
       categoryResistances: 'Resistances',
       categoryTactics: 'Tactics',
       categoryRaw: 'Raw Data',
-      categoryBasicInfo: 'Basic Info',
       categoryEnchants: 'Enchantment Values',
       active: 'Active',
     },
@@ -706,6 +758,7 @@ export const resources = {
       pagesHeading: 'Pages',
       charasHeading: 'Character pages',
       featsHeading: 'Feat pages',
+      abilitiesHeading: 'Ability pages',
     },
     pageMeta: {
       home: {
@@ -719,6 +772,10 @@ export const resources = {
       feats: {
         description:
           'A searchable, sortable list of every Elin feat by effect, required gene slot, and more.',
+      },
+      abilities: {
+        description:
+          'A searchable list of every Elin ability and spell with its type, element, and description.',
       },
       things: {
         description:

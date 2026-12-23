@@ -4,6 +4,7 @@ import {
   ConditionGroup,
   SearchConditionOrGroup,
   FieldInfo,
+  FieldCategory,
   FieldOption,
   isConditionGroup,
   SearchOperator,
@@ -18,16 +19,6 @@ import {
   PRIMARY_ATTRIBUTE_ALIASES,
 } from './models/element';
 import { normalizeForSearch } from './searchUtils';
-
-// キャラの高度な検索のフィールドカテゴリ
-export type FieldCategory =
-  | 'keyInfo'
-  | 'stats'
-  | 'attributes'
-  | 'skills'
-  | 'resistances'
-  | 'tactics'
-  | 'raw';
 
 // ステータス列フィールド。列の名前であって element の alias ではないので、
 // t.common のキーと一致する必要がある。
@@ -85,6 +76,7 @@ export function getFieldInfoList(
       categorySkills: string;
       categoryResistances: string;
       categoryTactics: string;
+      categoryEnchants: string;
       categoryRaw: string;
     };
     common: Record<string, string>;
@@ -92,10 +84,6 @@ export function getFieldInfoList(
   rawFieldsInfo?: RawFieldsInfo
 ): FieldInfo[] {
   const fields: FieldInfo[] = [];
-  const categoryOf = (category: FieldCategory) => ({
-    category,
-    categoryLabel: getCategoryName(category, t),
-  });
 
   // Key Info fields
   const keyInfoFields: Array<{
@@ -131,7 +119,7 @@ export function getFieldInfoList(
       nameJa: key,
       nameEn: key,
       type,
-      ...categoryOf('keyInfo'),
+      category: 'keyInfo',
       options: options?.(),
     });
   });
@@ -144,7 +132,7 @@ export function getFieldInfoList(
       nameJa: key,
       nameEn: key,
       type: 'number',
-      ...categoryOf('stats'),
+      category: 'stats',
     });
   });
 
@@ -157,7 +145,7 @@ export function getFieldInfoList(
       nameJa: element?.name('ja') || alias,
       nameEn: element?.name('en') || alias,
       type: 'number',
-      ...categoryOf('attributes'),
+      category: 'attributes',
     });
   });
 
@@ -170,7 +158,7 @@ export function getFieldInfoList(
       nameJa: skill.name('ja'),
       nameEn: skill.name('en'),
       type: 'number',
-      ...categoryOf('skills'),
+      category: 'skills',
     });
   });
 
@@ -183,7 +171,7 @@ export function getFieldInfoList(
       nameJa: res.name('ja'),
       nameEn: res.name('en'),
       type: 'number',
-      ...categoryOf('resistances'),
+      category: 'resistances',
     });
   });
 
@@ -201,7 +189,7 @@ export function getFieldInfoList(
       nameJa: key,
       nameEn: key,
       type,
-      ...categoryOf('tactics'),
+      category: 'tactics',
     });
   });
 
@@ -216,7 +204,7 @@ export function getFieldInfoList(
         nameJa: fieldKey,
         nameEn: fieldKey,
         type: rawFieldsInfo.charaNumericFields.has(key) ? 'number' : 'string',
-        ...categoryOf('raw'),
+        category: 'raw',
       });
     });
 
@@ -229,7 +217,7 @@ export function getFieldInfoList(
         nameJa: fieldKey,
         nameEn: fieldKey,
         type: rawFieldsInfo.raceNumericFields.has(key) ? 'number' : 'string',
-        ...categoryOf('raw'),
+        category: 'raw',
       });
     });
 
@@ -242,7 +230,7 @@ export function getFieldInfoList(
         nameJa: fieldKey,
         nameEn: fieldKey,
         type: rawFieldsInfo.jobNumericFields.has(key) ? 'number' : 'string',
-        ...categoryOf('raw'),
+        category: 'raw',
       });
     });
 
@@ -255,7 +243,7 @@ export function getFieldInfoList(
         nameJa: fieldKey,
         nameEn: fieldKey,
         type: rawFieldsInfo.tacticsNumericFields.has(key) ? 'number' : 'string',
-        ...categoryOf('raw'),
+        category: 'raw',
       });
     });
   }
@@ -338,6 +326,7 @@ export function getCategoryName(
       categorySkills: string;
       categoryResistances: string;
       categoryTactics: string;
+      categoryEnchants: string;
       categoryRaw: string;
     };
   }
@@ -349,6 +338,7 @@ export function getCategoryName(
     skills: t.advancedSearch.categorySkills,
     resistances: t.advancedSearch.categoryResistances,
     tactics: t.advancedSearch.categoryTactics,
+    enchants: t.advancedSearch.categoryEnchants,
     raw: t.advancedSearch.categoryRaw,
   };
   return categoryNames[category];

@@ -3,6 +3,7 @@
 import { Autocomplete, TextField, Box, Typography } from '@mui/material';
 import { useTranslation } from '@/lib/simple-i18n';
 import { FieldInfo } from '@/lib/advancedSearchTypes';
+import { getCategoryName } from '@/lib/advancedSearchUtils';
 import { normalizeForSearch } from '@/lib/searchUtils';
 
 interface FieldSelectorProps {
@@ -34,7 +35,7 @@ export default function FieldSelector({
       }}
       groupBy={(option) => {
         const field = fields.find((f) => f.key === option);
-        return field?.categoryLabel ?? '';
+        return field ? getCategoryName(field.category, t) : '';
       }}
       filterOptions={(options, { inputValue }) => {
         const normalizedInput = normalizeForSearch(inputValue);

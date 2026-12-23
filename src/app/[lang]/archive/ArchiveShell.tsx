@@ -15,6 +15,8 @@ import ArchivedCharaPage from '../[version]/charas/ArchivedCharaPage';
 import ArchivedCharaDetailPage from '../[version]/charas/[id]/ArchivedCharaDetailPage';
 import ArchivedFeatPage from '../[version]/feats/ArchivedFeatPage';
 import ArchivedFeatDetailPage from '../[version]/feats/[alias]/ArchivedFeatDetailPage';
+import ArchivedAbilityPage from '../[version]/abilities/ArchivedAbilityPage';
+import ArchivedAbilityDetailPage from '../[version]/abilities/[alias]/ArchivedAbilityDetailPage';
 import ArchivedThingPage from '../[version]/things/ArchivedThingPage';
 import ArchivedThingCategoryPage from '../[version]/things/categories/ArchivedThingCategoryPage';
 import ArchivedThingDetailPage from '../[version]/things/detail/ArchivedThingDetailPage';
@@ -25,6 +27,8 @@ export type ArchiveScreen =
   | 'charaDetail'
   | 'feats'
   | 'featDetail'
+  | 'abilities'
+  | 'abilityDetail'
   | 'things'
   | 'thingDetail'
   | 'thingCategory'
@@ -149,6 +153,10 @@ export default function ArchiveShell({ screen }: { screen: ArchiveScreen }) {
       return <ArchivedFeatPage entry={entry} />;
     case 'featDetail':
       return <ArchivedFeatDetailPage entry={entry} alias={id} />;
+    case 'abilities':
+      return <ArchivedAbilityPage entry={entry} />;
+    case 'abilityDetail':
+      return <ArchivedAbilityDetailPage entry={entry} alias={id} />;
     case 'things':
       return <ArchivedThingPage entry={entry} />;
     case 'thingDetail':

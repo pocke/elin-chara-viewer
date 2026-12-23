@@ -23,6 +23,11 @@ export default function HomeClient() {
       href: `/${language}/EA/feats`,
     },
     {
+      heading: t.common.browseAbilities,
+      description: t.pageMeta.abilities.description,
+      href: `/${language}/EA/abilities`,
+    },
+    {
       heading: t.common.browseThings,
       description: t.pageMeta.things.description,
       href: `/${language}/EA/things`,
@@ -69,6 +74,11 @@ export default function HomeClient() {
             <Link href={`/${language}/EA/feats`} passHref>
               <Button variant="contained" startIcon={<MenuIcon />}>
                 {t.common.browseFeats}
+              </Button>
+            </Link>
+            <Link href={`/${language}/EA/abilities`} passHref>
+              <Button variant="contained" startIcon={<MenuIcon />}>
+                {t.common.browseAbilities}
               </Button>
             </Link>
             <Link href={`/${language}/EA/things`} passHref>

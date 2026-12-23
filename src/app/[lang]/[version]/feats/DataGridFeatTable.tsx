@@ -37,14 +37,14 @@ export default function DataGridFeatTable({
         jobs: jobs,
         racesForSort: races.length > 0 ? races[0].name(language) : '',
         jobsForSort: jobs.length > 0 ? jobs[0].name(language) : '',
-        geneSlot: feat.getGeneSlot(),
+        geneSlot: feat.usedGeneSlot(),
         max: feat.getMax(),
-        cost: feat.cost(),
-        canDropAsGene: feat.canDropAsGene(),
+        geneCost: feat.geneCost(),
+        geneDrop: t.feat[feat.geneDrop()],
         textExtra: feat.textExtra(language) || '',
       };
     });
-  }, [feats, language, version]);
+  }, [feats, language, version, t]);
 
   // Define columns
   const columns: GridColDef[] = useMemo(() => {
@@ -77,17 +77,15 @@ export default function DataGridFeatTable({
         width: 100,
       },
       {
-        field: 'cost',
+        field: 'geneCost',
         headerName: t.feat.cost,
         type: 'number',
         width: 100,
       },
       {
-        field: 'canDropAsGene',
+        field: 'geneDrop',
         headerName: t.feat.canDropAsGene,
-        type: 'boolean',
         width: 150,
-        renderCell: (params) => (params.value ? t.feat.yes : t.feat.no),
       },
       {
         field: 'races',

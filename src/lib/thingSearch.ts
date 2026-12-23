@@ -287,18 +287,6 @@ export const thingFieldInfoList = (
     hardness: t.thing.hardness,
     electricity: t.thing.electricity,
   };
-  const basic = {
-    category: 'basic',
-    categoryLabel: t.advancedSearch.categoryBasicInfo,
-  };
-  const enchant = {
-    category: 'enchant',
-    categoryLabel: t.advancedSearch.categoryEnchants,
-  };
-  const raw = {
-    category: 'raw',
-    categoryLabel: t.advancedSearch.categoryRaw,
-  };
 
   return [
     ...BASIC_FIELDS.map(
@@ -308,7 +296,7 @@ export const thingFieldInfoList = (
         nameJa: key,
         nameEn: key,
         type: 'number',
-        ...basic,
+        category: 'keyInfo',
       })
     ),
     ...data.enchantOptions.map(
@@ -318,7 +306,7 @@ export const thingFieldInfoList = (
         nameJa: option.nameJa,
         nameEn: option.nameEn,
         type: 'number',
-        ...enchant,
+        category: 'enchants',
       })
     ),
     ...data.rawColumns.map(
@@ -328,7 +316,7 @@ export const thingFieldInfoList = (
         nameJa: rawFieldKey(name),
         nameEn: rawFieldKey(name),
         type: numeric ? 'number' : 'string',
-        ...raw,
+        category: 'raw',
       })
     ),
   ];

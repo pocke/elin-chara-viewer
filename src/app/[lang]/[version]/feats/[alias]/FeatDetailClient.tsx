@@ -169,7 +169,7 @@ export default function FeatDetailClient({
                     {t.feat.geneSlot}
                   </Typography>
                   <Typography variant="body1">
-                    {element.row.geneSlot === -1 ? '-' : element.row.geneSlot}
+                    {feat.usedGeneSlot() === -1 ? '-' : feat.usedGeneSlot()}
                   </Typography>
                 </Box>
                 <Box>
@@ -182,14 +182,14 @@ export default function FeatDetailClient({
                   <Typography variant="body2" color="text.secondary">
                     {t.feat.cost}
                   </Typography>
-                  <Typography variant="body1">{feat.cost()}</Typography>
+                  <Typography variant="body1">{feat.geneCost()}</Typography>
                 </Box>
                 <Box>
                   <Typography variant="body2" color="text.secondary">
                     {t.feat.canDropAsGene}
                   </Typography>
                   <Typography variant="body1">
-                    {feat.canDropAsGene() ? t.feat.yes : t.feat.no}
+                    {t.feat[feat.geneDrop()]}
                   </Typography>
                 </Box>
               </Box>

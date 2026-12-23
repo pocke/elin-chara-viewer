@@ -338,18 +338,17 @@ describe('thingFieldInfoList', () => {
   it('groups the fields into the basic info, the enchantments and the raw data', () => {
     expect(field('level')).toMatchObject({
       type: 'number',
-      category: 'basic',
-      categoryLabel: 'Basic Info',
+      category: 'keyInfo',
     });
     expect(field('ench.eleFire')).toMatchObject({
       displayName: 'Fire',
       nameJa: '火',
       type: 'number',
-      categoryLabel: 'Enchantment Values',
+      category: 'enchants',
     });
     expect(field('raw.memo')).toMatchObject({
       type: 'string',
-      categoryLabel: 'Raw Data',
+      category: 'raw',
     });
     expect(field('raw.LV')?.type).toBe('number');
   });

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { GameVersion } from '../db';
+import { all, GameVersion } from '../db';
 import {
   ElementWithPower,
   parseElements,
@@ -540,3 +540,13 @@ export class Chara {
     return this.row.quality === 4;
   }
 }
+
+// The charas that have a page: the variants instead of the chara they come from.
+export const pageCharas = (version: GameVersion): Chara[] =>
+  all(version, 'charas', CharaSchema)
+    .filter((row) => !Chara.isIgnoredCharaId(row.id))
+    .flatMap((row) => {
+      const chara = new Chara(version, row);
+      const variants = chara.variants();
+      return variants.length > 0 ? variants : [chara];
+    });

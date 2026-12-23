@@ -1,7 +1,8 @@
 import './bundledData';
 import { all, GameVersion, onVersionForgotten } from './db';
-import { Chara, CharaRow, CharaSchema } from './models/chara';
-import { ElementRow, elementByAlias } from './models/element';
+import { AbilityIndex, abilityIndex, CharaAbilityRef } from './models/ability';
+import { Chara, CharaRow, CharaSchema, pageCharas } from './models/chara';
+import { ElementAttacks, ElementRow, elementByAlias } from './models/element';
 import { allFeats } from './models/feat';
 import { JobRow, jobsByFeat } from './models/job';
 import { RaceRow, racesByFeat } from './models/race';
@@ -17,12 +18,7 @@ export interface CharaPageEntry {
 }
 
 export const charaPageEntries = (version: GameVersion): CharaPageEntry[] =>
-  charaIndexRows(version).flatMap((row) => {
-    const chara = new Chara(version, row);
-    const variants = chara.variants();
-    const pageCharas = variants.length > 0 ? variants : [chara];
-    return pageCharas.map((c) => ({ id: c.id, chara: c }));
-  });
+  pageCharas(version).map((chara) => ({ id: chara.id, chara }));
 
 export const charaPageIds = (version: GameVersion): string[] =>
   charaPageEntries(version).map((entry) => entry.id);
@@ -85,5 +81,59 @@ export const featDetailRows = (
     raceRows: racesByFeat(version, alias).map((race) => race.row),
     jobRows: jobsByFeat(version, alias).map((job) => job.row),
     charaRows: charaRowsByFeat(version).get(alias) ?? [],
+  };
+};
+
+const _abilityIndexMap: Map<GameVersion, AbilityIndex> = new Map();
+
+onVersionForgotten((version) => {
+  _abilityIndexMap.delete(version);
+});
+
+const abilityIndexOf = (version: GameVersion): AbilityIndex => {
+  if (!_abilityIndexMap.has(version)) {
+    _abilityIndexMap.set(version, abilityIndex(version));
+  }
+  return _abilityIndexMap.get(version)!;
+};
+
+export const abilityIndexRows = (version: GameVersion): ElementRow[] =>
+  abilityIndexOf(version).rows;
+
+// A chara as it can cross from the server to the client: new Chara(version,
+// row, variantElementAlias) builds it again.
+export interface AbilityCharaRef {
+  row: CharaRow;
+  variantElementAlias: ElementAttacks | null;
+}
+
+export interface AbilityDetailRows {
+  elementRow: ElementRow;
+  normalCharas: AbilityCharaRef[];
+  partyCharas: AbilityCharaRef[];
+  refs: CharaAbilityRef[];
+}
+
+const toCharaRef = (chara: Chara): AbilityCharaRef => ({
+  row: chara.row,
+  variantElementAlias: chara.variantElementAlias,
+});
+
+export const abilityDetailRows = (
+  version: GameVersion,
+  alias: string
+): AbilityDetailRows | undefined => {
+  const index = abilityIndexOf(version);
+  const elementRow = index.rows.find((row) => row.alias === alias);
+  if (!elementRow) {
+    return undefined;
+  }
+
+  const usage = index.usages.get(alias);
+  return {
+    elementRow,
+    normalCharas: (usage?.normal ?? []).map(toCharaRef),
+    partyCharas: (usage?.party ?? []).map(toCharaRef),
+    refs: usage?.refs ?? [],
   };
 };
