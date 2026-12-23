@@ -9,6 +9,7 @@ import {
   Chip,
   Container,
   Divider,
+  Link as MuiLink,
   Paper,
   Typography,
 } from '@mui/material';
@@ -17,11 +18,12 @@ import {
   ExpandMore as ExpandMoreIcon,
   Inventory2 as InventoryIcon,
 } from '@mui/icons-material';
-import { useEffect, useMemo } from 'react';
+import { Fragment, ReactNode, useEffect, useMemo } from 'react';
 import RawDataTable from '@/components/RawDataTable';
 import { NoPrefetchLink as Link } from '@/components/NoPrefetchLink';
 import { GameVersion } from '@/lib/db';
 import { useTranslation } from '@/lib/simple-i18n';
+import { thingCategoryPath } from '@/lib/thingCategories';
 import { thingDetail } from '@/lib/thingPage';
 
 interface ThingDetailViewProps {
@@ -66,14 +68,33 @@ export default function ThingDetailView({ version, id }: ThingDetailViewProps) {
   }
 
   const { info } = detail;
-  const infoItems: [string, string][] = [
-    [t.thing.category, info.categoryLabel],
+  // Each step of the category path links to its category page.
+  const categoryValue: ReactNode =
+    info.categoryPath.length > 0
+      ? info.categoryPath.map((step, index) => (
+          <Fragment key={step.id}>
+            {index > 0 && ' > '}
+            <MuiLink
+              component={Link}
+              href={thingCategoryPath(language, version, step.id)}
+              underline="hover"
+            >
+              {step.name}
+            </MuiLink>
+          </Fragment>
+        ))
+      : info.categoryLabel;
+  const infoItems: [string, ReactNode][] = [
+    [t.thing.category, categoryValue],
     [t.thing.weight, info.weightText],
     [t.thing.material, info.materialName],
     [t.thing.value, info.value.toLocaleString()],
     [t.common.level, `${info.level}`],
     [t.thing.chance, info.chance.toLocaleString()],
-    ...info.extras.map(({ label, value }): [string, string] => [label, value]),
+    ...info.extras.map(({ label, value }): [string, ReactNode] => [
+      label,
+      value,
+    ]),
     ...(info.stats
       ? ([
           [info.statLabels.dmg, info.stats.dmg],
@@ -81,7 +102,7 @@ export default function ThingDetailView({ version, id }: ThingDetailViewProps) {
           [info.statLabels.dv, `${info.stats.dv}`],
           [info.statLabels.pv, `${info.stats.pv}`],
           [info.statLabels.pen, `${info.stats.penetration}%`],
-        ] satisfies [string, string][])
+        ] satisfies [string, ReactNode][])
       : []),
   ];
 
