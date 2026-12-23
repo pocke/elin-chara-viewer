@@ -333,6 +333,11 @@ const nonEquipmentExtras = (
   return extras;
 };
 
+// The ids that the wish candidates of ActEffect.cs let through even when the
+// quality is 4 or more or the tag has noWish (the cases of its switch).
+// https://github.com/Elin-Modding-Resources/Elin-Decompiled/blob/main/Elin/ActEffect.cs
+const ALWAYS_WISHABLE_IDS = ['medal', 'plat', 'money', 'money2'];
+
 const chipsOf = (row: ThingRow, locale: string): string[] => {
   const t = resources[toLanguage(locale)].thing;
   const tags = listOf(row.tag);
@@ -340,9 +345,16 @@ const chipsOf = (row: ThingRow, locale: string): string[] => {
   // shop_drug with "drug,-noShop".
   // https://github.com/Elin-Modding-Resources/Elin-Decompiled/blob/main/Elin/Trait.cs#L2556
   // https://github.com/Elin-Modding-Resources/Elin-Decompiled/blob/main/Elin/Trait.cs#L2716
-  const sold = (tag: string) => tags.includes(tag) && !tags.includes('noShop');
+  // SpawnList takes only the rows with chance > 0 as the stock.
+  // https://github.com/Elin-Modding-Resources/Elin-Decompiled/blob/main/Elin/SpawnList.cs#L73
+  const sold = (tag: string) =>
+    tags.includes(tag) && !tags.includes('noShop') && row.chance > 0;
+  const noWish =
+    !tags.includes('godArtifact') &&
+    !ALWAYS_WISHABLE_IDS.includes(row.id) &&
+    (tags.includes('noWish') || row.quality >= 4);
   return [
-    ...(tags.includes('noWish') || row.quality === 4 ? [t.chipNoWish] : []),
+    ...(noWish ? [t.chipNoWish] : []),
     ...(tags.includes('noShop') ? [t.chipNoShop] : []),
     ...(sold('exotic') ? [t.chipSoldExotic] : []),
     ...(sold('drug') ? [t.chipSoldDrug] : []),

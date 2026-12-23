@@ -120,6 +120,28 @@ beforeAll(() => {
         { id: 'spellbook', name_JP: '魔法書', category: 'resource' },
         { id: 'no_category', name_JP: '無分類' },
         {
+          id: 'no_wish_tag',
+          name_JP: '禁',
+          name: 'nowish',
+          category: 'resource',
+          tag: 'noWish,noShop',
+        },
+        {
+          id: 'god_q4',
+          name_JP: '神器',
+          name: 'god item',
+          category: 'resource',
+          quality: '4',
+          tag: 'godArtifact',
+        },
+        ...['medal', 'plat', 'money', 'money2'].map((id) => ({
+          id,
+          name_JP: id,
+          name: id,
+          category: 'resource',
+          quality: '4',
+        })),
+        {
           id: 'chipped',
           name_JP: '禁',
           name: 'forbidden',
@@ -132,6 +154,15 @@ beforeAll(() => {
           name: 'exotic',
           category: 'resource',
           tag: 'exotic',
+          chance: '1000',
+        },
+        {
+          id: 'exotic_zero',
+          name_JP: '異国0',
+          name: 'exotic zero',
+          category: 'resource',
+          tag: 'exotic',
+          chance: '0',
         },
         {
           id: 'drug_x',
@@ -139,6 +170,15 @@ beforeAll(() => {
           name: 'drug',
           category: 'resource',
           tag: 'drug',
+          chance: '2000',
+        },
+        {
+          id: 'drug_zero',
+          name_JP: '薬0',
+          name: 'drug zero',
+          category: 'resource',
+          tag: 'drug',
+          chance: '0',
         },
         {
           id: 'drug_noshop',
@@ -594,14 +634,26 @@ describe('thingDetail', () => {
     expect(thingDetail(VERSION, 'spellbook', 'en')!.name).toBe('Spellbook');
   });
 
-  it('has chips for noWish, quality 4, noShop and godArtifact', () => {
+  it('has chips for noWish, quality 4 and noShop', () => {
     expect(thingDetail(VERSION, 'sword_x', 'en')!.chips).toEqual(['No wish']);
-    expect(thingDetail(VERSION, 'chipped', 'en')!.chips).toEqual([
+    expect(thingDetail(VERSION, 'no_wish_tag', 'en')!.chips).toEqual([
       'No wish',
+      'Not sold in shops',
+    ]);
+    expect(thingDetail(VERSION, 'kunai', 'en')!.chips).toEqual([]);
+  });
+
+  it('has no wish chip for a god artifact or the ids the wish switch lets through', () => {
+    expect(thingDetail(VERSION, 'chipped', 'en')!.chips).toEqual([
       'Not sold in shops',
       'God artifact',
     ]);
-    expect(thingDetail(VERSION, 'kunai', 'en')!.chips).toEqual([]);
+    expect(thingDetail(VERSION, 'god_q4', 'en')!.chips).toEqual([
+      'God artifact',
+    ]);
+    for (const id of ['medal', 'plat', 'money', 'money2']) {
+      expect(thingDetail(VERSION, id, 'en')!.chips).toEqual([]);
+    }
   });
 
   it('has the fixed chip of the shop that stocks it, unless noShop', () => {
@@ -615,6 +667,8 @@ describe('thingDetail', () => {
       'Sold by drug dealers',
     ]);
     expect(thingDetail(VERSION, 'drug_x', 'ja')!.chips).toEqual(['売人が販売']);
+    expect(thingDetail(VERSION, 'exotic_zero', 'en')!.chips).toEqual([]);
+    expect(thingDetail(VERSION, 'drug_zero', 'en')!.chips).toEqual([]);
     expect(thingDetail(VERSION, 'drug_noshop', 'en')!.chips).toEqual([
       'Not sold in shops',
     ]);
