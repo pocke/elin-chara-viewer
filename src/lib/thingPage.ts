@@ -16,6 +16,7 @@ import {
   categoryName,
   categoryPathLabel,
   categoryPathNames,
+  derivedThingsOf,
   formatDamage,
   formatEnchant,
   formatWeight,
@@ -516,6 +517,8 @@ export interface ThingDetail {
   raw: Record<string, string>;
   recipes: ByRecipeKind<ThingRecipe>;
   uses: ByRecipeKind<ThingRecipe>;
+  variations: { id: string; name: string }[];
+  variationsHeading: string;
   // What the thing makes as a facility or a crafting tool.
   craftables: ByRecipeKind<ThingRecipe>;
   recipeHeadings: {
@@ -765,13 +768,15 @@ const disassemblyInfoOf = (
   }
 };
 
+const headingOf = (template: string, name: string): string =>
+  template.replace('{{name}}', () => name);
+
 const recipeHeadingsOf = (
   name: string,
   locale: string
 ): ThingDetail['recipeHeadings'] => {
   const t = resources[toLanguage(locale)].thing;
-  const withName = (template: string) =>
-    template.replace('{{name}}', () => name);
+  const withName = (template: string) => headingOf(template, name);
   return {
     makes: withName(t.recipeMakesHeading),
     uses: withName(t.recipeUsesHeading),
@@ -840,6 +845,14 @@ export const thingDetail = (
       resources[toLanguage(locale)].thing.addedTraits,
     addedTraits: parseCraftBonuses(version, row.tag, locale).map(formatEnchant),
     raw: row.raw,
+    variations: derivedThingsOf(version, row.id).map((derived) => ({
+      id: derived.id,
+      name: thingDisplayName(version, derived, locale),
+    })),
+    variationsHeading: headingOf(
+      resources[toLanguage(locale)].thing.variationsHeading,
+      thingDisplayName(version, row, locale)
+    ),
     recipes,
     uses,
     craftables,

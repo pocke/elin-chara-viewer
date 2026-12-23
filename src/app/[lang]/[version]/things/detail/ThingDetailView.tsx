@@ -137,9 +137,46 @@ export default function ThingDetailView({ version, id }: ThingDetailViewProps) {
   })();
   const countOf = (recipes: ByRecipeKind<ThingRecipe>) =>
     recipes.crafting.length + recipes.processing.length;
-  const { recipes, uses, craftables, recipeHeadings } = detail;
+  const { variations, recipes, uses, craftables, recipeHeadings } = detail;
   const thing = { version, selfId: detail.id };
-  const recipeSections: [string, ReactNode][] = [
+  const sections: [string, ReactNode][] = [
+    [
+      'variations',
+      variations.length > 0 && (
+        <Box>
+          <Typography variant="h6" color="text.secondary" gutterBottom>
+            {`${detail.variationsHeading} (${variations.length})`}
+          </Typography>
+          <Box
+            component="ul"
+            sx={{
+              display: 'grid',
+              gridTemplateColumns: {
+                xs: 'repeat(2, minmax(0, 1fr))',
+                sm: 'repeat(4, minmax(0, 1fr))',
+              },
+              gap: 2,
+              m: 0,
+              p: 0,
+              listStyle: 'none',
+              overflowWrap: 'anywhere',
+            }}
+          >
+            {variations.map((variation) => (
+              <Typography component="li" variant="body1" key={variation.id}>
+                <MuiLink
+                  component={Link}
+                  href={`/${language}/${version}/things/${encodeURIComponent(variation.id)}`}
+                  underline="hover"
+                >
+                  {variation.name}
+                </MuiLink>
+              </Typography>
+            ))}
+          </Box>
+        </Box>
+      ),
+    ],
     [
       'makes',
       countOf(recipes) > 0 && (
@@ -312,7 +349,7 @@ export default function ThingDetailView({ version, id }: ThingDetailViewProps) {
               </Box>
             </Box>
 
-            {recipeSections.map(
+            {sections.map(
               ([key, section]) =>
                 section && (
                   <Fragment key={key}>

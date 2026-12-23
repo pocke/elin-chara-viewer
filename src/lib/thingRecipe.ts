@@ -88,8 +88,8 @@ export const resolveIngredients = (
 
 // The overrides of Trait.Contains(RecipeSource), by the first element of the
 // trait column. TraitOven has none, but the game compares the _origin of a
-// derived thing, and 467 and 469 are copies of oven without that column in the
-// CSV, so it is taken as an addition.
+// derived thing. The older versions do not have that column, so oven is taken as
+// an addition for 467 and 469, which are derived from it.
 const REPLACED_FACTORIES = new Map([
   ['AlchemyBench', ['tool_alchemy']],
   ['BBQ', ['bonfire', 'bbq']],
@@ -120,7 +120,10 @@ const ADDED_FACTORIES = new Map([
 
 const traitNameOf = (trait: string): string => trait.split(',')[0];
 
-/** The factories of things.csv whose recipes the thing can craft. */
+/**
+ * The factories of things.csv whose recipes the thing can craft. id is the
+ * _origin of a derived thing, and its own id otherwise.
+ */
 export const factoriesMadeBy = (id: string, trait: string): string[] => {
   const name = traitNameOf(trait);
   return (
