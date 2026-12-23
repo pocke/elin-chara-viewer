@@ -47,6 +47,7 @@ import {
   pageCategoryIds,
   subtreeIds,
 } from './thingCategories';
+import { ByRecipeKind, ThingRecipe, thingRecipesOf } from './thingRecipePage';
 import { resources, toLanguage } from './i18n-resources';
 
 export interface ThingListStats {
@@ -490,6 +491,7 @@ export interface ThingDetailInfo {
   extras: ThingDetailExtra[];
   disassembly: ThingDisassemblyInfo;
   statLabels: ThingStatLabels;
+  craftSkill?: string;
   // The base stats of an equipment; null for anything else.
   stats: {
     dmg: string;
@@ -512,6 +514,16 @@ export interface ThingDetail {
   addedTraitsHeading: string;
   addedTraits: string[];
   raw: Record<string, string>;
+  recipes: ByRecipeKind<ThingRecipe>;
+  uses: ByRecipeKind<ThingRecipe>;
+  // What the thing makes as a facility or a crafting tool.
+  craftables: ByRecipeKind<ThingRecipe>;
+  recipeHeadings: {
+    makes: string;
+    uses: string;
+    crafting: string;
+    processing: string;
+  };
 }
 
 const TACTICS_ELEMENT_ID = '132';
@@ -705,7 +717,8 @@ const COOKIE_OR_CAKE_CATEGORY_IDS = ['meal_cookie', 'meal_cake'];
 const disassemblyInfoOf = (
   version: GameVersion,
   row: ThingRow,
-  locale: string
+  locale: string,
+  pageIds: ReadonlySet<string>
 ): ThingDisassemblyInfo => {
   const disassembly = disassemblyOf(
     {
@@ -734,7 +747,6 @@ const disassemblyInfoOf = (
       };
     }
     case 'cookieOrCake': {
-      const pageIds = new Set(thingCategoryPageIds(version));
       return {
         kind: 'cookieOrCake',
         chance: formatDisassembleChance(disassembly.chance),
@@ -753,6 +765,21 @@ const disassemblyInfoOf = (
   }
 };
 
+const recipeHeadingsOf = (
+  name: string,
+  locale: string
+): ThingDetail['recipeHeadings'] => {
+  const t = resources[toLanguage(locale)].thing;
+  const withName = (template: string) =>
+    template.replace('{{name}}', () => name);
+  return {
+    makes: withName(t.recipeMakesHeading),
+    uses: withName(t.recipeUsesHeading),
+    crafting: withName(t.craftingItemsHeading),
+    processing: withName(t.processingItemsHeading),
+  };
+};
+
 export const thingDetail = (
   version: GameVersion,
   id: string,
@@ -763,6 +790,13 @@ export const thingDetail = (
 
   const equipment = isEquipment(version, row);
   const stats = parseBaseStats(row.offense, row.defense);
+  const pageIds = new Set(thingCategoryPageIds(version));
+  const { recipes, uses, craftables, craftSkill } = thingRecipesOf(
+    version,
+    row,
+    locale,
+    pageIds
+  );
 
   return {
     id: row.id,
@@ -782,8 +816,9 @@ export const thingDetail = (
       level: row.LV,
       chance: row.chance,
       extras: equipment ? [] : nonEquipmentExtras(version, row, locale),
-      disassembly: disassemblyInfoOf(version, row, locale),
+      disassembly: disassemblyInfoOf(version, row, locale, pageIds),
       statLabels: thingStatLabels(version, locale),
+      ...(craftSkill && { craftSkill }),
       stats: equipment
         ? {
             dmg: formatDamage(stats),
@@ -805,5 +840,12 @@ export const thingDetail = (
       resources[toLanguage(locale)].thing.addedTraits,
     addedTraits: parseCraftBonuses(version, row.tag, locale).map(formatEnchant),
     raw: row.raw,
+    recipes,
+    uses,
+    craftables,
+    recipeHeadings: recipeHeadingsOf(
+      thingDisplayName(version, row, locale),
+      locale
+    ),
   };
 };

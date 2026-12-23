@@ -25,6 +25,12 @@ import { GameVersion } from '@/lib/db';
 import { useTranslation } from '@/lib/simple-i18n';
 import { thingCategoryPath } from '@/lib/thingCategories';
 import { thingDetail } from '@/lib/thingPage';
+import { ByRecipeKind, ThingRecipe } from '@/lib/thingRecipePage';
+import {
+  ThingCraftableSection,
+  ThingRecipeSection,
+  ThingUsesSection,
+} from './ThingRecipes';
 
 interface ThingDetailViewProps {
   version: GameVersion;
@@ -129,6 +135,47 @@ export default function ThingDetailView({ version, id }: ThingDetailViewProps) {
         );
     }
   })();
+  const countOf = (recipes: ByRecipeKind<ThingRecipe>) =>
+    recipes.crafting.length + recipes.processing.length;
+  const { recipes, uses, craftables, recipeHeadings } = detail;
+  const thing = { version, selfId: detail.id };
+  const recipeSections: [string, ReactNode][] = [
+    [
+      'makes',
+      countOf(recipes) > 0 && (
+        <ThingRecipeSection
+          {...thing}
+          heading={recipeHeadings.makes}
+          recipes={recipes}
+        />
+      ),
+    ],
+    [
+      'uses',
+      countOf(uses) > 0 && (
+        // The page is not remounted on moving to another thing, so the key
+        // resets the expanded state.
+        <ThingUsesSection
+          key={detail.id}
+          {...thing}
+          heading={`${recipeHeadings.uses} (${countOf(uses)})`}
+          recipes={uses}
+        />
+      ),
+    ],
+    ...(['crafting', 'processing'] as const).map(
+      (kind): [string, ReactNode] => [
+        kind,
+        craftables[kind].length > 0 && (
+          <ThingCraftableSection
+            {...thing}
+            heading={`${recipeHeadings[kind]} (${craftables[kind].length})`}
+            recipes={craftables[kind]}
+          />
+        ),
+      ]
+    ),
+  ];
   const infoItems: [string, ReactNode][] = [
     [t.thing.category, categoryValue],
     [t.thing.weight, info.weightText],
@@ -150,6 +197,12 @@ export default function ThingDetailView({ version, id }: ThingDetailViewProps) {
         ] satisfies [string, ReactNode][])
       : []),
     [t.thing.disassembly, disassemblyValue],
+    ...(info.craftSkill
+      ? ([[t.thing.craftSkill, info.craftSkill]] satisfies [
+          string,
+          ReactNode,
+        ][])
+      : []),
   ];
 
   return (
@@ -258,6 +311,16 @@ export default function ThingDetailView({ version, id }: ThingDetailViewProps) {
                 ))}
               </Box>
             </Box>
+
+            {recipeSections.map(
+              ([key, section]) =>
+                section && (
+                  <Fragment key={key}>
+                    <Divider sx={{ my: 3 }} />
+                    {section}
+                  </Fragment>
+                )
+            )}
 
             <Divider sx={{ my: 3 }} />
 

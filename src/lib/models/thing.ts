@@ -49,9 +49,24 @@ export const CategorySchema = z.object({
   _parent: z.string().default(''),
   slot: z.string().default(''),
   skill: z.string().default(''),
+  tag: z.string().default(''),
 });
 
 export type CategoryRow = z.infer<typeof CategorySchema>;
+
+// A row of recipes.csv, the recipes of the crafting tools.
+export const RecipeSchema = z.object({
+  id: z.string(),
+  factory: z.string().default(''),
+  type: z.string().default(''),
+  thing: z.string().default(''),
+  num: z.string().default(''),
+  ing1: z.string().default(''),
+  ing2: z.string().default(''),
+  tag: z.string().default(''),
+});
+
+export type RecipeRow = z.infer<typeof RecipeSchema>;
 
 export const MaterialSchema = z.object({
   alias: z.string(),
