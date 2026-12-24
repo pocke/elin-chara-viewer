@@ -102,6 +102,7 @@ const thingRows = [
   // Takes the recipe id of a block.
   { id: 'b5', name_JP: '本物', name: 'genuine', category: 'wood' },
 ];
+const TEMPLATE_IDS = ['block', 'wall', 'floor', 'platform', 'deco', 'obj'];
 const things = toCsv(THING_COLUMNS, thingRows);
 const categories = toCsv(
   ['id', 'name_JP', 'name', '_parent'],
@@ -261,6 +262,32 @@ const namesOf = (recipes: { product: { name: string } | null }[]) =>
 
 const craftableNames = (facility: string, version = VERSION) =>
   namesOf(detailOf(facility, 'ja', version)!.craftables.crafting);
+
+describe('the things that tiles are made as', () => {
+  it('have a chip for a template, which the tiles do not take over', () => {
+    for (const id of TEMPLATE_IDS) {
+      expect(detailOf(id)!.chips).toEqual(['ひな形', '願い不可']);
+    }
+    expect(detailOf('b1')!.chips).toEqual(['願い不可']);
+    expect(detailOf('block', 'ja', NO_TILES_VERSION)!.chips).toEqual([
+      '願い不可',
+    ]);
+  });
+
+  it('are linked from the tiles', () => {
+    expect(detailOf('b1')!.info.template).toEqual({
+      id: 'block',
+      name: 'ブロック',
+    });
+    expect(detailOf('f6-b', 'en')!.info.template).toEqual({
+      id: 'platform',
+      name: 'platform',
+    });
+    expect(
+      detailOf('b1', 'ja', PARTIAL_VERSION)!.info.template
+    ).toBeUndefined();
+  });
+});
 
 describe('thingDetail of a tile', () => {
   it('describes a block by the recipe id', () => {
@@ -450,10 +477,16 @@ describe('thingListData with tiles', () => {
   it('puts the tiles after the things, in the order of registration', () => {
     const ids = listOf().rows.map((row) => row.id);
 
-    expect(ids.slice(0, thingRows.length)).toEqual(
+    const listedThings = thingRows
+      .map((row) => row.id)
+      .filter((id) => !TEMPLATE_IDS.includes(id));
+    expect(ids).toEqual([...listedThings, ...LISTED_TILES]);
+  });
+
+  it('keeps the things that no tile of the version is made as', () => {
+    expect(listOf(NO_TILES_VERSION).rows.map((row) => row.id)).toEqual(
       thingRows.map((row) => row.id)
     );
-    expect(ids.slice(thingRows.length)).toEqual(LISTED_TILES);
   });
 
   it('lists exactly the tiles that have a detail', () => {

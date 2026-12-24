@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { registerVersionData } from './db';
 import { toCsv } from './testing/csv';
-import { thingDetail } from './thingPage';
+import { thingCategoryPageData, thingDetail, thingListData } from './thingPage';
 
 const VERSION = 'test-thing-origin';
 // A version from before the _origin column.
@@ -160,11 +160,17 @@ beforeAll(() => {
       [{ id: '261', alias: 'handicraft', name_JP: '製作', name: 'Crafting' }]
     ),
     categories: toCsv(
-      ['id', 'name_JP', 'name'],
+      ['id', 'name_JP', 'name', '_parent'],
       [
         { id: 'wood', name_JP: '木材', name: 'Wood' },
-        { id: 'veg', name_JP: '野菜類', name: 'Vegetables' },
-        { id: 'mushroom', name_JP: 'キノコ', name: 'Mushrooms' },
+        { id: 'food', name_JP: '食料', name: 'Food' },
+        { id: 'veg', name_JP: '野菜類', name: 'Vegetables', _parent: 'food' },
+        {
+          id: 'mushroom',
+          name_JP: 'キノコ',
+          name: 'Mushrooms',
+          _parent: 'food',
+        },
       ]
     ),
     recipes: toCsv(
@@ -293,7 +299,66 @@ describe('the variations of a thing', () => {
   });
 });
 
+const listedIds = (version = VERSION) =>
+  thingListData(version, 'ja').rows.map((row) => row.id);
+
+describe('the list of things', () => {
+  it('leaves out the templates and keeps the derived things', () => {
+    const ids = listedIds();
+
+    for (const id of ['vegi', 'bench', 'oven', 'mill']) {
+      expect(ids).not.toContain(id);
+    }
+    expect(ids).toEqual(
+      expect.arrayContaining(['carrot', 'desk', 'oven_a', 'hand_mill'])
+    );
+  });
+
+  it('leaves the templates out of the category pages and their counts', () => {
+    const data = thingCategoryPageData(VERSION, 'veg', 'ja')!;
+
+    expect(data.list.rows.map((row) => row.id)).toEqual([
+      'carrot',
+      'relic_vegi',
+      'blessed_vegi',
+      'slice',
+    ]);
+    expect(thingCategoryPageData(VERSION, 'food', 'ja')!.children).toEqual([
+      { id: 'veg', name: '野菜類', count: 4 },
+      { id: 'mushroom', name: 'キノコ', count: 1 },
+    ]);
+  });
+});
+
+describe('the detail of a template', () => {
+  it('has a chip before the others', () => {
+    expect(detail('vegi').chips).toEqual(['ひな形']);
+    expect(detail('vegi', VERSION, 'en').chips).toEqual(['Template']);
+    expect(detail('carrot').chips).toEqual([]);
+    expect(detail('relic_vegi').chips).toEqual(['願い不可']);
+  });
+
+  it('is linked from the derived things', () => {
+    expect(detail('carrot').info.template).toEqual({
+      id: 'vegi',
+      name: '野菜',
+    });
+    expect(detail('carrot', VERSION, 'en').info.template).toEqual({
+      id: 'vegi',
+      name: 'vegetable',
+    });
+    expect(detail('vegi').info.template).toBeUndefined();
+    expect(detail('plank').info.template).toBeUndefined();
+  });
+});
+
 describe('a version without the _origin column', () => {
+  it('lists every thing and marks none as a template', () => {
+    expect(listedIds(NO_COLUMN_VERSION)).toEqual(thingRows.map(({ id }) => id));
+    expect(detail('vegi', NO_COLUMN_VERSION).chips).toEqual([]);
+    expect(detail('carrot', NO_COLUMN_VERSION).info.template).toBeUndefined();
+  });
+
   it('takes every thing only by its own id', () => {
     expect(uses('carrot', NO_COLUMN_VERSION)).toEqual({
       crafting: [],

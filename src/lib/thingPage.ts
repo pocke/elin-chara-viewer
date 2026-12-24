@@ -37,6 +37,7 @@ import {
   ThingRow,
   traitName,
 } from './models/thing';
+import { isTemplateThing } from './models/template';
 import { allTiles, Tile, tileById, tileName } from './models/tile';
 import { normalizeForSearch } from './searchUtils';
 import { disassemblyOf, formatDisassembleChance } from './thingDisassemble';
@@ -333,9 +334,9 @@ const categoryNodes = (version: GameVersion): CategoryRow[] =>
   all(version, 'categories', CategorySchema);
 
 /**
- * The things followed by the tiles. With a category id, only those of the
- * category and its descendants, and only the descendants as the category
- * filter's options.
+ * The things except the templates, followed by the tiles. With a category id,
+ * only those of the category and its descendants, and only the descendants as
+ * the category filter's options.
  */
 export const thingListData = (
   version: GameVersion,
@@ -349,7 +350,9 @@ export const thingListData = (
     isCategoryDescendantOf(version, categoryId, rootCategoryId);
   const rows = [
     ...allThingRows
-      .filter((row) => isListed(row.category))
+      .filter(
+        (row) => isListed(row.category) && !isTemplateThing(version, row.id)
+      )
       .map((row) => thingListRow(version, row, locale)),
     ...tiles
       .filter(({ row }) => isListed(row.category))
@@ -562,6 +565,8 @@ export interface ThingDetailInfo {
   categoryLabel: string;
   // The category and its ancestors from the top, each with a page.
   categoryPath: ThingCategoryLink[];
+  // The template of a derived thing or a tile.
+  template?: { id: string; name: string };
   weightText?: string;
   materialName: string;
   value?: number;
@@ -850,6 +855,15 @@ const disassemblyInfoOf = (
 const headingOf = (template: string, name: string): string =>
   template.replace('{{name}}', () => name);
 
+const templateLinkOf = (
+  version: GameVersion,
+  id: string,
+  locale: string
+): ThingDetailInfo['template'] => {
+  const row = thingById(version, id);
+  return row && { id, name: thingDisplayName(version, row, locale) };
+};
+
 const recipeHeadingsOf = (
   name: string,
   locale: string
@@ -894,6 +908,7 @@ const tileDetail = (
     info: {
       categoryLabel: categoryPathLabel(version, row.category, locale) || '-',
       categoryPath: categoryLinksOf(version, row.category, locale),
+      template: templateLinkOf(version, tile.thingId, locale),
       weightText: thing && formatWeight(thing.weight),
       materialName: materialNameOf(version, row.defMat, locale) || '-',
       value: thing?.value,
@@ -943,10 +958,16 @@ export const thingDetail = (
   return {
     id: row.id,
     name: thingDisplayName(version, row, locale),
-    chips: chipsOf(row, locale),
+    chips: [
+      ...(isTemplateThing(version, row.id)
+        ? [resources[toLanguage(locale)].thing.chipTemplate]
+        : []),
+      ...chipsOf(row, locale),
+    ],
     info: {
       categoryLabel: categoryPathLabel(version, row.category, locale) || '-',
       categoryPath: categoryLinksOf(version, row.category, locale),
+      template: templateLinkOf(version, row._origin, locale),
       weightText: formatWeight(row.weight),
       materialName: materialNameOf(version, row.defMat, locale) || '-',
       value: row.value,
