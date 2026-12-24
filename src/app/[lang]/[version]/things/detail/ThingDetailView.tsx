@@ -222,6 +222,18 @@ export default function ThingDetailView({ version, id }: ThingDetailViewProps) {
   const infoItems = (
     [
       [t.thing.category, categoryValue],
+      [
+        t.thing.template,
+        info.template && (
+          <MuiLink
+            component={Link}
+            href={`/${language}/${version}/things/${encodeURIComponent(info.template.id)}`}
+            underline="hover"
+          >
+            {info.template.name}
+          </MuiLink>
+        ),
+      ],
       [t.thing.weight, info.weightText],
       [t.thing.material, info.materialName],
       [t.thing.value, info.value?.toLocaleString()],
