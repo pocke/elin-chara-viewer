@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { registerVersionData } from './db';
 import { allThings } from './models/thing';
 import { toCsv } from './testing/csv';
-import { thingDetail } from './thingPage';
+import { thingDetail, thingListData } from './thingPage';
 
 const VERSION = 'test-thing-recipe';
 const NO_RECIPES_VERSION = 'test-thing-recipe-none';
@@ -413,6 +413,7 @@ beforeAll(() => {
       ...tables,
       things: toCsv(THING_COLUMNS, [
         { id: 'knife', category: 'wood', trait: 'Butcher' },
+        { id: 'dagger', category: 'wood' },
       ]),
       recipes: toCsv(RECIPE_COLUMNS, [
         { id: '3', factory: 'Butcher', type: 'Butcher', ing1: '#wood' },
@@ -845,5 +846,36 @@ describe('the two sides of the recipes', () => {
       }
     }
     expect([...itemSide].sort()).toEqual([...facilitySide].sort());
+  });
+});
+
+describe('craftable of a list row', () => {
+  const rows = () => thingListData(VERSION, 'ja').rows;
+  const craftableOf = (id: string) =>
+    rows().find((row) => row.id === id)!.craftable;
+
+  it('is true exactly when the detail has a crafting recipe', () => {
+    expect(rows().map(({ id, craftable }) => [id, craftable])).toEqual(
+      rows().map(({ id }) => [id, detail(id).recipes.crafting.length > 0])
+    );
+  });
+
+  it('needs the facility and the ingredients of the recipe', () => {
+    expect(craftableOf('bench')).toBe(true);
+    expect(craftableOf('orphan')).toBe(false);
+    expect(craftableOf('window')).toBe(false);
+  });
+
+  it('does not count processing', () => {
+    expect(craftableOf('talisman')).toBe(false);
+  });
+
+  it('counts a weapon that a weapon recipe can give', () => {
+    expect(craftableOf('dagger')).toBe(true);
+  });
+
+  it('does not count a weapon without any weapon recipe', () => {
+    const { rows } = thingListData(NO_BODY_PARTS_VERSION, 'ja');
+    expect(rows.find(({ id }) => id === 'dagger')!.craftable).toBe(false);
   });
 });

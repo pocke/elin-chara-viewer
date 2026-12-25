@@ -37,6 +37,7 @@ import {
   ThingRow,
   traitName,
 } from './models/thing';
+import { isCraftable } from './models/crafting';
 import { isTemplateThing } from './models/template';
 import { allTiles, Tile, tileById, tileName } from './models/tile';
 import { normalizeForSearch } from './searchUtils';
@@ -115,6 +116,8 @@ export interface ThingListRow {
   enchantAliases: string[];
   flags: ThingFlag[];
   stats: ThingListStats | null;
+  // Processing does not count.
+  craftable: boolean;
 }
 
 export interface ThingListCategory {
@@ -236,6 +239,7 @@ export const thingListRow = (
       attributes: Object.fromEntries(attributes),
     }),
     enchantAliases: [...enchantValues.keys()],
+    craftable: isCraftable(version, row.id),
     flags: thingFlagsOf(row),
     stats: stats && {
       dmg: formatDamage(stats),
@@ -284,6 +288,8 @@ const tileListRow = (
     enchantAliases: [],
     flags: thing ? thingFlagsOf(thing) : [],
     stats: null,
+    // Only the tiles that can be crafted are listed.
+    craftable: true,
   };
 };
 

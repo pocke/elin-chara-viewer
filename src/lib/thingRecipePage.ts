@@ -23,9 +23,9 @@ import {
 } from './models/thing';
 import {
   Crafting,
-  craftingOf,
   ingredientExists,
   realThings,
+  thingCraftingOf,
 } from './models/crafting';
 import { allTiles, tileById, tileName } from './models/tile';
 import { craftNumOf, formatDisassembleChance } from './thingDisassemble';
@@ -33,8 +33,6 @@ import {
   crafterOf,
   crafterProductOf,
   craftSkillsOf,
-  factoryOf,
-  parseComponents,
   parseCrafterIngredients,
   parseRecipeNum,
   RANDOM_WEAPON_IDS,
@@ -218,11 +216,7 @@ const recipeBuilder = (
 
   const thingEntries = (): CraftingEntry[] =>
     realThings(version).flatMap((row) => {
-      const crafting = craftingOf(
-        version,
-        factoryOf(row.factory),
-        parseComponents(row.components)
-      );
+      const crafting = thingCraftingOf(version, row);
       return crafting
         ? [craftingEntry(row.id, row.LV, crafting, craftNumOf(row))]
         : [];

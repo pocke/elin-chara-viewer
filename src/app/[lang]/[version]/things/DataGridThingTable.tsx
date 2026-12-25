@@ -267,6 +267,16 @@ export default function DataGridThingTable({
         width: 100,
       },
       {
+        field: 'craftable',
+        headerName: t.thing.craftable,
+        type: 'boolean',
+        width: 110,
+        // The default formatter gives "yes" and "no", which copying a cell takes.
+        valueFormatter: (value: boolean) => String(value),
+        // A boolean column draws icons by default.
+        renderCell: ({ formattedValue }) => formattedValue,
+      },
+      {
         field: 'slot',
         headerName: t.thing.equipSlot,
         width: 120,

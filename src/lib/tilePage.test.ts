@@ -549,6 +549,12 @@ describe('thingListData with tiles', () => {
     }
   });
 
+  it('marks every tile as craftable', () => {
+    expect(LISTED_TILES.map((id) => rowOf(id).craftable)).toEqual(
+      LISTED_TILES.map(() => true)
+    );
+  });
+
   it('leaves the values empty without the thing of the tile', () => {
     const row = rowOf('b1', PARTIAL_VERSION);
 
