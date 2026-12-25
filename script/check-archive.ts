@@ -41,12 +41,15 @@ const failures: string[] = [];
 
 for (const entry of index) {
   try {
-    const optionalTables = optionalTablesOf(entry.tables);
+    const optionalTables = optionalTablesOf(entry);
     const tables = Object.fromEntries(
-      [...Object.keys(SCHEMAS), ...optionalTables].map((table) => [
-        table,
+      [
+        ...Object.keys(SCHEMAS).map((name) => ({ name, path: name })),
+        ...optionalTables,
+      ].map(({ name, path: csvPath }) => [
+        name,
         fs.readFileSync(
-          path.join(versionDir(entry.slug), 'csv', `${table}.csv`),
+          path.join(versionDir(entry.slug), 'csv', `${csvPath}.csv`),
           'utf8'
         ),
       ])
@@ -56,7 +59,7 @@ for (const entry of index) {
     const checked = [
       ...Object.entries(SCHEMAS),
       ...optionalTables.map(
-        (table) => [table, OPTIONAL_SCHEMAS[table]] as const
+        ({ name }) => [name, OPTIONAL_SCHEMAS[name]] as const
       ),
     ];
     for (const [table, schema] of checked) {

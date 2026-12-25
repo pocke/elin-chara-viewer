@@ -29,9 +29,9 @@ def commits(ref)
   git('rev-list', '--reverse', ref).split
 end
 
-# version -> { table -> blob sha }. Later commits win: the early versions had
-# their tables committed one by one, and EA 23.173 Patch 1 was first committed
-# with a BOM that a later commit stripped.
+# version -> { table or extra/table -> blob sha }. Later commits win: the early
+# versions had their tables committed one by one, and EA 23.173 Patch 1 was
+# first committed with a BOM that a later commit stripped.
 def collect_snapshots(commits)
   snapshots = {}
   first_seen = {}
@@ -46,7 +46,7 @@ def collect_snapshots(commits)
       _, version, file = path.split('/', 3)
       next unless file&.end_with?('.csv')
 
-      tables[version][File.basename(file, '.csv')] = sha
+      tables[version][file.delete_suffix('.csv')] = sha
     end
 
     tables.each do |version, files|

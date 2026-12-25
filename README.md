@@ -49,6 +49,23 @@ this repository.
   Cloudflare injects the beacon into the HTML it serves on that hostname, so the
   site does not embed it.
 
+## CSV layout
+
+A version's directory, both `db/<version>/` and `v/<slug>/csv/` in the data
+repository, has two kinds of CSV.
+
+* `<table>.csv` is a dump of the game's source sheet of that name, and nothing
+  else goes here. `check:export` expects each one to start at `id`.
+* `extra/<table>.csv` is what ElinMiscMod builds itself, such as `zoneCharas`,
+  which it assembles from the map files. The header is whatever the mod writes.
+
+A new table under `extra/` needs nothing registered: the sources page, the
+archive scripts and `check:export` pick it up from the directory. Its name has
+to be a plain identifier that no source sheet uses. `check:export` fails on one
+that is empty, has no rows, has rows of uneven width, or has gone missing since
+the baseline, and only warns when its header changes or its row count jumps. A
+page that reads the table still has to load it.
+
 ## Past versions
 
 Only the two current versions live in `db/` and are bundled into the build. Every
@@ -88,8 +105,9 @@ and is fetched by the browser, so the build produces no pages for them.
   $ npm run build:history -- ../elin-chara-viewer-data
   ```
 
-  `--db` points at the directory holding `<version>/*.csv`, and `--channel` is
-  required for a version that no `versions/` file names.
+  `--db` points at the directory holding `<version>/*.csv` and
+  `<version>/extra/*.csv`, and `--channel` is required for a version that no
+  `versions/` file names.
 
 * `script/restore_archive_from_history.rb` imported the versions that only
   existed in this repository's git history. It was a one-shot; the release flow

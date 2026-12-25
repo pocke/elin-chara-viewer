@@ -38,10 +38,12 @@ def main
   version = ARGV.shift or abort parser.banner
 
   source_dir = File.join(options[:db], version)
-  csv_paths = Dir.glob(File.join(source_dir, '*.csv'))
+  csv_paths = Dir.glob(['*.csv', 'extra/*.csv'], base: source_dir)
   abort "no CSV files in #{source_dir}" if csv_paths.empty?
 
-  csv_files = csv_paths.to_h { |path| [File.basename(path, '.csv'), File.binread(path)] }
+  csv_files = csv_paths.to_h { |path|
+    [path.delete_suffix('.csv'), File.binread(File.join(source_dir, path))]
+  }
 
   slug = ArchiveRepo.slugify(version)
   known = ArchiveRepo.slugs(root).include?(slug) ? ArchiveRepo.read_meta(root, slug) : {}

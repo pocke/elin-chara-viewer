@@ -10,6 +10,7 @@ interface ArchivedVersionProviderProps {
   slug: string;
   hasFeatModifier: boolean;
   tables: readonly string[];
+  extraTables: readonly string[];
   children: ReactNode;
 }
 
@@ -21,6 +22,7 @@ export default function ArchivedVersionProvider({
   slug,
   hasFeatModifier,
   tables,
+  extraTables,
   children,
 }: ArchivedVersionProviderProps) {
   const { t } = useTranslation();
@@ -34,7 +36,11 @@ export default function ArchivedVersionProvider({
   useEffect(() => {
     let cancelled = false;
 
-    loadArchivedVersion(slug, hasFeatModifier, optionalTablesOf(tables))
+    loadArchivedVersion(
+      slug,
+      hasFeatModifier,
+      optionalTablesOf({ tables, extraTables })
+    )
       .then(() => {
         if (!cancelled) setLoadedSlug(slug);
       })
@@ -46,7 +52,7 @@ export default function ArchivedVersionProvider({
     return () => {
       cancelled = true;
     };
-  }, [slug, hasFeatModifier, tables]);
+  }, [slug, hasFeatModifier, tables, extraTables]);
 
   const ready = loadedSlug === slug;
   const failed = failedSlug === slug;

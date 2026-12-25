@@ -200,7 +200,7 @@ def csv_reference_chara_ids(db_dir, chara_ids)
   found = Set.new
   # `base:` keeps `[`/`{` etc. in db_dir itself from being interpreted as
   # glob syntax.
-  Dir.glob('*.csv', base: db_dir).sort.each do |name|
+  Dir.glob(['*.csv', 'extra/*.csv'], base: db_dir).sort.each do |name|
     path = File.join(db_dir, name)
     excluded_columns = EXCLUDED_CSV_COLUMNS[name] || []
 
