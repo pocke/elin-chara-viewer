@@ -53,6 +53,7 @@ import {
 } from './thingCategories';
 import {
   ByRecipeKind,
+  isProcessable,
   ThingRecipe,
   thingRecipesOf,
   tileRecipesOf,
@@ -118,6 +119,8 @@ export interface ThingListRow {
   stats: ThingListStats | null;
   // Processing does not count.
   craftable: boolean;
+  // Made by processing, not taken by it as an ingredient.
+  processable: boolean;
 }
 
 export interface ThingListCategory {
@@ -240,6 +243,7 @@ export const thingListRow = (
     }),
     enchantAliases: [...enchantValues.keys()],
     craftable: isCraftable(version, row.id),
+    processable: isProcessable(version, row.id),
     flags: thingFlagsOf(row),
     stats: stats && {
       dmg: formatDamage(stats),
@@ -290,6 +294,7 @@ const tileListRow = (
     stats: null,
     // Only the tiles that can be crafted are listed.
     craftable: true,
+    processable: isProcessable(version, tile.id),
   };
 };
 

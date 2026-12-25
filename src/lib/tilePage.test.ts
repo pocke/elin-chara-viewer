@@ -555,6 +555,15 @@ describe('thingListData with tiles', () => {
     );
   });
 
+  it('has no processing for a tile, as its detail', () => {
+    expect(
+      LISTED_TILES.map((id) => [
+        rowOf(id).processable,
+        detailOf(id)!.recipes.processing,
+      ])
+    ).toEqual(LISTED_TILES.map(() => [false, []]));
+  });
+
   it('leaves the values empty without the thing of the tile', () => {
     const row = rowOf('b1', PARTIAL_VERSION);
 

@@ -879,3 +879,40 @@ describe('craftable of a list row', () => {
     expect(rows.find(({ id }) => id === 'dagger')!.craftable).toBe(false);
   });
 });
+
+describe('processable of a list row', () => {
+  const rows = (version = VERSION) => thingListData(version, 'ja').rows;
+  const rowOf = (id: string) => rows().find((row) => row.id === id)!;
+  const processableOf = (id: string) => rowOf(id).processable;
+
+  it('is true exactly when the detail has a processing recipe', () => {
+    expect(rows().map(({ id, processable }) => [id, processable])).toEqual(
+      rows().map(({ id }) => [id, detail(id).recipes.processing.length > 0])
+    );
+  });
+
+  it('counts a thing that only processing makes', () => {
+    expect(processableOf('talisman')).toBe(true);
+  });
+
+  it('is apart from craftable', () => {
+    expect(rowOf('rope')).toMatchObject({
+      craftable: true,
+      processable: true,
+    });
+  });
+
+  it('counts only what can be drawn for a random product', () => {
+    expect(processableOf('fang')).toBe(true);
+    expect(processableOf('horn')).toBe(false);
+  });
+
+  it('does not count a debug recipe', () => {
+    expect(processableOf('plank')).toBe(false);
+  });
+
+  it('is false for every row without recipes.csv', () => {
+    const values = rows(NO_RECIPES_VERSION).map((row) => row.processable);
+    expect(values).toEqual(values.map(() => false));
+  });
+});
