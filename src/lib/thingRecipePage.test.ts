@@ -849,70 +849,44 @@ describe('the two sides of the recipes', () => {
   });
 });
 
-describe('craftable of a list row', () => {
-  const rows = () => thingListData(VERSION, 'ja').rows;
-  const craftableOf = (id: string) =>
-    rows().find((row) => row.id === id)!.craftable;
+describe('hasRecipe of a list row', () => {
+  const rows = (version = VERSION) => thingListData(version, 'ja').rows;
+  const hasRecipeOf = (id: string, version = VERSION) =>
+    rows(version).find((row) => row.id === id)!.hasRecipe;
 
-  it('is true exactly when the detail has a crafting recipe', () => {
-    expect(rows().map(({ id, craftable }) => [id, craftable])).toEqual(
-      rows().map(({ id }) => [id, detail(id).recipes.crafting.length > 0])
+  it('is true exactly when the detail has a recipe that makes it', () => {
+    expect(rows().map(({ id, hasRecipe }) => [id, hasRecipe])).toEqual(
+      rows().map(({ id }) => {
+        const { crafting, processing } = detail(id).recipes;
+        return [id, crafting.length + processing.length > 0];
+      })
     );
   });
 
-  it('needs the facility and the ingredients of the recipe', () => {
-    expect(craftableOf('bench')).toBe(true);
-    expect(craftableOf('orphan')).toBe(false);
-    expect(craftableOf('window')).toBe(false);
+  it('counts crafting and processing', () => {
+    expect(hasRecipeOf('bench')).toBe(true);
+    expect(hasRecipeOf('talisman')).toBe(true);
+    expect(hasRecipeOf('rope')).toBe(true);
   });
 
-  it('does not count processing', () => {
-    expect(craftableOf('talisman')).toBe(false);
+  it('counts what a random product can be', () => {
+    expect(hasRecipeOf('dagger')).toBe(true);
+    expect(hasRecipeOf('fang')).toBe(true);
+    expect(hasRecipeOf('horn')).toBe(false);
   });
 
-  it('counts a weapon that a weapon recipe can give', () => {
-    expect(craftableOf('dagger')).toBe(true);
+  it('leaves out the recipes that the detail does not list', () => {
+    expect(hasRecipeOf('orphan')).toBe(false);
+    expect(hasRecipeOf('window')).toBe(false);
+    expect(hasRecipeOf('plank')).toBe(false);
   });
 
   it('does not count a weapon without any weapon recipe', () => {
-    const { rows } = thingListData(NO_BODY_PARTS_VERSION, 'ja');
-    expect(rows.find(({ id }) => id === 'dagger')!.craftable).toBe(false);
-  });
-});
-
-describe('processable of a list row', () => {
-  const rows = (version = VERSION) => thingListData(version, 'ja').rows;
-  const rowOf = (id: string) => rows().find((row) => row.id === id)!;
-  const processableOf = (id: string) => rowOf(id).processable;
-
-  it('is true exactly when the detail has a processing recipe', () => {
-    expect(rows().map(({ id, processable }) => [id, processable])).toEqual(
-      rows().map(({ id }) => [id, detail(id).recipes.processing.length > 0])
-    );
+    expect(hasRecipeOf('dagger', NO_BODY_PARTS_VERSION)).toBe(false);
   });
 
-  it('counts a thing that only processing makes', () => {
-    expect(processableOf('talisman')).toBe(true);
-  });
-
-  it('is apart from craftable', () => {
-    expect(rowOf('rope')).toMatchObject({
-      craftable: true,
-      processable: true,
-    });
-  });
-
-  it('counts only what can be drawn for a random product', () => {
-    expect(processableOf('fang')).toBe(true);
-    expect(processableOf('horn')).toBe(false);
-  });
-
-  it('does not count a debug recipe', () => {
-    expect(processableOf('plank')).toBe(false);
-  });
-
-  it('is false for every row without recipes.csv', () => {
-    const values = rows(NO_RECIPES_VERSION).map((row) => row.processable);
-    expect(values).toEqual(values.map(() => false));
+  it('counts only crafting without recipes.csv', () => {
+    expect(hasRecipeOf('talisman', NO_RECIPES_VERSION)).toBe(false);
+    expect(hasRecipeOf('bench', NO_RECIPES_VERSION)).toBe(true);
   });
 });

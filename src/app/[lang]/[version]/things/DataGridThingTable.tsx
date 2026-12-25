@@ -186,19 +186,6 @@ export default function DataGridThingTable({
       width,
       valueGetter: valueOf(field),
     });
-    const booleanColumn = (
-      field: 'craftable' | 'processable',
-      headerName: string
-    ): GridColDef<ThingGridRow> => ({
-      field,
-      headerName,
-      type: 'boolean',
-      width: 110,
-      // The default formatter gives "yes" and "no", which copying a cell takes.
-      valueFormatter: (value: boolean) => String(value),
-      // A boolean column draws icons by default.
-      renderCell: ({ formattedValue }) => formattedValue,
-    });
 
     // The enchantments chosen in the filter, right after the name.
     const enchantColumns = state.enchants.map(
@@ -279,8 +266,17 @@ export default function DataGridThingTable({
         type: 'number',
         width: 100,
       },
-      booleanColumn('craftable', t.thing.craftable),
-      booleanColumn('processable', t.thing.processable),
+      // A boolean column would offer true and false in its filter.
+      {
+        field: 'hasRecipe',
+        headerName: t.thing.craftingRecipe,
+        type: 'singleSelect',
+        width: 150,
+        valueOptions: [
+          { value: true, label: t.thing.hasRecipeYes },
+          { value: false, label: t.thing.hasRecipeNo },
+        ],
+      },
       {
         field: 'slot',
         headerName: t.thing.equipSlot,

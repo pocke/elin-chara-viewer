@@ -117,10 +117,9 @@ export interface ThingListRow {
   enchantAliases: string[];
   flags: ThingFlag[];
   stats: ThingListStats | null;
-  // Processing does not count.
-  craftable: boolean;
-  // Made by processing, not taken by it as an ingredient.
-  processable: boolean;
+  // Whether a recipe makes it, by crafting or processing. The recipes that
+  // take it do not count.
+  hasRecipe: boolean;
 }
 
 export interface ThingListCategory {
@@ -242,8 +241,7 @@ export const thingListRow = (
       attributes: Object.fromEntries(attributes),
     }),
     enchantAliases: [...enchantValues.keys()],
-    craftable: isCraftable(version, row.id),
-    processable: isProcessable(version, row.id),
+    hasRecipe: isCraftable(version, row.id) || isProcessable(version, row.id),
     flags: thingFlagsOf(row),
     stats: stats && {
       dmg: formatDamage(stats),
@@ -293,8 +291,7 @@ const tileListRow = (
     flags: thing ? thingFlagsOf(thing) : [],
     stats: null,
     // Only the tiles that can be crafted are listed.
-    craftable: true,
-    processable: isProcessable(version, tile.id),
+    hasRecipe: true,
   };
 };
 

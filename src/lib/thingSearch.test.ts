@@ -493,8 +493,7 @@ describe('thingColumnVisibility', () => {
   const columns = [
     'name',
     'category',
-    'craftable',
-    'processable',
+    'hasRecipe',
     'enchants',
     'slot',
     'skill',
@@ -524,8 +523,7 @@ describe('thingColumnVisibility', () => {
     expect(visible(['basic'])).toEqual([
       'name',
       'category',
-      'craftable',
-      'processable',
+      'hasRecipe',
       'enchants',
       'filter_ench_critical',
     ]);
@@ -563,8 +561,7 @@ describe('thingColumnVisibility', () => {
     expect(visible(['basic', 'equipment'])).toEqual([
       'name',
       'category',
-      'craftable',
-      'processable',
+      'hasRecipe',
       'enchants',
       'slot',
       'skill',
@@ -578,8 +575,7 @@ describe('thingColumnVisibility', () => {
     expect(visible([])).toEqual([
       'name',
       'category',
-      'craftable',
-      'processable',
+      'hasRecipe',
       'enchants',
       'slot',
       'skill',
@@ -596,8 +592,7 @@ describe('thingColumnVisibility', () => {
     expect(visible(['basic'], ['quality', 'ench.eleFire', 'dmg'])).toEqual([
       'name',
       'category',
-      'craftable',
-      'processable',
+      'hasRecipe',
       'enchants',
       'dmg',
       'quality',
