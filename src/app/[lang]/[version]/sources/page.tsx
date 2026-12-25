@@ -11,6 +11,12 @@ const VERSION_TO_FOLDER: Record<CurrentVersion, string> = {
   Nightly: process.env.ELIN_NIGHTLY_VERSION!,
 };
 
+const tableNamesIn = (dir: string): string[] =>
+  fs
+    .readdirSync(dir)
+    .filter((file) => file.endsWith('.csv'))
+    .map((file) => file.replace('.csv', ''));
+
 export async function generateMetadata(props: {
   params: Promise<{ lang: string; version: string }>;
 }): Promise<Metadata> {
@@ -47,15 +53,13 @@ export default async function SourcesPage({ params }: PageProps) {
 
   const folder = VERSION_TO_FOLDER[version];
   const dbPath = path.join(process.cwd(), 'db', folder);
-  const files = fs.readdirSync(dbPath);
-  const tableNames = files
-    .filter((file) => file.endsWith('.csv'))
-    .map((file) => file.replace('.csv', ''));
+  const extraPath = path.join(dbPath, 'extra');
 
   return (
     <SourcesPageClient
       versionLabel={version}
-      tableNames={tableNames}
+      tableNames={tableNamesIn(dbPath)}
+      extraTableNames={fs.existsSync(extraPath) ? tableNamesIn(extraPath) : []}
       csvBasePath={`/csv/${folder}`}
     />
   );

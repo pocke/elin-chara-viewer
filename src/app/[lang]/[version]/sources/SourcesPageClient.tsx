@@ -20,12 +20,14 @@ const SqlRoomContainer = dynamic(() => import('./SqlRoomContainer'), {
 interface SourcesPageClientProps {
   versionLabel: string;
   tableNames: string[];
+  extraTableNames: string[];
   csvBasePath: string;
 }
 
 export default function SourcesPageClient({
   versionLabel,
   tableNames,
+  extraTableNames,
   csvBasePath,
 }: SourcesPageClientProps) {
   const { t } = useTranslation();
@@ -49,6 +51,7 @@ export default function SourcesPageClient({
             key={`${versionLabel}-${csvBasePath}`}
             versionLabel={versionLabel}
             tableNames={tableNames}
+            extraTableNames={extraTableNames}
             csvBasePath={csvBasePath}
           />
         </Paper>

@@ -168,6 +168,7 @@ export default function ArchiveShell({ screen }: { screen: ArchiveScreen }) {
         <SourcesPageClient
           versionLabel={entry.version}
           tableNames={entry.tables}
+          extraTableNames={entry.extraTables}
           csvBasePath={`${archiveVersionUrl(entry.slug)}/csv`}
         />
       );
