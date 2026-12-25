@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { registerVersionData } from './db';
 import { allThings } from './models/thing';
 import { toCsv } from './testing/csv';
-import { thingDetail } from './thingPage';
+import { thingDetail, thingListData } from './thingPage';
 
 const VERSION = 'test-thing-recipe';
 const NO_RECIPES_VERSION = 'test-thing-recipe-none';
@@ -413,6 +413,7 @@ beforeAll(() => {
       ...tables,
       things: toCsv(THING_COLUMNS, [
         { id: 'knife', category: 'wood', trait: 'Butcher' },
+        { id: 'dagger', category: 'wood' },
       ]),
       recipes: toCsv(RECIPE_COLUMNS, [
         { id: '3', factory: 'Butcher', type: 'Butcher', ing1: '#wood' },
@@ -845,5 +846,47 @@ describe('the two sides of the recipes', () => {
       }
     }
     expect([...itemSide].sort()).toEqual([...facilitySide].sort());
+  });
+});
+
+describe('hasRecipe of a list row', () => {
+  const rows = (version = VERSION) => thingListData(version, 'ja').rows;
+  const hasRecipeOf = (id: string, version = VERSION) =>
+    rows(version).find((row) => row.id === id)!.hasRecipe;
+
+  it('is true exactly when the detail has a recipe that makes it', () => {
+    expect(rows().map(({ id, hasRecipe }) => [id, hasRecipe])).toEqual(
+      rows().map(({ id }) => {
+        const { crafting, processing } = detail(id).recipes;
+        return [id, crafting.length + processing.length > 0];
+      })
+    );
+  });
+
+  it('counts crafting and processing', () => {
+    expect(hasRecipeOf('bench')).toBe(true);
+    expect(hasRecipeOf('talisman')).toBe(true);
+    expect(hasRecipeOf('rope')).toBe(true);
+  });
+
+  it('counts what a random product can be', () => {
+    expect(hasRecipeOf('dagger')).toBe(true);
+    expect(hasRecipeOf('fang')).toBe(true);
+    expect(hasRecipeOf('horn')).toBe(false);
+  });
+
+  it('leaves out the recipes that the detail does not list', () => {
+    expect(hasRecipeOf('orphan')).toBe(false);
+    expect(hasRecipeOf('window')).toBe(false);
+    expect(hasRecipeOf('plank')).toBe(false);
+  });
+
+  it('does not count a weapon without any weapon recipe', () => {
+    expect(hasRecipeOf('dagger', NO_BODY_PARTS_VERSION)).toBe(false);
+  });
+
+  it('counts only crafting without recipes.csv', () => {
+    expect(hasRecipeOf('talisman', NO_RECIPES_VERSION)).toBe(false);
+    expect(hasRecipeOf('bench', NO_RECIPES_VERSION)).toBe(true);
   });
 });

@@ -6,7 +6,7 @@ import {
   onVersionForgotten,
 } from './db';
 
-const THING_TABLES = [
+export const THING_TABLES = [
   'things',
   'categories',
   'materials',
@@ -15,7 +15,7 @@ const THING_TABLES = [
 ];
 
 // Some archived versions lack some of these, decos most often.
-const TILE_TABLES = ['blocks', 'floors', 'decos', 'objs'];
+export const TILE_TABLES = ['blocks', 'floors', 'decos', 'objs'];
 
 const loadedVersions = new Set<GameVersion>();
 onVersionForgotten((version) => loadedVersions.delete(version));
