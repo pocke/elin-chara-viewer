@@ -39,6 +39,7 @@ export default function ArchivedThingPage({
       slug={entry.slug}
       hasFeatModifier={entry.featModifier}
       tables={entry.tables}
+      extraTables={entry.extraTables}
     >
       <ThingTablesLoader version={entry.slug} tables={entry.tables}>
         <Content version={entry.slug} />

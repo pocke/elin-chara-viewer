@@ -3,15 +3,18 @@
  * It reconstructs the column order by reading the IL of `CreateRow()`, so a
  * build it cannot read produces a plausible-looking file with the wrong
  * columns: `EA 23.306 Nightly` (0d23795) shipped a jobs.csv that started at
- * `domain` and had no `id` column at all. The tables in FIXED_HEADERS are
- * not source sheets and are checked against their header instead.
+ * `domain` and had no `id` column at all.
+ *
+ * The files under extra/ are not dumps of source sheets: the mod builds them
+ * itself, so only checks that hold for any table apply to them.
  *
  * Usage: npx tsx script/check-export.ts <export-dir> [--baseline <dir>]
  *        npx tsx script/check-export.ts --archive [archive-dir]
  *
- * <export-dir> holds `<table>.csv`, as written into db/<version>. The baseline
- * must be a neighbouring version: comparing across a long stretch of releases
- * reports the game's own schema changes rather than export damage.
+ * <export-dir> holds `<table>.csv` and `extra/<table>.csv`, as written into
+ * db/<version>. The baseline must be a neighbouring version: comparing across a
+ * long stretch of releases reports the game's own schema changes rather than
+ * export damage.
  */
 import fs from 'fs';
 import path from 'path';
@@ -28,12 +31,6 @@ const MAX_GROWTH = 3;
 const MAX_SHRINK = 0.8;
 const MIN_ROWS_FOR_RATIO = 10;
 
-// Tables that ElinMiscMod builds itself instead of reading a source sheet. It
-// writes their header as a literal, so none of the IL walk's damage applies.
-const FIXED_HEADERS = new Map<string, string[]>([
-  ['zoneCharas', ['zone', 'lv', 'file', 'festival', 'chara', 'x', 'z']],
-]);
-
 const readCsv = (file: string): string[][] =>
   parse(fs.readFileSync(file, 'utf8'), {
     bom: true,
@@ -46,6 +43,33 @@ const tablesIn = (dir: string): string[] =>
     .filter((name) => name.endsWith('.csv'))
     .map((name) => path.basename(name, '.csv'))
     .sort();
+
+const EXTRA_PREFIX = 'extra/';
+
+const isExtra = (table: string): boolean => table.startsWith(EXTRA_PREFIX);
+
+const extraTablesIn = (dir: string): string[] => {
+  const extraDir = path.join(dir, 'extra');
+  return fs.existsSync(extraDir)
+    ? tablesIn(extraDir).map((table) => `${EXTRA_PREFIX}${table}`)
+    : [];
+};
+
+// The viewer registers every table of a version under its bare name, and drops
+// the whole version from index.json when a name does not match this.
+function checkExtraNames(sheets: string[], extras: string[]): Finding[] {
+  return extras.flatMap((table) => {
+    const name = table.slice(EXTRA_PREFIX.length);
+    const message = !/^[A-Za-z][A-Za-z0-9_]*$/.test(name)
+      ? 'not usable as a table name'
+      : sheets.includes(name)
+        ? 'has the same name as a source sheet'
+        : null;
+    return message === null
+      ? []
+      : [{ level: 'error' as const, table, message }];
+  });
+}
 
 const placeholders = (header: string[]): number =>
   header.filter((column) => column === PLACEHOLDER).length;
@@ -176,16 +200,7 @@ function checkTable(
     findings.push({ level: 'error', table, message: 'no data rows' });
   }
 
-  const fixedHeader = FIXED_HEADERS.get(table);
-  if (fixedHeader !== undefined) {
-    if (header.join(',') !== fixedHeader.join(',')) {
-      findings.push({
-        level: 'error',
-        table,
-        message: `header is ${JSON.stringify(header.join(','))}, expected ${JSON.stringify(fixedHeader.join(','))}`,
-      });
-    }
-  } else if (header[0] !== 'id') {
+  if (!isExtra(table) && header[0] !== 'id') {
     // Every source sheet the exporter has ever produced starts at `id`; a
     // different first column means the IL walk lost the head of the row.
     findings.push({
@@ -217,7 +232,17 @@ function checkTable(
 
     const baseline = readCsv(baselineFile);
     const baselineHeader = baseline[0] ?? [];
-    if (fixedHeader === undefined) {
+    if (isExtra(table)) {
+      // The mod changes these headers on purpose, so this must not stop an
+      // update.
+      if (header.join(',') !== baselineHeader.join(',')) {
+        findings.push({
+          level: 'warn',
+          table,
+          message: `header is ${JSON.stringify(header.join(','))}, ${JSON.stringify(baselineHeader.join(','))} in the baseline`,
+        });
+      }
+    } else {
       findings.push(...compareHeaders(table, header, baselineHeader));
 
       const gained = placeholders(header) - placeholders(baselineHeader);
@@ -255,15 +280,21 @@ function checkTable(
 
 function checkExport(dir: string, baselineDir: string | null): Finding[] {
   const findings: Finding[] = [];
-  const tables = tablesIn(dir);
-  if (tables.length === 0) {
+  const sheets = tablesIn(dir);
+  if (sheets.length === 0) {
     return [{ level: 'error', table: '-', message: `no CSV files in ${dir}` }];
   }
+  const extras = extraTablesIn(dir);
+  const tables = [...sheets, ...extras];
+  findings.push(...checkExtraNames(sheets, extras));
 
   let baseline = baselineDir;
   if (baseline !== null) {
     try {
-      const baselineTables = tablesIn(baseline);
+      const baselineTables = [
+        ...tablesIn(baseline),
+        ...extraTablesIn(baseline),
+      ];
       const missing = baselineTables.filter((table) => !tables.includes(table));
       const added = tables.filter((table) => !baselineTables.includes(table));
       if (missing.length > 0 || added.length > 0) {
@@ -273,9 +304,9 @@ function checkExport(dir: string, baselineDir: string | null): Finding[] {
           message: `tables changed: -[${missing.join(', ')}] +[${added.join(', ')}]`,
         });
       }
-      // CsvExport.Run catches and only logs ZoneCharaExport.Run's exceptions,
-      // so one thrown before it opens the file leaves no file behind.
-      for (const table of missing.filter((table) => FIXED_HEADERS.has(table))) {
+      // The mod only logs an exception from one of its extra/ exporters, so a
+      // failed one can leave no file behind.
+      for (const table of missing.filter(isExtra)) {
         findings.push({
           level: 'error',
           table,

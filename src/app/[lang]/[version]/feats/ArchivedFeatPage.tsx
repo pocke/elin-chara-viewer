@@ -21,6 +21,7 @@ export default function ArchivedFeatPage({
       slug={entry.slug}
       hasFeatModifier={entry.featModifier}
       tables={entry.tables}
+      extraTables={entry.extraTables}
     >
       <Content version={entry.slug} />
     </ArchivedVersionProvider>

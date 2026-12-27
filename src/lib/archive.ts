@@ -29,14 +29,32 @@ export const REQUIRED_TABLES = [
   'tactics',
 ] as const;
 
+// `path` is relative to the version's csv directory, without the extension.
+// extra/ holds what the exporter builds itself instead of dumping a source sheet.
+export const OPTIONAL_TABLES = [
+  { name: 'zoneCharas', path: 'extra/zoneCharas' },
+  { name: 'zones', path: 'zones' },
+] as const;
+
+export type OptionalTable = (typeof OPTIONAL_TABLES)[number];
+
 // Read when the archived version has both: the initial placement section needs
 // the pair, and versions archived before the exporter wrote them have neither.
-export const OPTIONAL_TABLES = ['zoneCharas', 'zones'] as const;
-
-export const optionalTablesOf = (tables: readonly string[]): string[] =>
-  OPTIONAL_TABLES.every((table) => tables.includes(table))
+export const optionalTablesOf = ({
+  tables,
+  extraTables,
+}: {
+  tables: readonly string[];
+  extraTables: readonly string[];
+}): OptionalTable[] => {
+  const paths = [...tables, ...extraTables.map((table) => `extra/${table}`)];
+  return OPTIONAL_TABLES.every(({ path }) => paths.includes(path))
     ? [...OPTIONAL_TABLES]
     : [];
+};
+
+// Also used as a DuckDB table name on the sources page.
+const TableNameSchema = z.string().regex(/^[A-Za-z][A-Za-z0-9_]*$/);
 
 export const ArchivedVersionSchema = z.object({
   version: z.string(),
@@ -44,8 +62,8 @@ export const ArchivedVersionSchema = z.object({
   slug: z.string().regex(/^[A-Za-z0-9][A-Za-z0-9.-]*$/),
   channel: z.enum(['stable', 'nightly']),
   releaseDate: z.string(),
-  // Also used as a DuckDB table name on the sources page.
-  tables: z.array(z.string().regex(/^[A-Za-z][A-Za-z0-9_]*$/)),
+  tables: z.array(TableNameSchema),
+  extraTables: z.array(TableNameSchema).default([]),
   contentHash: z.string(),
   featModifier: z.boolean().default(false),
 });
@@ -62,8 +80,9 @@ export type ArchivedIds = z.infer<typeof ArchivedIdsSchema>;
 export const archiveVersionUrl = (slug: string): string =>
   `${ARCHIVE_BASE_URL}/v/${encodeURIComponent(slug)}`;
 
-export const archiveCsvUrl = (slug: string, table: string): string =>
-  `${archiveVersionUrl(slug)}/csv/${encodeURIComponent(table)}.csv`;
+// `path` is a table name, or "extra/" followed by one.
+export const archiveCsvUrl = (slug: string, path: string): string =>
+  `${archiveVersionUrl(slug)}/csv/${path.split('/').map(encodeURIComponent).join('/')}.csv`;
 
 const archiveFeatModifierUrl = (slug: string): string =>
   `${archiveVersionUrl(slug)}/featModifier.json`;
@@ -107,7 +126,7 @@ const inFlight = new Map<string, Promise<void>>();
 export const loadArchivedVersion = (
   slug: string,
   hasFeatModifier: boolean,
-  optionalTables: readonly string[]
+  optionalTables: readonly OptionalTable[]
 ): Promise<void> => {
   if (isVersionDataRegistered(slug)) {
     return Promise.resolve();
@@ -132,7 +151,7 @@ export const loadArchivedVersion = (
 const fetchArchivedVersion = async (
   slug: string,
   hasFeatModifier: boolean,
-  optionalTables: readonly string[]
+  optionalTables: readonly OptionalTable[]
 ): Promise<void> => {
   const [csvContents, optionalContents, featModifier] = await Promise.all([
     Promise.all(
@@ -164,14 +183,14 @@ const fetchArchivedVersion = async (
 // version: they only add a section to the chara page.
 const fetchOptionalTables = async (
   slug: string,
-  tables: readonly string[]
+  tables: readonly OptionalTable[]
 ): Promise<Record<string, string>> => {
   try {
     const contents = await Promise.all(
-      tables.map((table) => fetchText(archiveCsvUrl(slug, table)))
+      tables.map(({ path }) => fetchText(archiveCsvUrl(slug, path)))
     );
     return Object.fromEntries(
-      tables.map((table, index) => [table, contents[index]])
+      tables.map(({ name }, index) => [name, contents[index]])
     );
   } catch (error) {
     console.error(error);

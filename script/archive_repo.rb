@@ -9,7 +9,8 @@ require 'json'
 #
 #   index.json                 generated from the files below
 #   v/<slug>/meta.json         version, channel, releaseDate
-#   v/<slug>/csv/<table>.csv
+#   v/<slug>/csv/<table>.csv        source sheets dumped by the exporter
+#   v/<slug>/csv/extra/<table>.csv  what the exporter builds itself
 #   v/<slug>/featModifier.json written by extract_feat.rb
 #   v/<slug>/ids.json          identifiers the detail pages accept
 #
@@ -55,14 +56,16 @@ module ArchiveRepo
       &.last
   end
 
-  # csv_files: { table name => content }
+  # csv_files: { path under csv/ without ".csv" => content }
   def write_version(root, meta, csv_files)
     dir = version_dir(root, slugify(meta.fetch('version')))
     FileUtils.rm_rf(File.join(dir, 'csv'))
     FileUtils.mkdir_p(File.join(dir, 'csv'))
 
-    csv_files.each do |table, content|
-      File.binwrite(File.join(dir, 'csv', "#{table}.csv"), content)
+    csv_files.each do |name, content|
+      path = File.join(dir, 'csv', "#{name}.csv")
+      FileUtils.mkdir_p(File.dirname(path))
+      File.binwrite(path, content)
     end
 
     File.write(File.join(dir, 'meta.json'), "#{JSON.pretty_generate(meta)}\n")
@@ -101,14 +104,20 @@ module ArchiveRepo
   def index_entry(root, slug)
     dir = version_dir(root, slug)
     meta = read_meta(root, slug)
-    tables = Dir.glob(File.join(dir, 'csv', '*.csv')).map { |path| File.basename(path, '.csv') }.sort
+    tables = table_names(File.join(dir, 'csv'))
+    extra_tables = table_names(File.join(dir, 'csv', 'extra'))
 
     meta.merge(
       'slug' => slug,
       'tables' => tables,
-      'contentHash' => content_hash(dir, tables),
+      'extraTables' => extra_tables,
+      'contentHash' => content_hash(dir, tables + extra_tables.map { |table| "extra/#{table}" }),
       'featModifier' => File.exist?(File.join(dir, 'featModifier.json'))
     )
+  end
+
+  def table_names(dir)
+    Dir.glob('*.csv', base: dir).map { |name| name.delete_suffix('.csv') }.sort
   end
 
   # Identical hashes mean identical data, which the version list uses to mark a

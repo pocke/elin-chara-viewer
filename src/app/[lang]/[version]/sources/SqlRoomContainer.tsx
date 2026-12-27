@@ -42,6 +42,7 @@ import { buildSharedSqlQuery, readSharedSql } from '@/lib/sharedSql';
 interface SqlRoomContainerProps {
   versionLabel: string;
   tableNames: string[];
+  extraTableNames: string[];
   csvBasePath: string;
 }
 
@@ -159,14 +160,21 @@ const DataPanel: FC = () => {
 function createStore(
   versionLabel: string,
   tableNames: string[],
+  extraTableNames: string[],
   csvBasePath: string,
   sharedSql: string | null
 ) {
-  const dataSources: UrlDataSource[] = tableNames.map((tableName) => ({
+  const toDataSource = (tableName: string, dir: string): UrlDataSource => ({
     tableName,
     type: 'url' as const,
-    url: `${csvBasePath}/${tableName}.csv`,
-  }));
+    url: `${dir}/${tableName}.csv`,
+  });
+  const dataSources = [
+    ...tableNames.map((name) => toDataSource(name, csvBasePath)),
+    ...extraTableNames.map((name) =>
+      toDataSource(name, `${csvBasePath}/extra`)
+    ),
+  ];
 
   const sqlEditorConfig = sharedSql
     ? {
@@ -222,6 +230,7 @@ function createStore(
 export default function SqlRoomContainer({
   versionLabel,
   tableNames,
+  extraTableNames,
   csvBasePath,
 }: SqlRoomContainerProps) {
   const searchParams = useSearchParams();
@@ -229,6 +238,7 @@ export default function SqlRoomContainer({
     createStore(
       versionLabel,
       tableNames,
+      extraTableNames,
       csvBasePath,
       readSharedSql(searchParams)
     )
