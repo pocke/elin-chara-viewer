@@ -1,10 +1,14 @@
 import { GameVersion } from '../db';
 import {
   factoriesMadeBy,
+  factoryOf,
+  parseComponents,
+  RANDOM_WEAPON_IDS,
   RecipeCandidate,
   RecipeIngredient,
   resolveIngredients,
   SELF_FACTORY,
+  WEAPON_RECIPE_IDS,
 } from '../thingRecipe';
 import {
   allThings,
@@ -74,3 +78,26 @@ export const craftingOf = (
     ? null
     : { facilityIds, ingredients: resolved };
 };
+
+export const thingCraftingOf = (
+  version: GameVersion,
+  { factory, components }: ThingRow
+): Crafting | null =>
+  craftingOf(version, factoryOf(factory), parseComponents(components));
+
+const craftableIds = byVersion((version) => {
+  const ids = new Set(
+    realThings(version)
+      .filter((row) => thingCraftingOf(version, row))
+      .map(({ id }) => id)
+  );
+  // A weapon recipe makes one of the random weapons.
+  if (WEAPON_RECIPE_IDS.some((id) => ids.has(id))) {
+    for (const id of RANDOM_WEAPON_IDS) ids.add(id);
+  }
+  return ids;
+});
+
+/** Whether crafting can make the thing; processing does not count. */
+export const isCraftable = (version: GameVersion, id: string): boolean =>
+  craftableIds(version).has(id);

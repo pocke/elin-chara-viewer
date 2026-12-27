@@ -549,6 +549,15 @@ describe('thingListData with tiles', () => {
     }
   });
 
+  it('marks every tile as having a recipe', () => {
+    expect(
+      LISTED_TILES.map((id) => {
+        const { crafting, processing } = detailOf(id)!.recipes;
+        return [rowOf(id).hasRecipe, crafting.length + processing.length > 0];
+      })
+    ).toEqual(LISTED_TILES.map(() => [true, true]));
+  });
+
   it('leaves the values empty without the thing of the tile', () => {
     const row = rowOf('b1', PARTIAL_VERSION);
 

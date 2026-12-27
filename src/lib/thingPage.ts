@@ -37,6 +37,7 @@ import {
   ThingRow,
   traitName,
 } from './models/thing';
+import { isCraftable } from './models/crafting';
 import { isTemplateThing } from './models/template';
 import { allTiles, Tile, tileById, tileName } from './models/tile';
 import { normalizeForSearch } from './searchUtils';
@@ -52,6 +53,7 @@ import {
 } from './thingCategories';
 import {
   ByRecipeKind,
+  isProcessable,
   ThingRecipe,
   thingRecipesOf,
   tileRecipesOf,
@@ -115,6 +117,9 @@ export interface ThingListRow {
   enchantAliases: string[];
   flags: ThingFlag[];
   stats: ThingListStats | null;
+  // Whether a recipe makes it, by crafting or processing. The recipes that
+  // take it do not count.
+  hasRecipe: boolean;
 }
 
 export interface ThingListCategory {
@@ -236,6 +241,7 @@ export const thingListRow = (
       attributes: Object.fromEntries(attributes),
     }),
     enchantAliases: [...enchantValues.keys()],
+    hasRecipe: isCraftable(version, row.id) || isProcessable(version, row.id),
     flags: thingFlagsOf(row),
     stats: stats && {
       dmg: formatDamage(stats),
@@ -284,6 +290,8 @@ const tileListRow = (
     enchantAliases: [],
     flags: thing ? thingFlagsOf(thing) : [],
     stats: null,
+    // Only the tiles that can be crafted are listed.
+    hasRecipe: true,
   };
 };
 

@@ -266,6 +266,17 @@ export default function DataGridThingTable({
         type: 'number',
         width: 100,
       },
+      // A boolean column would offer true and false in its filter.
+      {
+        field: 'hasRecipe',
+        headerName: t.thing.craftingRecipe,
+        type: 'singleSelect',
+        width: 150,
+        valueOptions: [
+          { value: true, label: t.thing.hasRecipeYes },
+          { value: false, label: t.thing.hasRecipeNo },
+        ],
+      },
       {
         field: 'slot',
         headerName: t.thing.equipSlot,

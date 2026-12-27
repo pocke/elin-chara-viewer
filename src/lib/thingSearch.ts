@@ -336,6 +336,7 @@ const PRESET_COLUMNS: Record<Exclude<ThingColumnPreset, 'raw'>, string[]> = {
     'value',
     'level',
     'chance',
+    'hasRecipe',
     'enchants',
   ],
   equipment: ['slot', 'skill', 'dmg', 'hit', 'dv', 'pv', 'penetration'],

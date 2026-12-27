@@ -6,6 +6,7 @@ import { resources, toLanguage } from './i18n-resources';
 import { elementByAlias, elementById } from './models/element';
 import {
   allThings,
+  byVersion,
   categoryById,
   categoryChain,
   categoryName,
@@ -23,9 +24,9 @@ import {
 } from './models/thing';
 import {
   Crafting,
-  craftingOf,
   ingredientExists,
   realThings,
+  thingCraftingOf,
 } from './models/crafting';
 import { allTiles, tileById, tileName } from './models/tile';
 import { craftNumOf, formatDisassembleChance } from './thingDisassemble';
@@ -33,8 +34,6 @@ import {
   crafterOf,
   crafterProductOf,
   craftSkillsOf,
-  factoryOf,
-  parseComponents,
   parseCrafterIngredients,
   parseRecipeNum,
   RANDOM_WEAPON_IDS,
@@ -218,11 +217,7 @@ const recipeBuilder = (
 
   const thingEntries = (): CraftingEntry[] =>
     realThings(version).flatMap((row) => {
-      const crafting = craftingOf(
-        version,
-        factoryOf(row.factory),
-        parseComponents(row.components)
-      );
+      const crafting = thingCraftingOf(version, row);
       return crafting
         ? [craftingEntry(row.id, row.LV, crafting, craftNumOf(row))]
         : [];
@@ -299,6 +294,9 @@ const recipeBuilder = (
     ];
   };
 
+  const processingEntries = (): RecipeEntry[] =>
+    recipeRows.flatMap(processingEntry);
+
   const thingTarget = (id: string): ThingRecipeTarget =>
     target({ id, category: false });
 
@@ -354,7 +352,7 @@ const recipeBuilder = (
   const recipeLists = () => {
     const entries: ByRecipeKind<RecipeEntry> = {
       crafting: craftingEntries(tileEntries()),
-      processing: recipeRows.flatMap(processingEntry),
+      processing: processingEntries(),
     };
     const listed = (
       includes: (entry: RecipeEntry) => boolean,
@@ -418,8 +416,29 @@ const recipeBuilder = (
     };
   };
 
-  return { thingRecipes, makes: (id: string) => recipeLists().makes(id) };
+  return {
+    thingRecipes,
+    makes: (id: string) => recipeLists().makes(id),
+    processingEntries,
+  };
 };
+
+// The entries do not depend on the locale or on the pages.
+const processableIds = byVersion(
+  (version) =>
+    new Set(
+      recipeBuilder(version, 'ja', new Set())
+        .processingEntries()
+        .flatMap(({ product, outcomes }) => [
+          ...(product ? [product.id] : []),
+          ...outcomes.map(({ id }) => id),
+        ])
+    )
+);
+
+/** Whether processing can make the thing, as one of a random product too. */
+export const isProcessable = (version: GameVersion, id: string): boolean =>
+  processableIds(version).has(id);
 
 /** pageIds are the ids of the categories that have a page. */
 export const thingRecipesOf = (
