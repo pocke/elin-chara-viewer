@@ -35,11 +35,8 @@ import {
   SourcedValue,
   elementTooltipSlotProps,
 } from '@/components/ElementSources';
-import {
-  ZonePlacement,
-  zoneFloorLabel,
-  zonePlacementName,
-} from '@/lib/models/zoneChara';
+import ZonePlacementChips from '@/components/ZonePlacementChips';
+import { ZonePlacement } from '@/lib/models/zoneChara';
 import CharaHistory from './CharaHistory';
 import { getContrastColor } from '@/lib/colorUtils';
 import {
@@ -755,24 +752,7 @@ export default function CharaDetailClient({
                     {t.common.initialPlacementNone}
                   </Typography>
                 ) : (
-                  <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
-                    {placements.map((placement) => (
-                      <Chip
-                        key={`${placement.zoneId}/${placement.lv}/${placement.festival}`}
-                        label={[
-                          zonePlacementName(placement, language),
-                          placement.lv !== 0 &&
-                            zoneFloorLabel(t.common, placement.lv),
-                          placement.festival && `[${t.common.festival}]`,
-                          placement.count > 1 && `×${placement.count}`,
-                        ]
-                          .filter(Boolean)
-                          .join(' ')}
-                        variant="outlined"
-                        size="small"
-                      />
-                    ))}
-                  </Box>
+                  <ZonePlacementChips placements={placements} />
                 )}
               </Box>
             )}

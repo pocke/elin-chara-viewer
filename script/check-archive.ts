@@ -15,6 +15,7 @@ import { RaceSchema } from '../src/lib/models/race';
 import { JobSchema } from '../src/lib/models/job';
 import { optionalTablesOf } from '../src/lib/archive';
 import { ZoneCharaSchema, ZoneSchema } from '../src/lib/models/zoneChara';
+import { ZoneThingSchema } from '../src/lib/models/zoneThing';
 import { TacticsSchema } from '../src/lib/models/tactics';
 
 const SCHEMAS: Record<string, z.ZodType<unknown>> = {
@@ -28,6 +29,7 @@ const SCHEMAS: Record<string, z.ZodType<unknown>> = {
 const OPTIONAL_SCHEMAS: Record<string, z.ZodType<unknown>> = {
   zoneCharas: ZoneCharaSchema,
   zones: ZoneSchema,
+  zoneThings: ZoneThingSchema,
 };
 
 const archiveDir = process.argv[2] ?? 'tmp/archive';
@@ -41,7 +43,12 @@ const failures: string[] = [];
 
 for (const entry of index) {
   try {
-    const optionalTables = optionalTablesOf(entry);
+    const optionalTables: { name: string; path: string }[] = [
+      ...optionalTablesOf(entry),
+      ...(entry.extraTables.includes('zoneThings')
+        ? [{ name: 'zoneThings', path: 'extra/zoneThings' }]
+        : []),
+    ];
     const tables = Object.fromEntries(
       [
         ...Object.keys(SCHEMAS).map((name) => ({ name, path: name })),
