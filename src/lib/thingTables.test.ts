@@ -1,6 +1,7 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { hasTable, registerVersionData } from './db';
 import {
+  hasZoneThingTables,
   loadThingTables,
   loadZoneThingTables,
   thingTablesLoaded,
@@ -60,6 +61,20 @@ describe('loadThingTables', () => {
     stubFetch([]);
     await loadThingTables(FAILED_VERSION);
     expect(hasTable(FAILED_VERSION, 'floors')).toBe(true);
+  });
+});
+
+describe('hasZoneThingTables', () => {
+  it('is true for a current version, which has no index entry', () => {
+    expect(hasZoneThingTables()).toBe(true);
+  });
+
+  it.each([
+    [true, { tables: ['zones'], extraTables: ['zoneThings'] }],
+    [false, { tables: ['zones'], extraTables: ['zoneCharas'] }],
+    [false, { tables: ['things'], extraTables: ['zoneThings'] }],
+  ])('is %s for the index entry %o', (expected, archived) => {
+    expect(hasZoneThingTables(archived)).toBe(expected);
   });
 });
 

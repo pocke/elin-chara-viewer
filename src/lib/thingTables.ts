@@ -1,4 +1,4 @@
-import { archiveCsvUrl } from './archive';
+import { ArchivedVersion, archiveCsvUrl } from './archive';
 import {
   addVersionTables,
   GameVersion,
@@ -105,28 +105,29 @@ const ZONE_THING_TABLES = [
   { name: 'zones', path: 'zones' },
 ];
 
+export type ArchivedTables = Pick<ArchivedVersion, 'tables' | 'extraTables'>;
+
+/**
+ * archived is the index entry of an archived version, which may lack the
+ * tables; a current version has them.
+ */
+export const hasZoneThingTables = (archived?: ArchivedTables): boolean =>
+  !archived ||
+  (archived.extraTables.includes('zoneThings') &&
+    archived.tables.includes('zones'));
+
 const zoneThingsInFlight = new Map<GameVersion, Promise<void>>();
 
 /**
  * Fetches the tables of the initial placement of the things. They are left out
  * of loadThingTables, as the list pages do not read them and a failure there
- * fails the whole page. archived is the index entry of an archived version,
- * which may lack them; a current version has them.
+ * fails the whole page.
  */
 export const loadZoneThingTables = (
   version: GameVersion,
-  archived?: {
-    tables: readonly string[];
-    extraTables: readonly string[];
-  }
+  archived?: ArchivedTables
 ): Promise<void> => {
-  if (
-    archived &&
-    !(
-      archived.extraTables.includes('zoneThings') &&
-      archived.tables.includes('zones')
-    )
-  ) {
+  if (!hasZoneThingTables(archived)) {
     return Promise.resolve();
   }
 

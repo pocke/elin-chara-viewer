@@ -3,7 +3,7 @@ import { registerVersionData } from '../db';
 import { resources } from '../i18n-resources';
 import { toCsv } from '../testing/csv';
 import { zonePlacementLabel } from './zoneChara';
-import { thingPlacements } from './zoneThing';
+import { hasThingPlacementSection, thingPlacements } from './zoneThing';
 
 const VERSION = 'test-zone-thing';
 const NO_TABLE_VERSION = 'test-zone-thing-none';
@@ -140,6 +140,8 @@ const summaryOf = (id: string) =>
     p.count,
   ]);
 
+const IDS_WITHOUT_SECTION = ['chair', 'pulpit', 'block', 'b1', 'nothing'];
+
 describe('thingPlacements', () => {
   it('sums the counts, apart for hidden and festival ones, without debug zones', () => {
     expect(summaryOf('medal')).toEqual([
@@ -194,7 +196,7 @@ describe('thingPlacements', () => {
     expect(thingPlacements(VERSION, 'log')).toEqual([]);
   });
 
-  it.each(['chair', 'pulpit', 'block', 'b1', 'nothing'])(
+  it.each(IDS_WITHOUT_SECTION)(
     'returns null for %s, which has no section',
     (id) => {
       expect(thingPlacements(VERSION, id)).toBeNull();
@@ -204,6 +206,20 @@ describe('thingPlacements', () => {
   it('returns null when the version lacks a zone table', () => {
     expect(thingPlacements(NO_TABLE_VERSION, 'medal')).toBeNull();
     expect(thingPlacements(NO_ZONES_VERSION, 'medal')).toBeNull();
+  });
+});
+
+describe('hasThingPlacementSection', () => {
+  it.each(['medal', 'log', 'chair_wood'])('is true for %s', (id) => {
+    expect(hasThingPlacementSection(VERSION, id)).toBe(true);
+  });
+
+  it.each(IDS_WITHOUT_SECTION)('is false for %s', (id) => {
+    expect(hasThingPlacementSection(VERSION, id)).toBe(false);
+  });
+
+  it('does not need the zone tables', () => {
+    expect(hasThingPlacementSection(NO_TABLE_VERSION, 'medal')).toBe(true);
   });
 });
 

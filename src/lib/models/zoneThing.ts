@@ -35,9 +35,16 @@ const placedId = (version: GameVersion, id: string): string | undefined => {
 };
 
 /**
- * null when the page has no placement section: the tables are missing, or the
- * id is that of a template or of a tile, which is never placed as it is.
+ * false for a template and for a tile, which are never placed as they are. It
+ * does not read the zone tables, so it can be asked before they are loaded.
  */
+export const hasThingPlacementSection = (
+  version: GameVersion,
+  id: string
+): boolean =>
+  thingById(version, id) !== undefined && !isTemplateThing(version, id);
+
+/** null when the tables are missing or the page has no placement section. */
 export const thingPlacements = (
   version: GameVersion,
   id: string
@@ -46,7 +53,7 @@ export const thingPlacements = (
     return null;
   }
   const thing = thingById(version, id);
-  if (!thing || isTemplateThing(version, id)) {
+  if (!thing || !hasThingPlacementSection(version, id)) {
     return null;
   }
 

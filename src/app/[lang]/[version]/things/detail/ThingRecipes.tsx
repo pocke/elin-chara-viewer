@@ -414,7 +414,7 @@ export function ThingCollapsedSection({
   heading,
   children,
 }: {
-  heading: string;
+  heading: ReactNode;
   children: ReactNode;
 }) {
   return (

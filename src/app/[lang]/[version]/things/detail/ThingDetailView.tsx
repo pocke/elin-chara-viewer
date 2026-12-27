@@ -26,7 +26,8 @@ import { useTranslation } from '@/lib/simple-i18n';
 import { thingCategoryPath } from '@/lib/thingCategories';
 import { thingDetail } from '@/lib/thingPage';
 import { ByRecipeKind, ThingRecipe } from '@/lib/thingRecipePage';
-import ThingPlacementSection, { ArchivedTables } from './ThingPlacementSection';
+import { ArchivedTables } from '@/lib/thingTables';
+import ThingPlacementSection from './ThingPlacementSection';
 import {
   ThingCraftableSection,
   ThingRecipeSection,
