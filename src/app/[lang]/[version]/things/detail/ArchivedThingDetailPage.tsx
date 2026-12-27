@@ -20,7 +20,7 @@ export default function ArchivedThingDetailPage({
       extraTables={entry.extraTables}
     >
       <ThingTablesLoader version={entry.slug} tables={entry.tables}>
-        <ThingDetailView version={entry.slug} id={id} />
+        <ThingDetailView version={entry.slug} id={id} archived={entry} />
       </ThingTablesLoader>
     </ArchivedVersionProvider>
   );

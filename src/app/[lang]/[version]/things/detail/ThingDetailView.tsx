@@ -26,6 +26,8 @@ import { useTranslation } from '@/lib/simple-i18n';
 import { thingCategoryPath } from '@/lib/thingCategories';
 import { thingDetail } from '@/lib/thingPage';
 import { ByRecipeKind, ThingRecipe } from '@/lib/thingRecipePage';
+import { ArchivedTables } from '@/lib/thingTables';
+import ThingPlacementSection from './ThingPlacementSection';
 import {
   ThingCraftableSection,
   ThingRecipeSection,
@@ -35,10 +37,15 @@ import {
 interface ThingDetailViewProps {
   version: GameVersion;
   id: string;
+  archived?: ArchivedTables;
 }
 
 // The thing tables of the version must be registered before this renders.
-export default function ThingDetailView({ version, id }: ThingDetailViewProps) {
+export default function ThingDetailView({
+  version,
+  id,
+  archived,
+}: ThingDetailViewProps) {
   const { t, language } = useTranslation();
   const detail = useMemo(
     () => thingDetail(version, id, language),
@@ -363,6 +370,12 @@ export default function ThingDetailView({ version, id }: ThingDetailViewProps) {
                 ))}
               </Box>
             </Box>
+
+            <ThingPlacementSection
+              version={version}
+              id={detail.id}
+              archived={archived}
+            />
 
             {sections.map(
               ([key, section]) =>

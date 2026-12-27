@@ -1,6 +1,10 @@
 import { parse } from 'csv-parse/sync';
 import { z } from 'zod';
 
+// NOTE: piranha's id is "fish_ piranha" including a space.
+// Remove the space to avoid issues appearing a space in a URL component.
+export const normalizeId = (id: string): string => id.replace(' ', '');
+
 export function loadCsv<T>(content: string, schema: z.ZodType<T>) {
   const parsed = parse(content, {
     columns: true,
@@ -14,10 +18,8 @@ export function loadCsv<T>(content: string, schema: z.ZodType<T>) {
       __meta: { defaultSortKey: index },
     };
 
-    // NOTE: piranha's id is "fish_ piranha" including a space.
-    // Remove the space to avoid issues appearing a space in a URL component.
     if (r.id) {
-      ret.id = r.id.replace(' ', '');
+      ret.id = normalizeId(r.id);
     }
     return ret;
   });

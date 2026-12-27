@@ -410,10 +410,13 @@ export function ThingRecipeSection({
   );
 }
 
-export function ThingUsesSection({
+export function ThingCollapsedSection({
   heading,
-  ...tables
-}: PageThing & { heading: string; recipes: ByRecipeKind<ThingRecipe> }) {
+  children,
+}: {
+  heading: ReactNode;
+  children: ReactNode;
+}) {
   return (
     <Accordion
       slotProps={{
@@ -426,10 +429,19 @@ export function ThingUsesSection({
           {heading}
         </Typography>
       </AccordionSummary>
-      <AccordionDetails>
-        <RecipeTablesByKind {...tables} />
-      </AccordionDetails>
+      <AccordionDetails>{children}</AccordionDetails>
     </Accordion>
+  );
+}
+
+export function ThingUsesSection({
+  heading,
+  ...tables
+}: PageThing & { heading: string; recipes: ByRecipeKind<ThingRecipe> }) {
+  return (
+    <ThingCollapsedSection heading={heading}>
+      <RecipeTablesByKind {...tables} />
+    </ThingCollapsedSection>
   );
 }
 
