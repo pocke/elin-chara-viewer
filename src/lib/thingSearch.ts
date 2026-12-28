@@ -17,6 +17,7 @@ import { EQUIPMENT_CATEGORY_IDS, FOOD_CATEGORY_IDS } from './thingCategories';
 import { resources, toLanguage, Translations } from './i18n-resources';
 import { normalizeForSearch } from './searchUtils';
 import {
+  thingCategoryOptions,
   ThingExtra,
   ThingFlag,
   ThingListData,
@@ -219,10 +220,17 @@ export const thingGridRow = (
   extra?: ThingExtra
 ): ThingGridRow => {
   const values: ThingGridRow['values'] = {
-    level: row.level,
-    value: row.value ?? null,
+    name: row.sortName,
+    category: row.categoryId,
     weight: row.weight ?? null,
+    materialName: row.materialAlias || null,
+    value: row.value ?? null,
+    level: row.level,
     chance: row.chance ?? null,
+    hasRecipe: yesNo(row.hasRecipe),
+    slot: row.slotKey ?? null,
+    skill: row.skillKey ?? null,
+    enchants: row.enchants || null,
     quality: row.quality ?? null,
     dmg: row.stats?.dmgAverage ?? null,
     hit: row.stats?.hit ?? null,
@@ -232,8 +240,7 @@ export const thingGridRow = (
     nutrition: row.nutrition,
     hardness: row.hardness,
     electricity: row.electricity ?? null,
-    placement:
-      row.hasPlacement === undefined ? null : row.hasPlacement ? 'yes' : 'no',
+    placement: row.hasPlacement === undefined ? null : yesNo(row.hasPlacement),
   };
   if (extra) {
     for (const [alias, value] of Object.entries(extra.enchantValues)) {
@@ -261,6 +268,17 @@ const matchesFlag = (row: ThingListRow, flag: ThingFilterFlag): boolean => {
   return row.flags.includes(flag);
 };
 
+export const CHOICE_FIELDS: ReadonlySet<string> = new Set([
+  'category',
+  'materialName',
+  'hasRecipe',
+  'placement',
+  'slot',
+  'skill',
+]);
+
+const yesNo = (value: boolean): 'yes' | 'no' => (value ? 'yes' : 'no');
+
 /** Builds the predicate of the filters and the advanced search. */
 export const createThingMatcher = (
   state: ThingSearchState
@@ -274,98 +292,127 @@ export const createThingMatcher = (
     (state.materials.length === 0 ||
       state.materials.includes(row.materialAlias)) &&
     state.flags.every((flag) => matchesFlag(row, flag)) &&
-    evaluateAdvancedSearch(row.values, state.advanced, { nullAsZero: false });
+    evaluateAdvancedSearch(row.values, state.advanced, {
+      nullAsZero: false,
+      choiceFields: CHOICE_FIELDS,
+    });
 };
 
-const BASIC_FIELDS = [
-  'level',
-  'value',
-  'weight',
-  'chance',
-  'quality',
-  'dmg',
-  'hit',
-  'dv',
-  'pv',
-  'penetration',
-  'nutrition',
-  'hardness',
-  'electricity',
-] as const;
-
-type BasicField = (typeof BASIC_FIELDS)[number];
-
-const placementField = (t: Translations): FieldInfo => ({
-  key: 'placement',
-  displayName: t.common.initialPlacement,
-  nameJa: 'placement',
-  nameEn: 'placement',
-  type: 'string',
-  category: 'keyInfo',
-  options: (['yes', 'no'] as const).map((key) => {
-    const label = (translations: Translations) =>
-      key === 'yes'
-        ? translations.thing.hasPlacementYes
-        : translations.thing.hasPlacementNo;
-    return {
-      key,
-      displayName: label(t),
-      nameJa: label(resources.ja),
-      nameEn: label(resources.en),
-    };
-  }),
-});
+const yesNoOptions = (
+  t: Translations,
+  label: (translations: Translations, key: 'yes' | 'no') => string
+): FieldOption[] =>
+  (['yes', 'no'] as const).map((key) => ({
+    key,
+    displayName: label(t, key),
+    nameJa: label(resources.ja, key),
+    nameEn: label(resources.en, key),
+  }));
 
 export const thingFieldInfoList = (
   language: string,
   t: Translations,
   data: Pick<
     ThingListData,
+    | 'rows'
+    | 'categories'
+    | 'rootCategory'
+    | 'materialOptions'
+    | 'slotOptions'
+    | 'skillOptions'
     | 'enchantOptions'
+    | 'attributeNames'
     | 'rawColumns'
     | 'statLabels'
     | 'nutritionName'
     | 'hasPlacementData'
   >
 ): FieldInfo[] => {
-  const labels: Record<BasicField, string> = {
-    level: t.common.level,
-    value: t.thing.value,
-    weight: t.thing.weight,
-    chance: t.thing.chance,
-    quality: t.thing.quality,
-    dmg: data.statLabels.dmg,
-    hit: data.statLabels.hit,
-    dv: data.statLabels.dv,
-    pv: data.statLabels.pv,
-    penetration: data.statLabels.pen,
-    nutrition: data.nutritionName || 'nutrition',
-    hardness: t.thing.hardness,
-    electricity: t.thing.electricity,
-  };
+  const basic = (
+    key: string,
+    displayName: string,
+    type: FieldInfo['type'],
+    options?: FieldOption[]
+  ): FieldInfo => ({
+    key,
+    displayName,
+    nameJa: key,
+    nameEn: key,
+    type,
+    category: 'keyInfo',
+    ...(options && { options, keyedById: true }),
+  });
+  const number = (key: string, displayName: string) =>
+    basic(key, displayName, 'number');
+  const text = (key: string, displayName: string) =>
+    basic(key, displayName, 'string');
+  const choice = (key: string, displayName: string, options: FieldOption[]) =>
+    basic(key, displayName, 'string', options);
+  const enchant = ({
+    key,
+    displayName,
+    nameJa,
+    nameEn,
+  }: FieldOption): FieldInfo => ({
+    key: enchantFieldKey(key),
+    displayName,
+    nameJa,
+    nameEn,
+    type: 'number',
+    category: 'enchants',
+  });
+
+  // An attribute column shows even when no row has a value of it, as on the
+  // page of a category of food.
+  const enchantAliases = new Set(data.enchantOptions.map(({ key }) => key));
+  const attributeOptions = data.attributeNames
+    .filter(({ alias }) => !enchantAliases.has(alias))
+    .map(({ alias, name, nameJa, nameEn }) => ({
+      key: alias,
+      displayName: name,
+      nameJa,
+      nameEn,
+    }));
 
   return [
-    ...BASIC_FIELDS.map(
-      (key): FieldInfo => ({
-        key,
-        displayName: labels[key],
-        nameJa: key,
-        nameEn: key,
-        type: 'number',
-        category: 'keyInfo',
-      })
+    text('name', t.common.name),
+    choice('category', t.thing.category, thingCategoryOptions(data)),
+    number('weight', t.thing.weight),
+    choice('materialName', t.thing.material, data.materialOptions),
+    number('value', t.thing.value),
+    number('level', t.common.level),
+    number('chance', t.thing.chance),
+    choice(
+      'hasRecipe',
+      t.thing.craftingRecipe,
+      yesNoOptions(t, ({ thing }, key) =>
+        key === 'yes' ? thing.hasRecipeYes : thing.hasRecipeNo
+      )
     ),
-    ...(data.hasPlacementData ? [placementField(t)] : []),
-    ...data.enchantOptions.map(
-      (option): FieldInfo => ({
-        key: enchantFieldKey(option.key),
-        displayName: option.displayName,
-        nameJa: option.nameJa,
-        nameEn: option.nameEn,
-        type: 'number',
-        category: 'enchants',
-      })
-    ),
+    ...(data.hasPlacementData
+      ? [
+          choice(
+            'placement',
+            t.common.initialPlacement,
+            yesNoOptions(t, ({ thing }, key) =>
+              key === 'yes' ? thing.hasPlacementYes : thing.hasPlacementNo
+            )
+          ),
+        ]
+      : []),
+    choice('slot', t.thing.equipSlot, data.slotOptions),
+    choice('skill', t.thing.equipSkill, data.skillOptions),
+    number('dmg', data.statLabels.dmg),
+    number('hit', data.statLabels.hit),
+    number('dv', data.statLabels.dv),
+    number('pv', data.statLabels.pv),
+    number('penetration', data.statLabels.pen),
+    number('nutrition', data.nutritionName || 'nutrition'),
+    text('enchants', t.thing.enchants),
+    number('quality', t.thing.quality),
+    number('hardness', t.thing.hardness),
+    number('electricity', t.thing.electricity),
+    ...[...data.enchantOptions, ...attributeOptions].map(enchant),
     ...data.rawColumns.map(
       ({ name, numeric }): FieldInfo => ({
         key: rawFieldKey(name),
@@ -379,7 +426,10 @@ export const thingFieldInfoList = (
   ];
 };
 
-const PRESET_COLUMNS: Record<Exclude<ThingColumnPreset, 'raw'>, string[]> = {
+export const PRESET_COLUMNS: Record<
+  Exclude<ThingColumnPreset, 'raw'>,
+  string[]
+> = {
   basic: [
     'name',
     'category',

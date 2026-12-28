@@ -10,10 +10,12 @@ import { resources } from './i18n-resources';
 import { toCsv } from './testing/csv';
 import { thingExtraOf, thingListData, ThingListData } from './thingPage';
 import {
+  CHOICE_FIELDS,
   createThingMatcher,
   defaultThingPresets,
   emptyThingSearchState,
   needsThingExtras,
+  PRESET_COLUMNS,
   searchParamsOf,
   searchStateFromParams,
   thingColumnVisibility,
@@ -631,13 +633,27 @@ describe('defaultThingPresets', () => {
 describe('the equipment and food values of a row', () => {
   const row = (id: string) => plainRows.find((r) => r.id === id)!;
 
-  it('has the slot and the skill pair of an equipment, left out for others', () => {
+  it('has the keys of the slot and the skill pair of an equipment, left out for others', () => {
     expect(row('blade')).toMatchObject({
-      equipSlot: 'Hand',
-      equipSkill: 'Sword / Tactics',
+      slotKey: 'hand',
+      skillKey: 'weaponSword/tactics',
     });
-    expect(row('apple').equipSlot).toBeUndefined();
-    expect(row('apple').equipSkill).toBeUndefined();
+    expect(row('apple').slotKey).toBeUndefined();
+    expect(row('apple').skillKey).toBeUndefined();
+  });
+
+  it('names the slots and the skill pairs in both languages', () => {
+    expect(data.slotOptions).toEqual([
+      { key: 'hand', displayName: 'Hand', nameJa: '手', nameEn: 'Hand' },
+    ]);
+    expect(data.skillOptions).toEqual([
+      {
+        key: 'weaponSword/tactics',
+        displayName: 'Sword / Tactics',
+        nameJa: '剣術 / 戦術',
+        nameEn: 'Sword / Tactics',
+      },
+    ]);
   });
 
   it('has the values of the primary attributes of a food or a drink', () => {
@@ -651,8 +667,8 @@ describe('the equipment and food values of a row', () => {
 
   it('names the primary attributes in the page language', () => {
     expect(data.attributeNames).toEqual([
-      { alias: 'STR', name: 'Strength' },
-      { alias: 'END', name: 'Endurance' },
+      { alias: 'STR', name: 'Strength', nameJa: '筋力', nameEn: 'Strength' },
+      { alias: 'END', name: 'Endurance', nameJa: '耐久', nameEn: 'Endurance' },
     ]);
   });
 });
@@ -778,6 +794,16 @@ describe('the search by the initial placement', () => {
     expect(by('empty', '')).toEqual(['b1']);
   });
 
+  it('compares every field with options as a whole value', () => {
+    const withOptions = fieldsOf(placementData).filter(
+      (field) => field.options
+    );
+    expect(new Set(withOptions.map((field) => field.key))).toEqual(
+      CHOICE_FIELDS
+    );
+    expect(withOptions.every((field) => field.keyedById)).toBe(true);
+  });
+
   it('has no field in a version without the zone tables', () => {
     expect(fieldsOf(data).map((f) => f.key)).not.toContain('placement');
   });
@@ -801,5 +827,208 @@ describe('thingFlagOptions', () => {
       nameEn: 'No wish',
     });
     expect(thingFlagOptions('ja', false)[1].displayName).toBe('店売りなし');
+  });
+});
+
+describe('the search by the columns of the list', () => {
+  const CHOICE_VERSION = 'test-thing-search-choices';
+  let list: ThingListData;
+  let rows: ThingGridRow[];
+
+  beforeAll(() => {
+    registerVersionData(
+      CHOICE_VERSION,
+      {
+        things: toCsv(THING_COLUMNS, [
+          {
+            id: 'bun',
+            name_JP: 'パン',
+            name: 'bun',
+            category: 'meal',
+            defMat: 'silk',
+          },
+          {
+            id: 'omelet',
+            name_JP: 'オムレツ',
+            name: 'omelet',
+            category: 'meal_egg',
+            defMat: 'spidersilk',
+            elements: 'eleFire/3',
+          },
+          {
+            id: 'block',
+            name_JP: 'ブロック',
+            name: 'block',
+            category: 'meal',
+          },
+        ]),
+        categories: toCsv(CATEGORY_COLUMNS, [
+          { id: 'food', name_JP: '食べ物', name: 'Food' },
+          { id: 'meal', name_JP: '料理', name: 'Meal', _parent: 'food' },
+          { id: 'meal_egg', name_JP: '卵料理', name: 'Egg', _parent: 'meal' },
+        ]),
+        materials: toCsv(MATERIAL_COLUMNS, [
+          { id: '1', alias: 'silk', name_JP: '絹', name: 'silk' },
+          { id: '2', alias: 'spidersilk', name_JP: '蜘蛛糸', name: 'web' },
+        ]),
+        elements: toCsv(ELEMENT_COLUMNS, [
+          { id: '50', alias: 'eleFire', name_JP: '火', name: 'Fire' },
+          { id: '11', alias: 'STR', name_JP: '筋力', name: 'Strength' },
+        ]),
+        blocks: toCsv(
+          ['id', 'idThing', 'factory', 'components', 'category'],
+          [
+            {
+              id: '1',
+              idThing: 'block',
+              factory: 'self',
+              components: 'bun',
+              category: 'meal',
+            },
+          ]
+        ),
+      },
+      {}
+    );
+    list = thingListData(CHOICE_VERSION, 'en');
+    rows = list.rows.map((row) => thingGridRow(row));
+  });
+
+  const fields = () => thingFieldInfoList('en', resources.en, list);
+  const field = (key: string) => fields().find((f) => f.key === key)!;
+  const by = (
+    key: string,
+    operator: Parameters<typeof createNewCondition>[1],
+    value = ''
+  ) =>
+    matching(
+      { advanced: advanced(createNewCondition(key, operator, value)) },
+      rows
+    );
+
+  it('has a field for every column of the presets', () => {
+    const keys = new Set(
+      thingFieldInfoList('en', resources.en, data).map((f) => f.key)
+    );
+    const attributes = data.attributeNames.map(({ alias }) => alias);
+    const columns = Object.values(PRESET_COLUMNS)
+      .flat()
+      .flatMap((column) => {
+        if (!column.startsWith('food.')) return [column];
+        const alias = column.slice('food.'.length);
+        return attributes.includes(alias) ? [`ench.${alias}`] : [];
+      });
+    expect(columns.filter((column) => !keys.has(column))).toEqual([]);
+  });
+
+  it('orders the basic fields as the columns', () => {
+    expect(
+      fields()
+        .filter((f) => f.category === 'keyInfo')
+        .map((f) => f.key)
+    ).toEqual([
+      'name',
+      'category',
+      'weight',
+      'materialName',
+      'value',
+      'level',
+      'chance',
+      'hasRecipe',
+      'slot',
+      'skill',
+      'dmg',
+      'hit',
+      'dv',
+      'pv',
+      'penetration',
+      'nutrition',
+      'enchants',
+      'quality',
+      'hardness',
+      'electricity',
+    ]);
+  });
+
+  it('searches the name of the page language', () => {
+    expect(by('name', 'contains', 'ome')).toEqual(['omelet']);
+    expect(by('name', 'contains', 'オム')).toEqual([]);
+  });
+
+  it('searches the text of the enchantments', () => {
+    expect(by('enchants', 'contains', 'fire')).toEqual(['omelet']);
+    expect(by('enchants', 'empty')).toEqual(['bun', 'b1']);
+  });
+
+  it('offers the categories of the rows by their paths', () => {
+    expect(field('category').options).toEqual([
+      {
+        key: 'meal',
+        displayName: 'Food > Meal',
+        nameJa: '食べ物 > 料理',
+        nameEn: 'Food > Meal',
+      },
+      {
+        key: 'meal_egg',
+        displayName: 'Food > Meal > Egg',
+        nameJa: '食べ物 > 料理 > 卵料理',
+        nameEn: 'Food > Meal > Egg',
+      },
+    ]);
+  });
+
+  it('offers the category of a category page', () => {
+    const page = thingListData(CHOICE_VERSION, 'en', 'meal');
+    const options = thingFieldInfoList('en', resources.en, page).find(
+      (f) => f.key === 'category'
+    )!.options!;
+    expect(options.map((o) => o.key)).toEqual(['meal', 'meal_egg']);
+    expect(options[0].nameJa).toBe('食べ物 > 料理');
+  });
+
+  // The operator starts as "contains" when a field is chosen.
+  it('matches a choice as a whole, whatever the string operator', () => {
+    for (const operator of [
+      'contains',
+      'equals',
+      'starts_with',
+      'ends_with',
+    ] as const) {
+      expect(by('category', operator, 'meal')).toEqual(['bun', 'b1']);
+      expect(by('materialName', operator, 'silk')).toEqual(['bun']);
+    }
+    expect(by('category', 'not_contains', 'meal')).toEqual(['omelet']);
+    expect(by('materialName', 'not_equals', 'silk')).toEqual(['omelet']);
+  });
+
+  it('offers the materials by their aliases and leaves the rest empty', () => {
+    expect(field('materialName').options).toBe(list.materialOptions);
+    expect(by('materialName', 'empty')).toEqual(['b1']);
+  });
+
+  it('searches whether a recipe makes the thing', () => {
+    expect(field('hasRecipe').options!.map((o) => o.displayName)).toEqual([
+      resources.en.thing.hasRecipeYes,
+      resources.en.thing.hasRecipeNo,
+    ]);
+    expect(by('hasRecipe', 'equals', 'yes')).toEqual(['b1']);
+    expect(by('hasRecipe', 'equals', 'no')).toEqual(['bun', 'omelet']);
+  });
+
+  it('searches the slot and the skill pair by their keys', () => {
+    const equipment = advanced(
+      createNewCondition('slot', 'equals', 'hand'),
+      createNewCondition('skill', 'equals', 'weaponSword/tactics')
+    );
+    expect(matching({ advanced: equipment })).toEqual(['blade', 'plain_blade']);
+  });
+
+  it('has a field for an attribute column that no row has a value of', () => {
+    expect(field('ench.STR')).toMatchObject({
+      displayName: 'Strength',
+      nameJa: '筋力',
+      nameEn: 'Strength',
+      category: 'enchants',
+    });
   });
 });

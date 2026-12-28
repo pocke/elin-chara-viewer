@@ -59,6 +59,8 @@ export interface FieldInfo {
   type: 'number' | 'string';
   category: FieldCategory;
   options?: FieldOption[]; // 選択肢がある場合
+  // 選択肢のキーが表示名ではなく id や alias
+  keyedById?: boolean;
 }
 
 export type FieldCategory =

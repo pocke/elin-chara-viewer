@@ -251,7 +251,10 @@ export const categoryPathLabel = (
     .join(' > ');
 };
 
-/** The Japanese and English names of the category and its ancestors. */
+/**
+ * The Japanese and English names of the category and its ancestors, alternating
+ * from the category up.
+ */
 export const categoryPathNames = (version: GameVersion, id: string): string[] =>
   categoryChain(version, id).flatMap((category) => [
     categoryName(category, 'ja'),
