@@ -12,8 +12,12 @@ import { useCallback, useMemo } from 'react';
 import { FieldOption } from '@/lib/advancedSearchTypes';
 import { normalizeForSearch } from '@/lib/searchUtils';
 import { useTranslation } from '@/lib/simple-i18n';
-import { ThingFlag, ThingListCategory } from '@/lib/thingPage';
-import { isThingFlag, ThingSearchState } from '@/lib/thingSearch';
+import { ThingListCategory } from '@/lib/thingPage';
+import {
+  isThingFilterFlag,
+  ThingFilterFlag,
+  ThingSearchState,
+} from '@/lib/thingSearch';
 import OptionAutocomplete from '@/components/OptionAutocomplete';
 
 interface ThingSearchBarProps {
@@ -26,7 +30,7 @@ interface ThingSearchBarProps {
   onCategoryChange: (categories: string[]) => void;
   onEnchantChange: (enchants: string[]) => void;
   onMaterialChange: (materials: string[]) => void;
-  onFlagChange: (flags: ThingFlag[]) => void;
+  onFlagChange: (flags: ThingFilterFlag[]) => void;
   onClearAllFilters: () => void;
 }
 
@@ -177,7 +181,7 @@ export default function ThingSearchBar({
             options={flagOptions}
             selected={state.flags}
             placeholder={t.thing.flags}
-            onChange={(flags) => onFlagChange(flags.filter(isThingFlag))}
+            onChange={(flags) => onFlagChange(flags.filter(isThingFilterFlag))}
           />
         </Box>
       </Box>

@@ -32,25 +32,41 @@ export const THING_FLAGS: readonly ThingFlag[] = [
   'addedTraits',
 ];
 
-export const isThingFlag = (value: string): value is ThingFlag =>
-  THING_FLAGS.some((flag) => flag === value);
+// Judged by hasPlacement of a row instead of its flags, which the chips of the
+// detail share.
+const PLACEMENT_FLAGS = ['placed', 'notPlaced'] as const;
 
-const flagLabel = (flag: ThingFlag, language: string): string => {
+export type ThingFilterFlag = ThingFlag | (typeof PLACEMENT_FLAGS)[number];
+
+const filterFlags = (hasPlacementData: boolean): ThingFilterFlag[] => [
+  ...THING_FLAGS,
+  ...(hasPlacementData ? PLACEMENT_FLAGS : []),
+];
+
+export const isThingFilterFlag = (value: string): value is ThingFilterFlag =>
+  filterFlags(true).some((flag) => flag === value);
+
+const flagLabel = (flag: ThingFilterFlag, language: string): string => {
   const t = resources[toLanguage(language)].thing;
-  const labels: Record<ThingFlag, string> = {
+  const labels: Record<ThingFilterFlag, string> = {
     noWish: t.chipNoWish,
     noShop: t.chipNoShop,
     soldExotic: t.chipSoldExotic,
     soldDrug: t.chipSoldDrug,
     godArtifact: t.chipGodArtifact,
     addedTraits: t.flagAddedTraits,
+    placed: t.flagPlaced,
+    notPlaced: t.flagNotPlaced,
   };
   return labels[flag];
 };
 
 /** The options of the feature filter. The key is the flag. */
-export const thingFlagOptions = (language: string): FieldOption[] =>
-  THING_FLAGS.map((flag) => ({
+export const thingFlagOptions = (
+  language: string,
+  hasPlacementData: boolean
+): FieldOption[] =>
+  filterFlags(hasPlacementData).map((flag) => ({
     key: flag,
     displayName: flagLabel(flag, language),
     nameJa: flagLabel(flag, 'ja'),
@@ -65,7 +81,7 @@ export interface ThingSearchState {
   // The standard material must be one of them.
   materials: string[];
   // Every selected flag must be on the thing.
-  flags: ThingFlag[];
+  flags: ThingFilterFlag[];
   advanced: AdvancedSearchState;
 }
 
@@ -83,19 +99,21 @@ export interface ThingSearchValidity {
   categories: ReadonlySet<string>;
   enchants: ReadonlySet<string>;
   materials: ReadonlySet<string>;
+  flags: ReadonlySet<string>;
   fields: ReadonlySet<string>;
 }
 
 export const thingSearchValidity = (
   data: Pick<
     ThingListData,
-    'categories' | 'enchantOptions' | 'materialOptions'
+    'categories' | 'enchantOptions' | 'materialOptions' | 'hasPlacementData'
   >,
   fields: FieldInfo[]
 ): ThingSearchValidity => ({
   categories: new Set(data.categories.map((category) => category.id)),
   enchants: new Set(data.enchantOptions.map((option) => option.key)),
   materials: new Set(data.materialOptions.map((option) => option.key)),
+  flags: new Set(filterFlags(data.hasPlacementData)),
   fields: new Set(fields.map((field) => field.key)),
 });
 
@@ -143,7 +161,7 @@ export const searchStateFromParams = (
     categories: knownIds(params.get('cat'), validity.categories),
     enchants: knownIds(params.get('ench'), validity.enchants),
     materials: knownIds(params.get('mat'), validity.materials),
-    flags: knownIds<ThingFlag>(params.get('flags'), new Set(THING_FLAGS)),
+    flags: knownIds<ThingFilterFlag>(params.get('flags'), validity.flags),
     advanced: advanced
       ? pruneAdvancedSearch(advanced, validity.fields)
       : createEmptyAdvancedSearchState(),
@@ -214,6 +232,8 @@ export const thingGridRow = (
     nutrition: row.nutrition,
     hardness: row.hardness,
     electricity: row.electricity ?? null,
+    placement:
+      row.hasPlacement === undefined ? null : row.hasPlacement ? 'yes' : 'no',
   };
   if (extra) {
     for (const [alias, value] of Object.entries(extra.enchantValues)) {
@@ -235,6 +255,12 @@ export const enchantValueOf = (
   return typeof value === 'number' ? value : null;
 };
 
+const matchesFlag = (row: ThingListRow, flag: ThingFilterFlag): boolean => {
+  if (flag === 'placed') return row.hasPlacement === true;
+  if (flag === 'notPlaced') return row.hasPlacement === false;
+  return row.flags.includes(flag);
+};
+
 /** Builds the predicate of the filters and the advanced search. */
 export const createThingMatcher = (
   state: ThingSearchState
@@ -247,7 +273,7 @@ export const createThingMatcher = (
     state.enchants.every((alias) => row.enchantAliases.includes(alias)) &&
     (state.materials.length === 0 ||
       state.materials.includes(row.materialAlias)) &&
-    state.flags.every((flag) => row.flags.includes(flag)) &&
+    state.flags.every((flag) => matchesFlag(row, flag)) &&
     evaluateAdvancedSearch(row.values, state.advanced, { nullAsZero: false });
 };
 
@@ -269,12 +295,37 @@ const BASIC_FIELDS = [
 
 type BasicField = (typeof BASIC_FIELDS)[number];
 
+const placementField = (t: Translations): FieldInfo => ({
+  key: 'placement',
+  displayName: t.common.initialPlacement,
+  nameJa: 'placement',
+  nameEn: 'placement',
+  type: 'string',
+  category: 'keyInfo',
+  options: (['yes', 'no'] as const).map((key) => {
+    const label = (translations: Translations) =>
+      key === 'yes'
+        ? translations.thing.hasPlacementYes
+        : translations.thing.hasPlacementNo;
+    return {
+      key,
+      displayName: label(t),
+      nameJa: label(resources.ja),
+      nameEn: label(resources.en),
+    };
+  }),
+});
+
 export const thingFieldInfoList = (
   language: string,
   t: Translations,
   data: Pick<
     ThingListData,
-    'enchantOptions' | 'rawColumns' | 'statLabels' | 'nutritionName'
+    | 'enchantOptions'
+    | 'rawColumns'
+    | 'statLabels'
+    | 'nutritionName'
+    | 'hasPlacementData'
   >
 ): FieldInfo[] => {
   const labels: Record<BasicField, string> = {
@@ -304,6 +355,7 @@ export const thingFieldInfoList = (
         category: 'keyInfo',
       })
     ),
+    ...(data.hasPlacementData ? [placementField(t)] : []),
     ...data.enchantOptions.map(
       (option): FieldInfo => ({
         key: enchantFieldKey(option.key),

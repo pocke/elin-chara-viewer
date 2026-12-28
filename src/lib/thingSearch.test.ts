@@ -657,9 +657,135 @@ describe('the equipment and food values of a row', () => {
   });
 });
 
+describe('the search by the initial placement', () => {
+  const PLACEMENT_VERSION = 'test-thing-search-placement';
+  let placementData: ThingListData;
+  let rows: ThingGridRow[];
+
+  beforeAll(() => {
+    registerVersionData(
+      PLACEMENT_VERSION,
+      {
+        things: toCsv(THING_COLUMNS, [
+          { id: 'placed', category: 'misc' },
+          { id: 'unplaced', category: 'misc', tag: 'noShop' },
+          { id: 'block', category: 'misc' },
+        ]),
+        categories: toCsv(CATEGORY_COLUMNS, [{ id: 'misc' }]),
+        materials: toCsv(MATERIAL_COLUMNS, []),
+        elements: toCsv(ELEMENT_COLUMNS, []),
+        blocks: toCsv(
+          ['id', 'idThing', 'factory', 'components', 'category'],
+          [
+            {
+              id: '1',
+              idThing: 'block',
+              factory: 'self',
+              components: 'unplaced',
+              category: 'misc',
+            },
+          ]
+        ),
+        zones: toCsv(['id', 'name_JP', 'name', 'tag'], [{ id: 'kapul' }]),
+        zoneThings: toCsv(
+          ['zone', 'lv', 'festival', 'thing', 'material', 'hidden', 'count'],
+          [
+            {
+              zone: 'kapul',
+              lv: '0',
+              festival: '0',
+              thing: 'placed',
+              hidden: '0',
+              count: '1',
+            },
+          ]
+        ),
+      },
+      {}
+    );
+    placementData = thingListData(PLACEMENT_VERSION, 'en');
+    rows = placementData.rows.map((row) => thingGridRow(row));
+  });
+
+  const fieldsOf = (list: ThingListData) =>
+    thingFieldInfoList('en', resources.en, list);
+  const stateOf = (query: string, list: ThingListData) =>
+    searchStateFromParams(
+      new URLSearchParams(query),
+      thingSearchValidity(list, fieldsOf(list))
+    );
+
+  it('offers the features only to a version with the zone tables', () => {
+    const keys = (hasPlacementData: boolean) =>
+      thingFlagOptions('en', hasPlacementData).map((o) => o.key);
+    expect(keys(true)).toEqual([...keys(false), 'placed', 'notPlaced']);
+    expect(
+      thingFlagOptions('ja', true)
+        .slice(-2)
+        .map((o) => [o.displayName, o.nameEn])
+    ).toEqual([
+      ['初期配置あり', 'Has initial placement'],
+      ['初期配置なし', 'No initial placement'],
+    ]);
+  });
+
+  it('filters by the feature, leaving tiles out of both', () => {
+    expect(matching({ flags: ['placed'] }, rows)).toEqual(['placed']);
+    expect(matching({ flags: ['notPlaced'] }, rows)).toEqual(['unplaced']);
+    expect(matching({ flags: ['notPlaced', 'noShop'] }, rows)).toEqual([
+      'unplaced',
+    ]);
+    expect(matching({ flags: ['placed', 'noShop'] }, rows)).toEqual([]);
+  });
+
+  it('reads the features from the URL and writes them back', () => {
+    const state = stateOf('flags=placed,notPlaced', placementData);
+    expect(state.flags).toEqual(['placed', 'notPlaced']);
+    expect(searchParamsOf(state).get('flags')).toBe('placed,notPlaced');
+  });
+
+  it('ignores them in a version without the zone tables', () => {
+    expect(stateOf('flags=placed,noShop,notPlaced', data).flags).toEqual([
+      'noShop',
+    ]);
+  });
+
+  it('has a field with the two options, evaluated on the rows', () => {
+    const field = fieldsOf(placementData).find((f) => f.key === 'placement')!;
+    expect(field).toMatchObject({
+      displayName: 'Initial placement',
+      type: 'string',
+      category: 'keyInfo',
+    });
+    expect(field.options!.map((o) => [o.key, o.displayName])).toEqual([
+      ['yes', 'Yes'],
+      ['no', 'No'],
+    ]);
+    const by = (operator: 'equals' | 'empty', value: string) =>
+      matching(
+        {
+          advanced: advanced({
+            ...createNewCondition(),
+            field: 'placement',
+            operator,
+            value,
+          }),
+        },
+        rows
+      );
+    expect(by('equals', 'yes')).toEqual(['placed']);
+    expect(by('equals', 'no')).toEqual(['unplaced']);
+    expect(by('empty', '')).toEqual(['b1']);
+  });
+
+  it('has no field in a version without the zone tables', () => {
+    expect(fieldsOf(data).map((f) => f.key)).not.toContain('placement');
+  });
+});
+
 describe('thingFlagOptions', () => {
   it('names a flag in both languages and keys it by the flag', () => {
-    const options = thingFlagOptions('en');
+    const options = thingFlagOptions('en', false);
     expect(options.map((o) => o.key)).toEqual([
       'noWish',
       'noShop',
@@ -674,6 +800,6 @@ describe('thingFlagOptions', () => {
       nameJa: '願い不可',
       nameEn: 'No wish',
     });
-    expect(thingFlagOptions('ja')[1].displayName).toBe('店売りなし');
+    expect(thingFlagOptions('ja', false)[1].displayName).toBe('店売りなし');
   });
 });

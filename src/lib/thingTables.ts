@@ -100,7 +100,7 @@ export const loadThingTables = (
   return load;
 };
 
-const ZONE_THING_TABLES = [
+export const ZONE_THING_TABLES = [
   { name: 'zoneThings', path: 'extra/zoneThings' },
   { name: 'zones', path: 'zones' },
 ];
@@ -120,8 +120,8 @@ const zoneThingsInFlight = new Map<GameVersion, Promise<void>>();
 
 /**
  * Fetches the tables of the initial placement of the things. They are left out
- * of loadThingTables, as the list pages do not read them and a failure there
- * fails the whole page.
+ * of loadThingTables, as the detail page shows the rest without waiting for
+ * them and a failure there fails the whole page.
  */
 export const loadZoneThingTables = (
   version: GameVersion,

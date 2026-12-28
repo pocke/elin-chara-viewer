@@ -529,6 +529,69 @@ describe('thingListData', () => {
   });
 });
 
+describe('the initial placement of the list rows', () => {
+  const PLACEMENT_VERSION = 'test-thing-page-placement';
+
+  beforeAll(() => {
+    registerVersionData(
+      PLACEMENT_VERSION,
+      {
+        things: toCsv(THING_COLUMNS, [
+          { id: 'placed', category: 'resource' },
+          { id: 'unplaced', category: 'resource' },
+          { id: 'block', category: 'resource' },
+        ]),
+        categories: toCsv(CATEGORY_COLUMNS, [{ id: 'resource' }]),
+        materials: toCsv(MATERIAL_COLUMNS, []),
+        elements: toCsv(ELEMENT_COLUMNS, []),
+        blocks: toCsv(
+          ['id', 'idThing', 'factory', 'components', 'category'],
+          [
+            {
+              id: '1',
+              idThing: 'block',
+              factory: 'self',
+              components: 'unplaced',
+              category: 'resource',
+            },
+          ]
+        ),
+        zones: toCsv(['id', 'name_JP', 'name', 'tag'], [{ id: 'kapul' }]),
+        zoneThings: toCsv(
+          ['zone', 'lv', 'festival', 'thing', 'material', 'hidden', 'count'],
+          [
+            {
+              zone: 'kapul',
+              lv: '0',
+              festival: '0',
+              thing: 'placed',
+              hidden: '0',
+              count: '1',
+            },
+          ]
+        ),
+      },
+      {}
+    );
+  });
+
+  it('tells the placed things from the others, and leaves tiles out', () => {
+    const list = thingListData(PLACEMENT_VERSION, 'en');
+    expect(list.hasPlacementData).toBe(true);
+    expect(list.rows.map((row) => [row.id, row.hasPlacement])).toEqual([
+      ['placed', true],
+      ['unplaced', false],
+      ['b1', undefined],
+    ]);
+  });
+
+  it('is unknown in a version without the zone tables', () => {
+    const list = thingListData(VERSION, 'en');
+    expect(list.hasPlacementData).toBe(false);
+    expect(list.rows.filter((row) => 'hasPlacement' in row)).toEqual([]);
+  });
+});
+
 describe('thingDetail', () => {
   it('returns undefined for an unknown id', () => {
     expect(thingDetail(VERSION, 'nothing', 'en')).toBeUndefined();

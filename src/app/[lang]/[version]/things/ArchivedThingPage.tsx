@@ -41,7 +41,11 @@ export default function ArchivedThingPage({
       tables={entry.tables}
       extraTables={entry.extraTables}
     >
-      <ThingTablesLoader version={entry.slug} tables={entry.tables}>
+      <ThingTablesLoader
+        version={entry.slug}
+        tables={entry.tables}
+        zoneThingsOf={entry}
+      >
         <Content version={entry.slug} />
       </ThingTablesLoader>
     </ArchivedVersionProvider>
