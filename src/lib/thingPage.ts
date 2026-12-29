@@ -39,6 +39,7 @@ import {
 } from './models/thing';
 import { isCraftable } from './models/crafting';
 import { isTemplateThing } from './models/template';
+import { placedThingIds } from './models/zoneThing';
 import { allTiles, Tile, tileById, tileName } from './models/tile';
 import { normalizeForSearch } from './searchUtils';
 import { disassemblyOf, formatDisassembleChance } from './thingDisassemble';
@@ -120,6 +121,9 @@ export interface ThingListRow {
   // Whether a recipe makes it, by crafting or processing. The recipes that
   // take it do not count.
   hasRecipe: boolean;
+  // Whether an official map places it. Left out for a tile, whose placements
+  // are not recorded, and in a version without the zone tables.
+  hasPlacement?: boolean;
 }
 
 export interface ThingListCategory {
@@ -158,6 +162,8 @@ export interface ThingListData {
   // The primary attributes that the version has, with their names.
   attributeNames: { alias: string; name: string }[];
   statLabels: ThingStatLabels;
+  // Whether the version has the tables of the initial placement.
+  hasPlacementData: boolean;
 }
 
 const materialNameOf = (
@@ -203,6 +209,7 @@ export const thingListRow = (
     ? materialByAlias(version, row.defMat)
     : undefined;
   const enchantValues = enchantValuesOf(row.elements);
+  const placedIds = placedThingIds(version);
   const isFood = chain.some((c) => FOOD_CATEGORY_IDS.includes(c.id));
   const attributes = PRIMARY_ATTRIBUTE_ALIASES.flatMap((alias) => {
     const value = enchantValues.get(alias);
@@ -242,6 +249,7 @@ export const thingListRow = (
     }),
     enchantAliases: [...enchantValues.keys()],
     hasRecipe: isCraftable(version, row.id) || isProcessable(version, row.id),
+    ...(placedIds && { hasPlacement: placedIds.has(row.id) }),
     flags: thingFlagsOf(row),
     stats: stats && {
       dmg: formatDamage(stats),
@@ -423,6 +431,7 @@ export const thingListData = (
       return element ? [{ alias, name: element.name(locale) }] : [];
     }),
     statLabels: thingStatLabels(version, locale),
+    hasPlacementData: placedThingIds(version) !== null,
   };
 };
 

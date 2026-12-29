@@ -4,12 +4,20 @@ import { Alert, Box, CircularProgress } from '@mui/material';
 import { ReactNode, useEffect, useState } from 'react';
 import { GameVersion } from '@/lib/db';
 import { useTranslation } from '@/lib/simple-i18n';
-import { loadThingTables, thingTablesLoaded } from '@/lib/thingTables';
+import {
+  ArchivedTables,
+  loadThingTables,
+  loadZoneThingTables,
+  thingTablesLoaded,
+} from '@/lib/thingTables';
 
 interface ThingTablesLoaderProps {
   version: GameVersion;
   // The tables that an archived version has.
   tables?: readonly string[];
+  // The index entry of an archived version, for a page that needs the initial
+  // placement of the things from the start.
+  zoneThingsOf?: ArchivedTables;
   children: ReactNode;
 }
 
@@ -75,10 +83,14 @@ export function useThingTablesStatus(
   return result?.version === version ? result.status : 'loading';
 }
 
-/** Renders the children once the thing tables of the version are registered. */
+/**
+ * Renders the children once the thing tables, and with zoneThingsOf those of
+ * the initial placement, are registered.
+ */
 export default function ThingTablesLoader({
   version,
   tables,
+  zoneThingsOf,
   children,
 }: ThingTablesLoaderProps) {
   const [loadedVersion, setLoadedVersion] = useState<GameVersion | null>(null);
@@ -87,7 +99,10 @@ export default function ThingTablesLoader({
   useEffect(() => {
     let cancelled = false;
 
-    loadThingTables(version, tables)
+    Promise.all([
+      loadThingTables(version, tables),
+      zoneThingsOf && loadZoneThingTables(version, zoneThingsOf),
+    ])
       .then(() => {
         if (!cancelled) setLoadedVersion(version);
       })
@@ -99,7 +114,7 @@ export default function ThingTablesLoader({
     return () => {
       cancelled = true;
     };
-  }, [version, tables]);
+  }, [version, tables, zoneThingsOf]);
 
   if (failedVersion === version) {
     return <ThingTablesError />;

@@ -1,6 +1,6 @@
 import { readFileSync } from 'fs';
 import { describe, expect, it } from 'vitest';
-import { THING_TABLES, TILE_TABLES } from './thingTables';
+import { THING_TABLES, TILE_TABLES, ZONE_THING_TABLES } from './thingTables';
 
 // bundledThingData.ts cannot be imported in a test, so its source is read.
 const source = readFileSync(
@@ -27,7 +27,11 @@ describe('the tables that the list pages are built with', () => {
     'are all those that the thing pages fetch, for %s',
     (prefix) => {
       expect(tablesOf(prefix)).toEqual(
-        expect.arrayContaining([...THING_TABLES, ...TILE_TABLES])
+        expect.arrayContaining([
+          ...THING_TABLES,
+          ...TILE_TABLES,
+          ...ZONE_THING_TABLES.map(({ name }) => name),
+        ])
       );
     }
   );

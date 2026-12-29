@@ -10,6 +10,8 @@ import eaMaterialsContent from '../../db/EA 23.362 Patch 1/materials.csv';
 import eaObjsContent from '../../db/EA 23.362 Patch 1/objs.csv';
 import eaRecipesContent from '../../db/EA 23.362 Patch 1/recipes.csv';
 import eaThingsContent from '../../db/EA 23.362 Patch 1/things.csv';
+import eaZoneThingsContent from '../../db/EA 23.362 Patch 1/extra/zoneThings.csv';
+import eaZonesContent from '../../db/EA 23.362 Patch 1/zones.csv';
 
 import nightlyBlocksContent from '../../db/EA 23.365/blocks.csv';
 import nightlyCategoriesContent from '../../db/EA 23.365/categories.csv';
@@ -20,6 +22,8 @@ import nightlyMaterialsContent from '../../db/EA 23.365/materials.csv';
 import nightlyObjsContent from '../../db/EA 23.365/objs.csv';
 import nightlyRecipesContent from '../../db/EA 23.365/recipes.csv';
 import nightlyThingsContent from '../../db/EA 23.365/things.csv';
+import nightlyZoneThingsContent from '../../db/EA 23.365/extra/zoneThings.csv';
+import nightlyZonesContent from '../../db/EA 23.365/zones.csv';
 
 addVersionTables('EA', {
   things: eaThingsContent,
@@ -31,6 +35,8 @@ addVersionTables('EA', {
   floors: eaFloorsContent,
   decos: eaDecosContent,
   objs: eaObjsContent,
+  zoneThings: eaZoneThingsContent,
+  zones: eaZonesContent,
 });
 
 addVersionTables('Nightly', {
@@ -43,4 +49,6 @@ addVersionTables('Nightly', {
   floors: nightlyFloorsContent,
   decos: nightlyDecosContent,
   objs: nightlyObjsContent,
+  zoneThings: nightlyZoneThingsContent,
+  zones: nightlyZonesContent,
 });

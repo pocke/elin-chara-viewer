@@ -3,6 +3,7 @@ import { normalizeId } from '../csvLoader';
 import { all, GameVersion, hasTable } from '../db';
 import { isTemplateThing } from './template';
 import {
+  byVersion,
   derivedThingsOf,
   MaterialSchema,
   materialName,
@@ -44,12 +45,38 @@ export const hasThingPlacementSection = (
 ): boolean =>
   thingById(version, id) !== undefined && !isTemplateThing(version, id);
 
+const hasTables = (version: GameVersion): boolean =>
+  hasTable(version, 'zoneThings') && hasTable(version, 'zones');
+
+const placedIdSet = byVersion((version) => {
+  const zones = listedZones(version);
+  const ids = new Set<string>();
+  for (const row of all(version, 'zoneThings', ZoneThingSchema)) {
+    if (!zones.has(row.zone)) continue;
+    const id = placedId(version, row.thing);
+    if (id !== undefined && hasThingPlacementSection(version, id)) {
+      ids.add(id);
+    }
+  }
+  return ids;
+});
+
+/**
+ * The ids for which thingPlacements finds a placement, or null when the tables
+ * are missing.
+ */
+export const placedThingIds = (
+  version: GameVersion
+): ReadonlySet<string> | null =>
+  // Outside the cache, as the tables can be registered later.
+  hasTables(version) ? placedIdSet(version) : null;
+
 /** null when the tables are missing or the page has no placement section. */
 export const thingPlacements = (
   version: GameVersion,
   id: string
 ): ThingPlacement[] | null => {
-  if (!hasTable(version, 'zoneThings') || !hasTable(version, 'zones')) {
+  if (!hasTables(version)) {
     return null;
   }
   const thing = thingById(version, id);

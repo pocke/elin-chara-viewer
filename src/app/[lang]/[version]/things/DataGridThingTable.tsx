@@ -27,7 +27,6 @@ import { GameVersion } from '@/lib/db';
 import { formatWeight } from '@/lib/models/thing';
 import { useTranslation } from '@/lib/simple-i18n';
 import {
-  ThingFlag,
   ThingListData,
   thingCategoryNames,
   thingExtraOf,
@@ -46,6 +45,7 @@ import {
   ThingColumnPreset,
   thingColumnVisibility,
   thingFieldInfoList,
+  ThingFilterFlag,
   thingFlagOptions,
   ThingGridRow,
   thingGridRow,
@@ -81,7 +81,10 @@ export default function DataGridThingTable({
     () => thingSearchValidity(data, fields),
     [data, fields]
   );
-  const flagOptions = useMemo(() => thingFlagOptions(language), [language]);
+  const flagOptions = useMemo(
+    () => thingFlagOptions(language, data.hasPlacementData),
+    [language, data.hasPlacementData]
+  );
 
   const [state, setState] = useState<ThingSearchState>(() =>
     searchStateFromParams(searchParams, validity)
@@ -115,7 +118,7 @@ export default function DataGridThingTable({
     setState({ ...state, enchants });
   const handleMaterialChange = (materials: string[]) =>
     setState({ ...state, materials });
-  const handleFlagChange = (flags: ThingFlag[]) =>
+  const handleFlagChange = (flags: ThingFilterFlag[]) =>
     setState({ ...state, flags });
   const handleAdvancedChange = (advanced: AdvancedSearchState) =>
     setState({ ...state, advanced });
@@ -277,6 +280,21 @@ export default function DataGridThingTable({
           { value: false, label: t.thing.hasRecipeNo },
         ],
       },
+      ...(data.hasPlacementData
+        ? [
+            {
+              field: 'placement',
+              headerName: t.common.initialPlacement,
+              type: 'singleSelect' as const,
+              width: 120,
+              valueOptions: [
+                { value: 'yes', label: t.thing.hasPlacementYes },
+                { value: 'no', label: t.thing.hasPlacementNo },
+              ],
+              valueGetter: valueOf('placement'),
+            },
+          ]
+        : []),
       {
         field: 'slot',
         headerName: t.thing.equipSlot,
@@ -344,6 +362,7 @@ export default function DataGridThingTable({
     data.nutritionName,
     data.attributeNames,
     data.rawColumns,
+    data.hasPlacementData,
   ]);
 
   const baseVisibility = useMemo(

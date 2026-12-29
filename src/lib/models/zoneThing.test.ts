@@ -1,9 +1,13 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { registerVersionData } from '../db';
+import { addVersionTables, registerVersionData } from '../db';
 import { resources } from '../i18n-resources';
 import { toCsv } from '../testing/csv';
 import { zonePlacementLabel } from './zoneChara';
-import { hasThingPlacementSection, thingPlacements } from './zoneThing';
+import {
+  hasThingPlacementSection,
+  placedThingIds,
+  thingPlacements,
+} from './zoneThing';
 
 const VERSION = 'test-zone-thing';
 const NO_TABLE_VERSION = 'test-zone-thing-none';
@@ -60,6 +64,7 @@ const things = toCsv(THING_COLUMNS, [
   { id: 'pulpit_unused', chance: '0', _origin: 'pulpit' },
   { id: 'block' },
   { id: 'sorted' },
+  { id: 'debug_only' },
 ]);
 
 beforeAll(() => {
@@ -99,6 +104,7 @@ beforeAll(() => {
         place('chair_wood', { count: '4' }),
         place('pulpit'),
         place('block'),
+        place('debug_only', { zone: 'startVillage' }),
         place('sorted', { zone: 'derphy' }),
         place('sorted', { lv: '1' }),
         place('sorted', { festival: '1' }),
@@ -206,6 +212,45 @@ describe('thingPlacements', () => {
   it('returns null when the version lacks a zone table', () => {
     expect(thingPlacements(NO_TABLE_VERSION, 'medal')).toBeNull();
     expect(thingPlacements(NO_ZONES_VERSION, 'medal')).toBeNull();
+  });
+});
+
+describe('placedThingIds', () => {
+  it('has exactly the ids that thingPlacements finds a placement for', () => {
+    const placed = placedThingIds(VERSION)!;
+    expect([...placed].sort()).toEqual([
+      'awning',
+      'chair_wood',
+      'medal',
+      'rod',
+      'sorted',
+    ]);
+    for (const id of [
+      ...IDS_WITHOUT_SECTION,
+      ...placed,
+      'log',
+      'chair_skipped',
+      'chair_iron',
+      'pulpit_unused',
+      'debug_only',
+    ]) {
+      expect([id, placed.has(id)]).toEqual([
+        id,
+        (thingPlacements(VERSION, id)?.length ?? 0) > 0,
+      ]);
+    }
+  });
+
+  it('returns null when the version lacks a zone table', () => {
+    expect(placedThingIds(NO_TABLE_VERSION)).toBeNull();
+    expect(placedThingIds(NO_ZONES_VERSION)).toBeNull();
+  });
+
+  // This adds a table to the version, so it has to come after the cases that
+  // need it to be missing.
+  it('reads the tables that are registered later', () => {
+    addVersionTables(NO_ZONES_VERSION, { zones });
+    expect(placedThingIds(NO_ZONES_VERSION)).toEqual(new Set(['medal']));
   });
 });
 
