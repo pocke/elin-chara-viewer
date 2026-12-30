@@ -1,6 +1,7 @@
 import { FieldOption } from './advancedSearchTypes';
 import { all, GameVersion } from './db';
 import {
+  Element,
   elementByAlias,
   elementById,
   PRIMARY_ATTRIBUTE_ALIASES,
@@ -108,10 +109,9 @@ export interface ThingListRow {
   // The hardness of the standard material; null if the thing has none.
   hardness: number | null;
   enchants: string;
-  // The slot name and the pair of skills of an equipment, as in the detail's
-  // note.
-  equipSlot?: string;
-  equipSkill?: string;
+  // The keys of slotOptions and skillOptions, for an equipment.
+  slotKey?: string;
+  skillKey?: string;
   // The primary attributes (STR, END, ...) of a food or a drink.
   attributes?: Record<string, number>;
   // The aliases of the elements in the elements column.
@@ -153,14 +153,23 @@ export interface ThingListData {
   rows: ThingListRow[];
   categories: ThingListCategory[];
   // The category of a category page, which is not one of the categories above.
-  rootCategory?: ThingCategoryLink;
+  rootCategory?: ThingListCategory;
   enchantOptions: FieldOption[];
   materialOptions: FieldOption[];
+  // The equipment slots, keyed by the element alias.
+  slotOptions: FieldOption[];
+  // The pairs of skills, keyed by the two element aliases.
+  skillOptions: FieldOption[];
   // The columns of things.csv. Their values are not in the rows.
   rawColumns: ThingRawColumn[];
   nutritionName: string;
   // The primary attributes that the version has, with their names.
-  attributeNames: { alias: string; name: string }[];
+  attributeNames: {
+    alias: string;
+    name: string;
+    nameJa: string;
+    nameEn: string;
+  }[];
   statLabels: ThingStatLabels;
   // Whether the version has the tables of the initial placement.
   hasPlacementData: boolean;
@@ -216,8 +225,10 @@ export const thingListRow = (
     return isFood && value !== undefined ? [[alias, value] as const] : [];
   });
   const category = categoryById(version, row.category);
-  const equipSkill = stats
-    ? skillPairOf(version, row, category, locale)?.join(' / ')
+  const skillKey = stats
+    ? skillPairOf(version, row, category, locale)
+        ?.map((element) => element.alias)
+        .join(SKILL_PAIR_SEPARATOR)
     : undefined;
   const slotElement =
     stats && category && isRealAlias(category.slot)
@@ -242,8 +253,8 @@ export const thingListRow = (
     nutrition: enchantValues.get('nutrition') ?? null,
     hardness: material?.hardness ?? null,
     enchants: enchantsOf(version, row, locale).map(formatEnchant).join(', '),
-    ...(slotElement && { equipSlot: slotElement.name(locale) }),
-    ...(equipSkill && { equipSkill }),
+    ...(slotElement && { slotKey: slotElement.alias }),
+    ...(skillKey && { skillKey }),
     ...(attributes.length > 0 && {
       attributes: Object.fromEntries(attributes),
     }),
@@ -331,6 +342,19 @@ const optionOf = (
 const byDisplayName = (a: FieldOption, b: FieldOption): number =>
   a.displayName.localeCompare(b.displayName);
 
+// An option for each of the keys, without the empty and the repeated ones.
+const optionsOf = (
+  locale: string,
+  keys: (string | undefined)[],
+  nameOf: (key: string, locale: string) => string
+): FieldOption[] =>
+  [...new Set(keys)]
+    .filter((key): key is string => !!key)
+    .map((key) => optionOf(locale, key, (l) => nameOf(key, l)))
+    .sort(byDisplayName);
+
+const SKILL_PAIR_SEPARATOR = '/';
+
 // The columns are those of the first record, which is of things.csv.
 const rawColumnsOf = (records: Record<string, string>[]): ThingRawColumn[] => {
   const names = Object.keys(records[0] ?? {}).filter((name) => name !== '***');
@@ -379,48 +403,60 @@ export const thingListData = (
     ? subtreeIds(categoryNodes(version), rootCategoryId)
     : null;
   if (rootCategoryId) optionCategories?.delete(rootCategoryId);
+  const listCategory = (category: CategoryRow): ThingListCategory => ({
+    id: category.id,
+    name: categoryName(category, locale),
+    label: categoryPathLabel(version, category.id, locale),
+    searchNames: categoryPathNames(version, category.id),
+  });
   const categories = all(version, 'categories', CategorySchema)
     .filter(
       (category) =>
         usedCategories.has(category.id) &&
         (!optionCategories || optionCategories.has(category.id))
     )
-    .map((category) => ({
-      id: category.id,
-      name: categoryName(category, locale),
-      label: categoryPathLabel(version, category.id, locale),
-      searchNames: categoryPathNames(version, category.id),
-    }));
+    .map(listCategory);
 
   const root = rootCategoryId
     ? categoryById(version, rootCategoryId)
     : undefined;
 
-  const enchantOptions = [...new Set(rows.flatMap((row) => row.enchantAliases))]
-    .map((alias) => {
-      const element = elementByAlias(version, alias);
-      return optionOf(locale, alias, (l) => element?.name(l) || alias);
-    })
-    .sort(byDisplayName);
-  const materialOptions = [
-    ...new Set(rows.map((row) => row.materialAlias).filter(Boolean)),
-  ]
-    .map((alias) => {
+  const elementName = (alias: string, l: string): string =>
+    elementByAlias(version, alias)?.name(l) || alias;
+  const enchantOptions = optionsOf(
+    locale,
+    rows.flatMap((row) => row.enchantAliases),
+    elementName
+  );
+  const materialOptions = optionsOf(
+    locale,
+    rows.map((row) => row.materialAlias),
+    (alias, l) => {
       const material = materialByAlias(version, alias);
-      return optionOf(locale, alias, (l) =>
-        material ? materialName(material, l) : alias
-      );
-    })
-    .sort(byDisplayName);
+      return material ? materialName(material, l) : alias;
+    }
+  );
 
   return {
     rows,
     categories,
-    ...(root && {
-      rootCategory: { id: root.id, name: categoryName(root, locale) },
-    }),
+    ...(root && { rootCategory: listCategory(root) }),
     enchantOptions,
     materialOptions,
+    slotOptions: optionsOf(
+      locale,
+      rows.map((row) => row.slotKey),
+      elementName
+    ),
+    skillOptions: optionsOf(
+      locale,
+      rows.map((row) => row.skillKey),
+      (key, l) =>
+        key
+          .split(SKILL_PAIR_SEPARATOR)
+          .map((alias) => elementName(alias, l))
+          .join(' / ')
+    ),
     rawColumns: rawColumnsOf([
       ...allThingRows.map((row) => row.raw),
       ...tiles.map(({ row }) => row.raw),
@@ -428,11 +464,51 @@ export const thingListData = (
     nutritionName: elementByAlias(version, 'nutrition')?.name(locale) || '',
     attributeNames: PRIMARY_ATTRIBUTE_ALIASES.flatMap((alias) => {
       const element = elementByAlias(version, alias);
-      return element ? [{ alias, name: element.name(locale) }] : [];
+      return element
+        ? [
+            {
+              alias,
+              name: element.name(locale),
+              nameJa: element.name('ja'),
+              nameEn: element.name('en'),
+            },
+          ]
+        : [];
     }),
     statLabels: thingStatLabels(version, locale),
     hasPlacementData: placedThingIds(version) !== null,
   };
+};
+
+/**
+ * The categories that the rows are directly in, named by their paths in both
+ * languages.
+ */
+export const thingCategoryOptions = ({
+  rows,
+  categories,
+  rootCategory,
+}: Pick<
+  ThingListData,
+  'rows' | 'categories' | 'rootCategory'
+>): FieldOption[] => {
+  const used = new Set(rows.map((row) => row.categoryId));
+  // searchNames alternates the Japanese and English names from the category up
+  // to its top ancestor.
+  const pathOf = (names: string[], language: 0 | 1): string =>
+    names
+      .filter((_, i) => i % 2 === language)
+      .reverse()
+      .join(' > ');
+  return [...categories, ...(rootCategory ? [rootCategory] : [])]
+    .filter(({ id }) => used.has(id))
+    .map(({ id, label, searchNames }) => ({
+      key: id,
+      displayName: label,
+      nameJa: pathOf(searchNames, 0),
+      nameEn: pathOf(searchNames, 1),
+    }))
+    .sort(byDisplayName);
 };
 
 /** The names of the categories that the rows are in, by id. */
@@ -642,13 +718,13 @@ const listOf = (text: string): string[] =>
 const isRealAlias = (alias: string): boolean =>
   alias !== '' && alias !== '_void';
 
-// The pair of skill names of isUseSkill, as Thing.WriteNote picks them.
+// The pair of skills of isUseSkill, as Thing.WriteNote picks them.
 const skillPairOf = (
   version: GameVersion,
   row: ThingRow,
   category: CategoryRow | undefined,
   locale: string
-): [string, string] | null => {
+): [Element, Element] | null => {
   if (!category || !isRealAlias(category.skill)) return null;
 
   const key = category.skill;
@@ -670,12 +746,12 @@ const skillPairOf = (
     secondId = CASTING_ELEMENT_ID;
     const device = elementById(version, MAGIC_DEVICE_ELEMENT_ID);
     const second = elementById(version, secondId);
-    return device && second ? [device.name(locale), second.name(locale)] : null;
+    return device && second ? [device, second] : null;
   }
 
   const first = elementByAlias(version, key);
   const second = elementById(version, secondId);
-  return first && second ? [first.name(locale), second.name(locale)] : null;
+  return first && second ? [first, second] : null;
 };
 
 // The sentences of Thing.WriteNote that follow from the CSVs alone.
@@ -703,7 +779,9 @@ const noteLines = (
 
   const skill = skillPairOf(version, row, category, locale);
   if (skill) {
-    lines.push(text('isUseSkill', skill[0], skill[1]));
+    lines.push(
+      text('isUseSkill', skill[0].name(locale), skill[1].name(locale))
+    );
   }
 
   const slot = category && isRealAlias(category.slot) ? category.slot : '';

@@ -3,10 +3,12 @@ import {
   deserializeAdvancedSearch,
   evaluateAdvancedSearch,
   serializeAdvancedSearch,
+  valueAfterFieldChange,
 } from './advancedSearchUtils';
 import { createNewCondition, isConditionGroup } from './advancedSearchTypes';
 import type {
   AdvancedSearchState,
+  FieldInfo,
   SearchConditionOrGroup,
 } from './advancedSearchTypes';
 
@@ -274,5 +276,55 @@ describe('evaluateAdvancedSearch with a null value', () => {
     expect(evaluateAdvancedSearch(row, nested, { nullAsZero: false })).toBe(
       false
     );
+  });
+});
+
+describe('valueAfterFieldChange', () => {
+  const field = (keys?: string[], keyedById = false): FieldInfo => ({
+    key: 'field',
+    displayName: 'field',
+    nameJa: 'field',
+    nameEn: 'field',
+    type: 'string',
+    category: 'keyInfo',
+    ...(keys && {
+      options: keys.map((key) => ({
+        key,
+        displayName: key,
+        nameJa: key,
+        nameEn: key,
+      })),
+    }),
+    ...(keyedById && { keyedById }),
+  });
+  const ids = (keys: string[]) => field(keys, true);
+
+  it('keeps the value between fields of free input', () => {
+    expect(valueAfterFieldChange(field(), field(), 'sword')).toBe('sword');
+  });
+
+  // Their keys are names, which a partial match can take to another field.
+  it('keeps the value between fields whose options are keyed by names', () => {
+    const races = field(['dragon']);
+    expect(valueAfterFieldChange(field(), races, 'drag')).toBe('drag');
+    expect(valueAfterFieldChange(races, field(), 'dragon')).toBe('dragon');
+  });
+
+  it('keeps the id that the new field has an option of', () => {
+    expect(valueAfterFieldChange(ids(['yes']), ids(['yes', 'no']), 'yes')).toBe(
+      'yes'
+    );
+  });
+
+  it('clears the value that a field of ids has no option of', () => {
+    expect(valueAfterFieldChange(ids(['meal']), ids(['silk']), 'meal')).toBe(
+      ''
+    );
+    expect(valueAfterFieldChange(field(), ids(['silk']), 'sword')).toBe('');
+    expect(valueAfterFieldChange(field(), ids([]), 'sword')).toBe('');
+  });
+
+  it('clears an id when the new field is not keyed by ids', () => {
+    expect(valueAfterFieldChange(ids(['meal']), field(), 'meal')).toBe('');
   });
 });

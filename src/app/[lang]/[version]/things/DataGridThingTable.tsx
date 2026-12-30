@@ -22,6 +22,7 @@ import { useSearchParams } from 'next/navigation';
 import {
   AdvancedSearchState,
   extractSelectedFields,
+  FieldOption,
 } from '@/lib/advancedSearchTypes';
 import { GameVersion } from '@/lib/db';
 import { formatWeight } from '@/lib/models/thing';
@@ -63,6 +64,9 @@ interface DataGridThingTableProps {
   // The column presets selected at first.
   defaultPresets?: ThingColumnPreset[];
 }
+
+const optionNames = (options: FieldOption[]): Map<string, string> =>
+  new Map(options.map((option) => [option.key, option.displayName]));
 
 export default function DataGridThingTable({
   data,
@@ -159,10 +163,21 @@ export default function DataGridThingTable({
   const categoryNames = useMemo(() => thingCategoryNames(data), [data]);
   const enchantNames = useMemo(
     () =>
-      new Map(
-        data.enchantOptions.map((option) => [option.key, option.displayName])
-      ),
-    [data.enchantOptions]
+      new Map([
+        ...data.attributeNames.map(({ alias, name }) => [alias, name] as const),
+        ...data.enchantOptions.map(
+          (option) => [option.key, option.displayName] as const
+        ),
+      ]),
+    [data.attributeNames, data.enchantOptions]
+  );
+  const slotNames = useMemo(
+    () => optionNames(data.slotOptions),
+    [data.slotOptions]
+  );
+  const skillNames = useMemo(
+    () => optionNames(data.skillOptions),
+    [data.skillOptions]
   );
 
   // Keyed by the text, so that typing a value does not rebuild the columns
@@ -299,13 +314,14 @@ export default function DataGridThingTable({
         field: 'slot',
         headerName: t.thing.equipSlot,
         width: 120,
-        valueGetter: (_value, row) => row.equipSlot ?? null,
+        valueGetter: (_value, row) => slotNames.get(row.slotKey ?? '') ?? null,
       },
       {
         field: 'skill',
         headerName: t.thing.equipSkill,
         width: 180,
-        valueGetter: (_value, row) => row.equipSkill ?? null,
+        valueGetter: (_value, row) =>
+          skillNames.get(row.skillKey ?? '') ?? null,
       },
       {
         field: 'dmg',
@@ -356,6 +372,8 @@ export default function DataGridThingTable({
     version,
     categoryNames,
     enchantNames,
+    slotNames,
+    skillNames,
     advancedFields,
     state.enchants,
     data.statLabels,

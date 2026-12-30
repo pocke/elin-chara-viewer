@@ -7,6 +7,7 @@ import {
   FieldInfo,
   SearchOperator,
 } from '@/lib/advancedSearchTypes';
+import { valueAfterFieldChange } from '@/lib/advancedSearchUtils';
 import FieldSelector from './FieldSelector';
 import OperatorSelector from './OperatorSelector';
 import ValueInput from './ValueInput';
@@ -30,11 +31,12 @@ export default function SearchConditionRow({
     const prevFieldType = selectedField?.type || null;
     const newFieldType = field?.type || null;
 
-    // 同じ型のフィールドに変更した場合は演算子と値を保持
-    if (prevFieldType === newFieldType && prevFieldType !== null) {
+    // 同じ型のフィールドに変更した場合は演算子を保持
+    if (selectedField && field && prevFieldType === newFieldType) {
       onUpdate({
         ...condition,
         field: fieldKey,
+        value: valueAfterFieldChange(selectedField, field, condition.value),
       });
     } else {
       // 異なる型の場合は演算子と値をリセット

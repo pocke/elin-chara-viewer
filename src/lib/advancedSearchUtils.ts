@@ -359,6 +359,19 @@ export function getFieldValue(
   return null;
 }
 
+// 条件のフィールドを変えたとき、型が同じなら引き継ぐ値を返す。id はその
+// フィールドでしか意味を持たないので、切り替え先で使えないなら空にする
+export function valueAfterFieldChange(
+  previous: FieldInfo,
+  next: FieldInfo,
+  value: SearchCondition['value']
+): SearchCondition['value'] {
+  if (next.keyedById) {
+    return next.options?.some((option) => option.key === value) ? value : '';
+  }
+  return previous.keyedById ? '' : value;
+}
+
 // 条件が完成しているか（フィールドと値が入力されているか）を確認
 export function isConditionComplete(condition: SearchCondition): boolean {
   // フィールドが未選択の場合は未完成
@@ -392,13 +405,21 @@ export function isConditionComplete(condition: SearchCondition): boolean {
 export interface EvaluateOptions {
   // 数値演算子で値がnullのとき0として扱う。falseなら一致しない。既定はtrue
   nullAsZero?: boolean;
+  // 選択肢のキーで比べるフィールド。キーが別のキーの一部でも当たらないように、
+  // contains などの部分一致の演算子も値の全体で比べる
+  choiceFields?: ReadonlySet<string>;
 }
+
+const wholeValueOperator = (operator: SearchOperator): SearchOperator =>
+  operator === 'not_contains' || operator === 'not_equals'
+    ? 'not_equals'
+    : 'equals';
 
 // 単一の条件を評価
 export function evaluateCondition(
   row: Record<string, unknown>,
   condition: SearchCondition,
-  { nullAsZero = true }: EvaluateOptions = {}
+  { nullAsZero = true, choiceFields }: EvaluateOptions = {}
 ): boolean {
   // 未完成の条件は全てにマッチ
   if (!isConditionComplete(condition)) {
@@ -466,7 +487,11 @@ export function evaluateCondition(
     const normalizedValue = normalizeForSearch(value);
     const normalizedTarget = normalizeForSearch(strTarget);
 
-    switch (operator) {
+    switch (
+      choiceFields?.has(condition.field)
+        ? wholeValueOperator(operator)
+        : operator
+    ) {
       case 'contains':
         return normalizedValue.includes(normalizedTarget);
       case 'not_contains':
