@@ -160,12 +160,7 @@ function ClientLayoutInner({ children }: { children: React.ReactNode }) {
             ))}
             <ListItem disablePadding>
               {/* /blog/ is served by another Worker on the same origin, so next/link would treat it as a route of this app. */}
-              <ListItemButton
-                component="a"
-                href={BLOG_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
+              <ListItemButton component="a" href={BLOG_URL}>
                 <ListItemText primary={t.common.blog} />
               </ListItemButton>
             </ListItem>
