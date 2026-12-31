@@ -26,7 +26,7 @@ const nextConfig: NextConfig = {
   env: {
     GIT_LAST_COMMIT_DATE: gitInfo.lastCommitDate,
     ELIN_EA_VERSION: 'EA 23.362 Patch 1',
-    ELIN_NIGHTLY_VERSION: 'EA 23.365',
+    ELIN_NIGHTLY_VERSION: 'EA 23.366',
   },
   turbopack: {
     // A worktree under .claude/worktrees/ sits inside the main checkout, whose

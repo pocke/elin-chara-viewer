@@ -13,17 +13,17 @@ import eaThingsContent from '../../db/EA 23.362 Patch 1/things.csv';
 import eaZoneThingsContent from '../../db/EA 23.362 Patch 1/extra/zoneThings.csv';
 import eaZonesContent from '../../db/EA 23.362 Patch 1/zones.csv';
 
-import nightlyBlocksContent from '../../db/EA 23.365/blocks.csv';
-import nightlyCategoriesContent from '../../db/EA 23.365/categories.csv';
-import nightlyDecosContent from '../../db/EA 23.365/decos.csv';
-import nightlyFloorsContent from '../../db/EA 23.365/floors.csv';
-import nightlyLangGeneralContent from '../../db/EA 23.365/langGeneral.csv';
-import nightlyMaterialsContent from '../../db/EA 23.365/materials.csv';
-import nightlyObjsContent from '../../db/EA 23.365/objs.csv';
-import nightlyRecipesContent from '../../db/EA 23.365/recipes.csv';
-import nightlyThingsContent from '../../db/EA 23.365/things.csv';
-import nightlyZoneThingsContent from '../../db/EA 23.365/extra/zoneThings.csv';
-import nightlyZonesContent from '../../db/EA 23.365/zones.csv';
+import nightlyBlocksContent from '../../db/EA 23.366/blocks.csv';
+import nightlyCategoriesContent from '../../db/EA 23.366/categories.csv';
+import nightlyDecosContent from '../../db/EA 23.366/decos.csv';
+import nightlyFloorsContent from '../../db/EA 23.366/floors.csv';
+import nightlyLangGeneralContent from '../../db/EA 23.366/langGeneral.csv';
+import nightlyMaterialsContent from '../../db/EA 23.366/materials.csv';
+import nightlyObjsContent from '../../db/EA 23.366/objs.csv';
+import nightlyRecipesContent from '../../db/EA 23.366/recipes.csv';
+import nightlyThingsContent from '../../db/EA 23.366/things.csv';
+import nightlyZoneThingsContent from '../../db/EA 23.366/extra/zoneThings.csv';
+import nightlyZonesContent from '../../db/EA 23.366/zones.csv';
 
 addVersionTables('EA', {
   things: eaThingsContent,
