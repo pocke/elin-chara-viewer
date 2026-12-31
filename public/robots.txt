@@ -5,3 +5,4 @@ Disallow: /ja/archive/
 Disallow: /en/archive/
 
 Sitemap: https://elin.pocke.me/sitemap.xml
+Sitemap: https://elin.pocke.me/blog/sitemap.xml

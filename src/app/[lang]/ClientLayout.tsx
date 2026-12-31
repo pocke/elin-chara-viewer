@@ -22,6 +22,7 @@ import theme from '../theme';
 // The models call all() in the browser too, so the current versions have to
 // be registered somewhere in the client graph; this layout wraps every page.
 import '../../lib/bundledData';
+import { BLOG_URL } from '../../lib/blogUrl';
 import { GameVersion, isCurrentVersion } from '../../lib/db';
 import LanguageSwitcher from '../../components/LanguageSwitcher';
 import VersionSwitcher from '../../components/VersionSwitcher';
@@ -31,8 +32,6 @@ import {
   useTranslation,
   Language,
 } from '../../lib/simple-i18n';
-
-const BLOG_URL = 'https://elin.pocke.me/blog/';
 
 interface ClientLayoutProps {
   children: React.ReactNode;
