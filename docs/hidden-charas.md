@@ -26,13 +26,13 @@ if (hiddenCharaIds.includes(this.row.id)) {
 
 `noRandomProduct` タグを持つキャラはこのタグだけで隠れるので、列挙リストには含めない (`eyth`, `horome` はこれに該当するため列挙から外してある)。
 
-## 隠す29体と根拠
+## 隠す28体と根拠
 
-内訳は次の3グループで、重複はない。列挙リストに実際に入るのは後半2グループの19体。`noRandomProduct` タグの10体はタグ判定だけで隠れるので列挙には含めない。
+内訳は次の3グループで、重複はない。列挙リストに実際に入るのは後半2グループの18体。`noRandomProduct` タグの10体はタグ判定だけで隠れるので列挙には含めない。
 
 - `noRandomProduct` タグを持つ10体: `chara`, `test_chicken`, `player`, `bat_trans`, `broom_chara`, `at`, `korgon`, `swordkeeper2`, `eyth`, `horome`
 - `race == 'god'` かつ `boss` タグを持たない8体: `ehekatl`, `elin`, `itz`, `jure`, `kumiromi`, `lulwy`, `mani`, `opatos`。race=god は他に `keeper_garden`/`swordkeeper`/`swordkeeper2` の3体がいるが `boss` タグを持つためこの条件から外れ、`eyth`/`horome` は `boss` タグを持たない race=god だが上のタグ持ちグループに含めたのでここには入れない
-- 通常プレイでマップにキャラとして出る根拠が無い11体: `nerun`, `strangeScientist`, `alien3`, `alien_queen`, `wynan`, `doppelganger`, `beholder`, `yatsu`, `yochlol`, `ancient_golem`, `mirage`
+- 通常プレイでマップにキャラとして出る根拠が無い10体: `nerun`, `strangeScientist`, `alien3`, `alien_queen`, `wynan`, `doppelganger`, `yatsu`, `yochlol`, `ancient_golem`, `mirage`
 
 | id | 日本語名 | 英語名 | LV | 根拠 |
 |---|---|---|---|---|
@@ -60,7 +60,6 @@ if (hiddenCharaIds.includes(this.row.id)) {
 | alien_queen | エイリアン・マザー | Alien Mother | 29 | 参照なし。Ylvapedia にページ無し |
 | wynan | ワイナン | Wynan | 36 | ワンブロックのクエストボード勧誘でのみ出る |
 | doppelganger | ドッペルゲンガー | doppelganger | 38 | 参照なし |
-| beholder | ビホルダー | beholder | 45 | 参照なし。Ylvapedia の Eye 配下にページ無し |
 | yatsu | 昔から左下にいたヤツ | The one that’s always been in the bottom left | 50 | 参照なし。Ylvapedia の Yith 配下にページ無し |
 | yochlol | ヨクロール | yochlol | 60 | 参照なし。Ylvapedia にページはあるが出会い方の記述が無い |
 | ancient_golem | 古代の石の巨人 | Ancient stone golem | 75 | 参照なし。Ylvapedia の Ent 配下にページ無し |

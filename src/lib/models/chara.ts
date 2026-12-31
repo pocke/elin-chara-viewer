@@ -389,7 +389,6 @@ export class Chara {
       'alien_queen',
       'wynan',
       'doppelganger',
-      'beholder',
       'yatsu',
       'yochlol',
       'ancient_golem',
