@@ -32,6 +32,8 @@ import {
   Language,
 } from '../../lib/simple-i18n';
 
+const BLOG_URL = 'https://elin.pocke.me/blog/';
+
 interface ClientLayoutProps {
   children: React.ReactNode;
   lang: string;
@@ -156,6 +158,17 @@ function ClientLayoutInner({ children }: { children: React.ReactNode }) {
                 </ListItemButton>
               </ListItem>
             ))}
+            <ListItem disablePadding>
+              {/* /blog/ is served by another Worker on the same origin, so next/link would treat it as a route of this app. */}
+              <ListItemButton
+                component="a"
+                href={BLOG_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <ListItemText primary={t.common.blog} />
+              </ListItemButton>
+            </ListItem>
           </List>
         </Box>
       </Drawer>
