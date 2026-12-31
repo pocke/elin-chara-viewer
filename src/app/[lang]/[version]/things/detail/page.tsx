@@ -3,17 +3,19 @@ import { Metadata } from 'next';
 import { resources, toLanguage } from '@/lib/i18n-resources';
 import ThingDetailShell from './ThingDetailShell';
 
-// One page serves every item of the version, so it is kept out of the index.
+// Nightly is kept out of the index, as it mostly repeats EA.
 export async function generateMetadata(props: {
-  params: Promise<{ lang: string }>;
+  params: Promise<{ lang: string; version: CurrentVersion }>;
 }): Promise<Metadata> {
-  const { lang } = await props.params;
+  const { lang, version } = await props.params;
   const t = resources[toLanguage(lang)].common;
+  const title = `${t.browseThings} - ${t.title}`;
 
-  return {
-    title: `${t.browseThings} - ${t.title}`,
-    robots: { index: false, follow: false },
-  };
+  // For EA, ThingDetailView adds the description of the item, so the one of the
+  // root layout is removed.
+  return version === 'EA'
+    ? { title, description: null }
+    : { title, robots: { index: false, follow: false } };
 }
 
 export function generateStaticParams() {

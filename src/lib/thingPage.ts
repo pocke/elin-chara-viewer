@@ -60,7 +60,8 @@ import {
   thingRecipesOf,
   tileRecipesOf,
 } from './thingRecipePage';
-import { resources, toLanguage } from './i18n-resources';
+import { Language, resources, toLanguage } from './i18n-resources';
+import { BASE_URL } from './baseUrl';
 
 export interface ThingListStats {
   dmg: string;
@@ -373,6 +374,38 @@ const isNumberText = (text: string): boolean =>
 const categoryNodes = (version: GameVersion): CategoryRow[] =>
   all(version, 'categories', CategorySchema);
 
+const nonTemplateThings = (version: GameVersion): ThingRow[] =>
+  allThings(version).filter((row) => !isTemplateThing(version, row.id));
+
+export const thingPageIds = (version: GameVersion): string[] => [
+  ...nonTemplateThings(version).map(({ id }) => id),
+  ...allTiles(version).map(({ id }) => id),
+];
+
+export const thingPageUrl = (lang: Language, id: string): string =>
+  `${BASE_URL}/${lang}/EA/things/${encodeURIComponent(id)}`;
+
+const endSentence = (text: string, locale: string): string =>
+  /[.。!?！？…♪*"”」)）]$/.test(text)
+    ? text
+    : `${text}${locale === 'ja' ? '。' : '.'}`;
+
+export const thingMetaDescription = (
+  { name, flavor, info }: ThingDetail,
+  locale: string
+): string => {
+  const category =
+    info.categoryPath.map((step) => step.name).join(' > ') ||
+    info.categoryLabel;
+  const summary = resources[toLanguage(locale)].pageMeta.thingDetail.description
+    .replace('{{name}}', () => name)
+    .replace('{{category}}', () => category);
+  const text = flavor.trim().replace(/[,、]$/, '');
+  if (!text) return summary;
+  const separator = locale === 'ja' ? '' : ' ';
+  return [endSentence(text, locale), summary].join(separator);
+};
+
 /**
  * The things except the templates, followed by the tiles. With a category id,
  * only those of the category and its descendants, and only the descendants as
@@ -383,16 +416,13 @@ export const thingListData = (
   locale: string,
   rootCategoryId?: string
 ): ThingListData => {
-  const allThingRows = allThings(version);
   const tiles = allTiles(version);
   const isListed = (categoryId: string): boolean =>
     !rootCategoryId ||
     isCategoryDescendantOf(version, categoryId, rootCategoryId);
   const rows = [
-    ...allThingRows
-      .filter(
-        (row) => isListed(row.category) && !isTemplateThing(version, row.id)
-      )
+    ...nonTemplateThings(version)
+      .filter((row) => isListed(row.category))
       .map((row) => thingListRow(version, row, locale)),
     ...tiles
       .filter(({ row }) => isListed(row.category))
@@ -458,7 +488,7 @@ export const thingListData = (
           .join(' / ')
     ),
     rawColumns: rawColumnsOf([
-      ...allThingRows.map((row) => row.raw),
+      ...allThings(version).map((row) => row.raw),
       ...tiles.map(({ row }) => row.raw),
     ]),
     nutritionName: elementByAlias(version, 'nutrition')?.name(locale) || '',

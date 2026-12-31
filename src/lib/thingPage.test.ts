@@ -10,9 +10,13 @@ import {
   thingExtraOf,
   thingListData,
   ThingListData,
+  thingMetaDescription,
+  thingPageIds,
+  thingPageUrl,
 } from './thingPage';
 
 const VERSION = 'test-thing-page';
+const TILE_VERSION = 'test-thing-page-tiles';
 
 const THING_COLUMNS = [
   'id',
@@ -117,6 +121,8 @@ beforeAll(() => {
           elements: 'nutrition/20',
           tag: 'rareResource,tourism',
           defMat: 'iron',
+          detail: 'A lump of ore ',
+          detail_JP: '鉱石の塊、',
         },
         {
           id: 'generator',
@@ -125,7 +131,12 @@ beforeAll(() => {
           category: 'resource',
           electricity: '4',
         },
-        { id: 'spellbook', name_JP: '魔法書', category: 'resource' },
+        {
+          id: 'spellbook',
+          name_JP: '魔法書',
+          category: 'resource',
+          detail: 'Made by Cyber Dome Inc,',
+        },
         { id: 'no_category', name_JP: '無分類' },
         {
           id: 'no_wish_tag',
@@ -975,5 +986,92 @@ describe('thingCategoryPageData', () => {
       { id: 'ranged', name: 'Ranged' },
       { id: 'throw', name: 'Throwing' },
     ]);
+  });
+});
+
+describe('thingPageIds', () => {
+  beforeAll(() => {
+    registerVersionData(
+      TILE_VERSION,
+      {
+        things: toCsv(THING_COLUMNS, [
+          { id: 'kunai', category: 'resource' },
+          { id: 'wall', category: 'resource' },
+        ]),
+        categories: toCsv(CATEGORY_COLUMNS, [{ id: 'resource' }]),
+        materials: toCsv(MATERIAL_COLUMNS, []),
+        elements: toCsv(ELEMENT_COLUMNS, []),
+        langGeneral: toCsv(LANG_COLUMNS, []),
+        blocks: toCsv(
+          ['id', 'factory', 'components', 'idThing', 'category'] as const,
+          [
+            {
+              id: '1',
+              factory: 'self',
+              components: 'kunai',
+              idThing: 'wall',
+              category: 'resource',
+            },
+          ]
+        ),
+      },
+      {}
+    );
+  });
+
+  it('lists the things except the templates, and the tiles', () => {
+    expect(thingPageIds(TILE_VERSION)).toEqual(['kunai', 'b1']);
+  });
+
+  it('has the same ids as the list', () => {
+    expect(thingPageIds(TILE_VERSION)).toEqual(
+      thingListData(TILE_VERSION, 'en').rows.map(({ id }) => id)
+    );
+  });
+});
+
+describe('thingMetaDescription', () => {
+  const descriptionOf = (id: string, locale: string) =>
+    thingMetaDescription(thingDetail(VERSION, id, locale)!, locale);
+
+  it('puts the flavor text before the summary with the category path', () => {
+    expect(descriptionOf('kunai', 'en')).toBe(
+      'A foreign throwing weapon. Material, value and other basic information on the Elin item "throwing dagger" (Weapon > Ranged > Throwing), with its crafting recipes and initial placements where it has any.'
+    );
+    expect(descriptionOf('kunai', 'ja')).toBe(
+      '異国の投擲武器だ。Elinのアイテム「投げナイフ」(武器 > 遠隔 > 投擲)の素材や価格などの基本情報。クラフトレシピや初期配置があれば、それも載せている。'
+    );
+  });
+
+  it('ends a flavor text that has no punctuation before the summary', () => {
+    expect(descriptionOf('ore', 'en')).toMatch(/^A lump of ore\. Material, /);
+  });
+
+  it('replaces a trailing comma of a flavor text with a period', () => {
+    expect(descriptionOf('ore', 'ja')).toMatch(/^鉱石の塊。Elinのアイテム/);
+  });
+
+  it('replaces a trailing ASCII comma too', () => {
+    expect(descriptionOf('spellbook', 'en')).toMatch(
+      /^Made by Cyber Dome Inc\. Material, /
+    );
+  });
+
+  it('is only the summary without a flavor text', () => {
+    expect(descriptionOf('plain_sword', 'en')).toMatch(
+      /^Material, value and other basic information on the Elin item "sword"/
+    );
+  });
+
+  it('shows a dash for a thing without a category', () => {
+    expect(descriptionOf('no_category', 'ja')).toContain('「無分類」(-)');
+  });
+});
+
+describe('thingPageUrl', () => {
+  it('encodes the id in the EA URL of the language', () => {
+    expect(thingPageUrl('en', 'awning ')).toBe(
+      'https://elin.pocke.me/en/EA/things/awning%20'
+    );
   });
 });
