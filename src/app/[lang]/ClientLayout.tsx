@@ -22,6 +22,7 @@ import theme from '../theme';
 // The models call all() in the browser too, so the current versions have to
 // be registered somewhere in the client graph; this layout wraps every page.
 import '../../lib/bundledData';
+import { BLOG_URL } from '../../lib/blogUrl';
 import { GameVersion, isCurrentVersion } from '../../lib/db';
 import LanguageSwitcher from '../../components/LanguageSwitcher';
 import VersionSwitcher from '../../components/VersionSwitcher';
@@ -156,6 +157,12 @@ function ClientLayoutInner({ children }: { children: React.ReactNode }) {
                 </ListItemButton>
               </ListItem>
             ))}
+            <ListItem disablePadding>
+              {/* /blog/ is served by another Worker on the same origin, so next/link would treat it as a route of this app. */}
+              <ListItemButton component="a" href={BLOG_URL}>
+                <ListItemText primary={t.common.blog} />
+              </ListItemButton>
+            </ListItem>
           </List>
         </Box>
       </Drawer>

@@ -1,5 +1,6 @@
 import { Box, Container, Paper, Typography } from '@mui/material';
 import { Metadata } from 'next';
+import { BLOG_URL } from '@/lib/blogUrl';
 import { generateAlternates } from '@/lib/metadata';
 import { Language, resources, toLanguage } from '@/lib/i18n-resources';
 import { Ability } from '@/lib/models/ability';
@@ -28,6 +29,7 @@ function staticLinks(lang: Language): LinkEntry[] {
     { href: `/${lang}/EA/sim/curve`, label: t.curveSim.title },
     { href: `/${lang}/EA/sources`, label: t.sources.title },
     { href: `/${lang}/versions`, label: t.common.pastVersionsTitle },
+    { href: BLOG_URL, label: t.common.blog },
   ];
 }
 
