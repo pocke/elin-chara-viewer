@@ -429,6 +429,10 @@ export const resources = {
         description:
           'Elinのアイテムのうち、アイテムカテゴリ「{{category}}」とその子カテゴリに属するものの一覧。',
       },
+      thingDetail: {
+        description:
+          'Elinのアイテム「{{name}}」({{category}})の素材や価格などの基本情報。クラフトレシピや初期配置があれば、それも載せている。',
+      },
     },
   },
   en: {
@@ -860,6 +864,10 @@ export const resources = {
       thingCategory: {
         description:
           'Elin items in the item category "{{category}}" and its subcategories.',
+      },
+      thingDetail: {
+        description:
+          'Material, value and other basic information on the Elin item "{{name}}" ({{category}}), with its crafting recipes and initial placements where it has any.',
       },
     },
   },

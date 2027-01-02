@@ -1,4 +1,5 @@
 import type { MetadataRoute } from 'next';
+import '@/lib/bundledThingData';
 import { Language } from '@/lib/i18n-resources';
 import {
   BASE_URL,
@@ -7,6 +8,7 @@ import {
   getCanonicalVersionForFeat,
 } from '@/lib/metadata';
 import { abilityIndexRows, charaPageIds, featIndexRows } from '@/lib/pageData';
+import { thingPageIds } from '@/lib/thingPage';
 
 export const dynamic = 'force-static';
 
@@ -50,6 +52,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     '/EA/charas',
     '/EA/feats',
     '/EA/abilities',
+    '/EA/things',
     '/EA/sim/curve',
     '/EA/sim/resist',
     '/EA/sources',
@@ -98,11 +101,16 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ),
   ];
 
+  const thingSuffixes = thingPageIds('EA').map(
+    (id) => `/EA/things/${encodeURIComponent(id)}`
+  );
+
   const entries = [
     ...staticSuffixes,
     ...charaSuffixes,
     ...featSuffixes,
     ...abilitySuffixes,
+    ...thingSuffixes,
   ].flatMap(toEntries);
 
   const urls = entries.map((entry) => entry.url);

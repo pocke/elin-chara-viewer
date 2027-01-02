@@ -24,7 +24,11 @@ import { NoPrefetchLink as Link } from '@/components/NoPrefetchLink';
 import { GameVersion } from '@/lib/db';
 import { useTranslation } from '@/lib/simple-i18n';
 import { thingCategoryPath } from '@/lib/thingCategories';
-import { thingDetail } from '@/lib/thingPage';
+import {
+  thingDetail,
+  thingMetaDescription,
+  thingPageUrl,
+} from '@/lib/thingPage';
 import { ByRecipeKind, ThingRecipe } from '@/lib/thingRecipePage';
 import { ArchivedTables } from '@/lib/thingTables';
 import ThingPlacementSection from './ThingPlacementSection';
@@ -59,6 +63,23 @@ export default function ThingDetailView({
     }
   }, [name, t.common.title]);
 
+  // Only EA pages are indexed. Their prerendered HTML is shared by every item,
+  // so it has no description or canonical URL, and React moves these into the
+  // head.
+  const headTags =
+    version === 'EA' &&
+    (detail ? (
+      <>
+        <meta
+          name="description"
+          content={thingMetaDescription(detail, language)}
+        />
+        <link rel="canonical" href={thingPageUrl(language, detail.id)} />
+      </>
+    ) : (
+      <meta name="robots" content="noindex" />
+    ));
+
   const backButton = (
     <Button
       component={Link}
@@ -74,6 +95,7 @@ export default function ThingDetailView({
   if (!detail) {
     return (
       <Box sx={{ p: 3 }}>
+        {headTags}
         {backButton}
         <Alert severity="warning">{t.common.notFound}</Alert>
       </Box>
@@ -266,6 +288,7 @@ export default function ThingDetailView({
 
   return (
     <Container maxWidth="md">
+      {headTags}
       <Box sx={{ my: 4 }}>
         {backButton}
 

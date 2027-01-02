@@ -78,7 +78,7 @@ and is fetched by the browser, so the build produces no pages for them.
   slug and the id from the URL, looks the slug up in `index.json` and renders
   the page in the browser. Clicking a link between past version pages reloads the whole page, because the
   router's `<url>.txt` request is answered with the shell HTML. A slug or id that does not exist shows "not found"
-  with status 200. The detail of a current version, `/<lang>/{EA,Nightly}/things/<id>`, is
+  with status 200; an id that does not exist in `EA` also adds `noindex` then. The detail of a current version, `/<lang>/{EA,Nightly}/things/<id>`, is
   rewritten the same way to the one prerendered `things/detail` shell of that
   version, to keep the number of files in `out/` down. Slugs always start with `EA-`, which keeps `EA` and
   `Nightly` out of the past version rewrites.

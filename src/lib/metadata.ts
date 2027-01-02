@@ -1,11 +1,12 @@
 import type { Metadata } from 'next';
+import { BASE_URL } from './baseUrl';
 import { CurrentVersion } from './db';
 import { allFeats } from './models/feat';
 import { abilityIndexRows, charaPageIds } from './pageData';
 import { canonicalThingCategoryVersion } from './thingCategories';
 import { thingCategoryPageIds } from './thingPage';
 
-export const BASE_URL = 'https://elin.pocke.me';
+export { BASE_URL };
 
 // Cache for EA IDs (computed once at build time)
 let eaCharaIdsCache: Set<string> | null = null;
